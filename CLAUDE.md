@@ -127,8 +127,11 @@ user-visible change.
   for a failed part), named in the issue, only while adb still has the emulator (`Test-Emulator`,
   `get-state`: `adb logcat` waits for a device that's gone, and a run whose emulator died mid-run
   waited 4.5 h for it, 2026-11-17; such a run reports "The emulator stopped during the checks"); the
-  emulator it started is stopped with `Stop-Emulator` (`tools/emulator.ps1`: `emu kill`, then the
-  qemu process if it's still there a minute on). It reports through
+  emulator it started is stopped with `Stop-Emulator` (`tools/emulator.ps1`: `emu kill`, then
+  `Select-OurQemu` waits up to a minute and force-stops any `qemu-system-*` process in `$Ids` or
+  (when `$Ids` is non-empty) not in `$Before` — the qemu PIDs running before the run started —
+  so processes spawned after the PID diff are caught while pre-existing emulators are left alone;
+  `tools/emulator.Tests.ps1` tests `Select-OurQemu` with Pester). It reports through
   `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
   reel check's second Home) prints a `CANARY NOTE:` line (`note()`), listed in the issue. A part

@@ -2142,7 +2142,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   run with exit code 2, shown as the scheduled task's Last Run Result.
 - **The daily check stops only the emulator it started.** `Stop-Emulator` waited for and then
   stopped every `qemu-system-*` process, so a second emulator open at the time was stopped too.
-  It now stops the one this run started (its serial and qemu processes).
+  It now stops the one this run started (`Select-OurQemu` in `tools/emulator.ps1` matches
+  `qemu-system-*` processes whose PID is in `$Ids` or — when `$Ids` is non-empty — not in
+  `$Before`, catching processes spawned after the startup PID snapshot while leaving pre-existing
+  emulators alone; covered by Pester tests in `tools/emulator.Tests.ps1`).
 - **The local emulator no longer writes or backs its RAM with a 4 GB snapshot file.** It is always
   cold-booted (`-no-snapshot-load`), yet the emulator wrote its `default_boot` snapshot at every exit
   (4.1 GB in the AVD folder, 2026-11-14) and, with `-no-snapshot-save` alone, still kept the guest's
