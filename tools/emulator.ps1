@@ -20,20 +20,27 @@ function Test-Emulator([string]$Serial) {
 }
 
 # Asks the emulator [Serial] to quit, waits for its qemu processes to end, and stops them if
-# they're still there a minute on. [Ids] are the qemu PIDs recorded at startup; [Before] are the
-# qemu PIDs that were already running before this emulator started, excluded from the name-based
-# sweep that catches children missed by the PID diff (a child spawned after the snapshot). The sweep
-# assumes no second emulator is started between [Before] and the stop — the same assumption the PID
-# diff itself makes. Only those: another emulator open at the time was stopped too, mid-write.
-function Stop-Emulator([string]$Serial, [int[]]$Ids, [int[]]$Before = @()) {
-    & $adb -s $Serial emu kill 2>$null | Out-Null
+# they're still there [TimeoutSeconds] on (default: 60). [Ids] are the qemu PIDs recorded at
+# startup; [Before] are the qemu PIDs that were already running before this emulator started,
+# excluded from the name-based sweep that catches children missed by the PID diff (a child spawned
+# after the snapshot). The sweep assumes no second emulator is started between [Before] and the
+# stop — the same assumption the PID diff itself makes. Only those: another emulator open at the
+# time was stopped too, mid-write.
+
+# Selects the qemu-system-* processes that belong to this run from [Candidates]: those in [Ids]
+# (the recorded PIDs) and those whose PID is not in [Before] (children missed by the PID diff),
+# provided [Ids] is non-empty (otherwise we have no evidence of which qemu is ours).
+function Select-OurQemu {
+    param([object[]]$Candidates, [int[]]$Ids, [int[]]$Before)
     $idsArr = @($Ids); $beforeArr = @($Before)
-    function Running {
-        Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue |
-            Where-Object { $idsArr -contains $_.Id -or
-                ($idsArr -and -not ($beforeArr -contains $_.Id)) }
-    }
-    $until = (Get-Date).AddMinutes(1)
+    $Candidates | Where-Object { $idsArr -contains $_.Id -or
+        ($idsArr -and -not ($beforeArr -contains $_.Id)) }
+}
+
+function Stop-Emulator([string]$Serial, [int[]]$Ids, [int[]]$Before = @(), [int]$TimeoutSeconds = 60) {
+    & $adb -s $Serial emu kill 2>$null | Out-Null
+    function Running { Select-OurQemu (Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue) $Ids $Before }
+    $until = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Running) -and (Get-Date) -lt $until) { Start-Sleep 2 }
     Running | Stop-Process -Force
 }
