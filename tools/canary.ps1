@@ -115,7 +115,7 @@ try {
             if ((Get-Date) -gt $deadline) { throw 'The emulator never came up' }
             Start-Sleep 5
         }
-        $startedEmulator = @{ Serial = $serial; Ids = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue | Where-Object Id -notin $before).Id }
+        $startedEmulator = @{ Serial = $serial; Ids = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue | Where-Object Id -notin $before).Id; Before = $before }
         while ((& $adb -s $serial shell getprop sys.boot_completed 2>$null) -ne '1') {
             if ((Get-Date) -gt $deadline) { throw 'The emulator never finished booting' }
             Start-Sleep 5
@@ -212,7 +212,7 @@ try {
         & $gitBash "$repo/.github/scripts/device-log.sh" ($deviceLog -replace '\\', '/') 2>$null
         if ($LASTEXITCODE -ne 0) { $deviceLog = $null }
     }
-    if ($startedEmulator) { Stop-Emulator $startedEmulator.Serial $startedEmulator.Ids }
+    if ($startedEmulator) { Stop-Emulator $startedEmulator.Serial $startedEmulator.Ids $startedEmulator.Before }
     Remove-Item $lock -Force -ErrorAction SilentlyContinue
 }
 
