@@ -2155,6 +2155,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   leave out time in standby. Covered by a Pester test (a process given to it ends when the
   PowerShell that gave it is killed); tried with the real emulator: its PowerShell killed, qemu
   was gone 5 s later, and the next cold start booted. No live check: it's the PC's tooling.
+- **The daily check runs main's newest script, whatever branch is checked out.** The scheduled
+  task ran `tools/canary.ps1` from the main checkout, so a fix merged to main (the one above) didn't
+  run while another branch was checked out there. It now runs the copy in the check's own worktree
+  (`../astryx-canary`) with `-FromMain`, which first moves that worktree to the newest
+  `origin/main` and then runs its copy in the same PowerShell process (`Update-CanaryWorktree` in
+  `tools/canary-run.ps1`, also used for the build; `schedule-canary.ps1` registers it that way).
+  Tried on a scratch repository with its fetch faked: run from a checkout, and from the worktree's
+  own copy replaced as it ran, main's copy ran with the same parameters and its exit code came
+  back; with the fetch failing, the copy already there ran. No live check: it's the PC's tooling.
 - **The local emulator no longer writes or backs its RAM with a 4 GB snapshot file.** It is always
   cold-booted (`-no-snapshot-load`), yet the emulator wrote its `default_boot` snapshot at every exit
   (4.1 GB in the AVD folder, 2026-11-14) and, with `-no-snapshot-save` alone, still kept the guest's

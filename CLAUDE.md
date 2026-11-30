@@ -108,7 +108,11 @@ user-visible change.
   (`aPostThenAReelFromAChat_backEndsOnTheFeed_withNothingLeftBehind`) catches one flow breaking the
   next (v1.35.16 shipped a reel that replayed on every Back that way). The daily check runs on the
   owner's PC since 2026-11-01: a Windows scheduled task (`tools/schedule-canary.ps1`, registers it;
-  `-Remove`) runs `tools/canary.ps1 -Chat … -Pin …` (this checkout's copy, whatever branch is checked out) every day (as soon as it can if the PC was off),
+  `-Remove`) runs `tools/canary.ps1 -FromMain -Chat … -Pin …` every day (as soon as it can if the PC was off)
+  from the check's worktree `../astryx-canary`: `-FromMain` moves it to the newest `origin/main` and
+  runs its copy (`Update-CanaryWorktree`, `tools/canary-run.ps1`), whatever branch this checkout is
+  on (it ran this checkout's copy until 2026-11-30, and a fix merged to main waited for the branch);
+  re-run `schedule-canary.ps1` after changing what the task runs,
   on the emulator's own login, the Messages layer checks included. It shares the emulator with the
   work on the app: an install or force-stop during its run killed it ("Process crashed", issue 147).
   While it runs it holds `%LOCALAPPDATA%\Astryxbook\canary\running.lock` (its PowerShell process's

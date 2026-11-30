@@ -45,6 +45,9 @@
   bare id. Without it they're skipped.
 .PARAMETER Pin
   The emulator's screen lock PIN, to unlock it.
+.PARAMETER FromMain
+  Move ../astryx-canary to the newest origin/main first and run its copy of this script (the
+  scheduled task's way: it runs main's script whatever branch this checkout is on).
 .PARAMETER ChecksMinutes
   How long the checks may run before they're stopped as hung (60: with the build, the boot and a
   busy emulator's half hour, inside the scheduled task's 2 hours).
@@ -55,7 +58,8 @@ param(
     [string]$Pin = $env:ASTRYX_EMULATOR_PIN,
     [int]$ChecksMinutes = 60,
     [switch]$NoBuild,
-    [switch]$NoIssue
+    [switch]$NoIssue,
+    [switch]$FromMain
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,7 +70,18 @@ $issueTitle = 'Daily Facebook check failed'
 $gapsTitle = 'Daily Facebook check: parts unchecked for 7 runs'
 $gapRuns = 7
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck
+. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree
+
+# -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
+# this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
+# this process's). A failed fetch runs the copy that's there; its own fetch then reports the run.
+if ($FromMain) {
+    try { Update-CanaryWorktree $repo $worktree | Out-Null } catch { Write-Host "Couldn't move $worktree to main: $($_.Exception.Message)" }
+    $own = @{} + $PSBoundParameters
+    $own.Remove('FromMain')
+    & (Join-Path $worktree 'tools\canary.ps1') @own
+    exit $LASTEXITCODE
+}
 $logDir = Join-Path $env:LOCALAPPDATA 'Astryxbook\canary'
 $gapsDir = Join-Path $logDir 'gaps'
 New-Item -ItemType Directory -Force $gapsDir | Out-Null
@@ -153,11 +168,7 @@ try {
 
     # 3. The app and its tests, from origin/main.
     if (-not $NoBuild) {
-        git -C $repo fetch -q origin main
-        if (-not (Test-Path $worktree)) { git -C $repo worktree add -q --detach $worktree origin/main }
-        git -C $worktree checkout -q --detach origin/main
-        Copy-Item "$repo\local.properties" $worktree -Force
-        $commit = (git -C $worktree rev-parse --short HEAD).Trim()
+        $commit = Update-CanaryWorktree $repo $worktree
         Write-Host "Building $commit"
         Push-Location $worktree
         try {
