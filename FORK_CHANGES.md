@@ -2164,6 +2164,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Tried on a scratch repository with its fetch faked: run from a checkout, and from the worktree's
   own copy replaced as it ran, main's copy ran with the same parameters and its exit code came
   back; with the fetch failing, the copy already there ran. No live check: it's the PC's tooling.
+- **A run with a gap after runs with none reports again.** Each run's gaps go in a file, empty for
+  a run with none; the "parts unchecked" step read an empty one as `$null` and called `.Contains`
+  on it, so the first run with a gap after such runs failed its GitHub report (2026-12-01, after
+  closing the failure issue; the task ended with code 2). The step is now `Get-LongGaps` in
+  `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
+  `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
 - **The local emulator no longer writes or backs its RAM with a 4 GB snapshot file.** It is always
   cold-booted (`-no-snapshot-load`), yet the emulator wrote its `default_boot` snapshot at every exit
   (4.1 GB in the AVD folder, 2026-11-14) and, with `-no-snapshot-save` alone, still kept the guest's

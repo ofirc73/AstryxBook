@@ -259,10 +259,7 @@ if (-not $NoIssue -and -not $skipped) {
         $earlier = @(Get-ChildItem $gapsDir -Filter *.txt | Where-Object Name -ne "$stamp.txt" |
             Sort-Object Name -Descending | Select-Object -First ($gapRuns - 1))
         if ($ran -and $earlier.Count -ge $gapRuns - 1) {
-            $long = @($gaps | Where-Object {
-                $key = ($_ -split '\]')[0] + ']'
-                @($earlier | Where-Object { ([string](Get-Content $_.FullName -Raw)).Contains($key) }).Count -ge $gapRuns - 1
-            })
+            $long = @(Get-LongGaps $gaps @($earlier | ForEach-Object { "$(Get-Content $_.FullName -Raw)" }))
             if ($long.Count) {
                 Update-Issue edit $gapsTitle ("**$date**${at}: not checked in this run nor the $($gapRuns - 1) before it, so " +
                     "these parts may be broken without a check failing:`n```````n$($long -join "`n")`n``````")
