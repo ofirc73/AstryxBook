@@ -174,4 +174,10 @@
     <string name="native_share_music_moving">Spostamento dell\'inizio a %1$s…</string>
     <string name="native_share_music_clip_hint">La tua storia riproduce i %1$d secondi evidenziati. Trascinali, o tocca il brano, per scegliere.</string>
     <string name="native_share_music_start_failed">Impossibile spostare l\'inizio. Riprova.</string>
+    <string name="native_share_has_song">con brano</string>
+    <string name="native_share_songs_missing_title">Alcune foto non hanno un brano</string>
+    <string name="native_share_songs_missing_text">%1$d foto su %2$d verranno condivise senza musica. Ogni foto è una storia a sé, con il suo brano.</string>
+    <string name="native_share_songs_same">Usa “%1$s” per tutte</string>
+    <string name="native_share_songs_choose">Scegli un brano per ciascuna</string>
+    <string name="native_share_songs_as_is">Condividi così</string>
 </resources>

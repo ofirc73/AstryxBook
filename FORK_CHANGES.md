@@ -2538,3 +2538,18 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   editor loaded anew for the first story gets it, at the start chosen, kept with its sticker hidden,
   and Share to story is found). The second story's song needs the first posted, which the checks
   never do.
+
+## Share screen: every photo on screen, and a question before songs go missing
+
+- **Several shared items show as a row of thumbnails** under the one on screen (it replaces the
+  small "1 of 3"): the one on screen outlined, a note mark on each photo with a song, a tap shows
+  it. The user's report (2026-11-30): sharing several photos to the story, he chose a song for the
+  first only; the swipe to the others wasn't seen, so their own ♪ wasn't either, and they went out
+  without music.
+- **Share asks first** when a story of several photos has a song on some and not others: the same
+  song for all of them, a song chosen for each (the first photo without one, its picker open), or
+  shared as it is.
+- Testing: `NativeShareTest` (the photos asked about: none without any song, videos never, the feed
+  never; the same song for all); `ShareIntoFacebookTest` (three photos, a song on the first: Share
+  asks, and "Use … for all" hands the song along for every photo's story). No live check: the row
+  and the question are the app's own screen, nothing of Facebook's page.

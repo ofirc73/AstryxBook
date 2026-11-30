@@ -189,4 +189,10 @@
     <string name="native_share_music_moving">جارٍ نقل البداية إلى %1$s…</string>
     <string name="native_share_music_clip_hint">تُشغّل قصتك الثواني الـ %1$d المميزة. اسحبها، أو انقر على الأغنية، للاختيار.</string>
     <string name="native_share_music_start_failed">تعذّر نقل البداية. حاول مرة أخرى.</string>
+    <string name="native_share_has_song">مع أغنية</string>
+    <string name="native_share_songs_missing_title">بعض الصور بلا أغنية</string>
+    <string name="native_share_songs_missing_text">ستتم مشاركة %1$d من %2$d صور بدون موسيقى. كل صورة قصة مستقلة بأغنيتها الخاصة.</string>
+    <string name="native_share_songs_same">استخدام “%1$s” للكل</string>
+    <string name="native_share_songs_choose">اختيار أغنية لكل صورة</string>
+    <string name="native_share_songs_as_is">المشاركة كما هي</string>
 </resources>

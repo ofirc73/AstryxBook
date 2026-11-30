@@ -359,6 +359,25 @@ class ShareIntoFacebookTest {
         assertEquals(mapOf(shared.files[1].name to SongStart(song, 12_000)), ShareMediaQueue.songs)
     }
 
+    // A story of several photos with a song on the first only: Share asks first (each photo's own ♪
+    // wasn't seen: the swipe to the others wasn't, the user's report 2026-11-30), and "Use … for all"
+    // hands the song along for every photo's story.
+    @Test
+    fun aStoryWithASongOnSomePhotos_asksFirst_andTheSameSongGoesOnAll() {
+        share("ShareToStory", photo("one.png"), photo("two.png"), photo("three.png"), edit = false)
+        val shared = app.nativeShare()
+        val song = Song("7", "Sunshine", "Lesley Gore", "", 94_000)
+        app.onActivity { shared.musics[0] = MusicChoice(song, targetMs = 12_000, startMs = 12_000) }
+        assertTrue(app.waitFor { app.tapText(string(R.string.native_share_share_story)) })
+        assertTrue("Share didn't ask about the photos without a song",
+            app.waitFor { app.textShown(string(R.string.native_share_songs_missing_title)) })
+        assertFalse("Share went on without asking", ShareMediaQueue.auto)
+        assertTrue(app.tapText(string(R.string.native_share_songs_same, song.title)))
+        assertTrue({ "the song didn't go along for every photo (${ShareMediaQueue.songs})" },
+            app.waitFor { ShareMediaQueue.auto && ShareMediaQueue.songs.size == 3 })
+        assertEquals(setOf(SongStart(song, 12_000)), ShareMediaQueue.songs.values.toSet())
+    }
+
     // An activity created again (font size, language) shows the same share, its text kept.
     @Test
     fun theShareScreen_staysThroughTheActivityCreatedAgain() {
@@ -422,7 +441,7 @@ class ShareIntoFacebookTest {
         assertFalse("the app left", app.isInBackground())
     }
 
-    private fun string(id: Int) = app.context.getString(id)
+    private fun string(id: Int, vararg args: Any) = app.context.getString(id, *args)
 
     @Test
     fun toYourStory_opensTheStoryCreatorInTheLayer() {

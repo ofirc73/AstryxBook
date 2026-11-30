@@ -176,4 +176,10 @@
     <string name="native_share_music_moving">Déplacement du début à %1$s…</string>
     <string name="native_share_music_clip_hint">Votre story joue les %1$d secondes en surbrillance. Faites-les glisser, ou touchez la chanson, pour choisir.</string>
     <string name="native_share_music_start_failed">Impossible de déplacer le début. Réessayez.</string>
+    <string name="native_share_has_song">avec une chanson</string>
+    <string name="native_share_songs_missing_title">Certaines photos n\'ont pas de chanson</string>
+    <string name="native_share_songs_missing_text">%1$d photos sur %2$d seront partagées sans musique. Chaque photo est une story à part, avec sa propre chanson.</string>
+    <string name="native_share_songs_same">Utiliser « %1$s » pour toutes</string>
+    <string name="native_share_songs_choose">Choisir une chanson pour chacune</string>
+    <string name="native_share_songs_as_is">Partager tel quel</string>
 </resources>

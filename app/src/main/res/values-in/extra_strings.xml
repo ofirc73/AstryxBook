@@ -175,4 +175,10 @@
     <string name="native_share_music_moving">Memindahkan awal ke %1$s…</string>
     <string name="native_share_music_clip_hint">Cerita Anda memutar %1$d detik yang disorot. Seret, atau ketuk lagunya, untuk memilih.</string>
     <string name="native_share_music_start_failed">Tidak dapat memindahkan awal. Coba lagi.</string>
+    <string name="native_share_has_song">dengan lagu</string>
+    <string name="native_share_songs_missing_title">Beberapa foto tidak memiliki lagu</string>
+    <string name="native_share_songs_missing_text">%1$d dari %2$d foto akan dibagikan tanpa musik. Setiap foto adalah cerita tersendiri, dengan lagunya sendiri.</string>
+    <string name="native_share_songs_same">Gunakan “%1$s” untuk semua</string>
+    <string name="native_share_songs_choose">Pilih lagu untuk masing-masing</string>
+    <string name="native_share_songs_as_is">Bagikan apa adanya</string>
 </resources>
