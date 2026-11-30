@@ -2146,6 +2146,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `qemu-system-*` processes whose PID is in `$Ids` or — when `$Ids` is non-empty — not in
   `$Before`, catching processes spawned after the startup PID snapshot while leaving pre-existing
   emulators alone; covered by Pester tests in `tools/emulator.Tests.ps1`).
+- **The daily check's emulator ends with the run, however the run ends.** Its stop runs in the
+  script's `finally`, which a run Windows ends never reaches: on 2026-11-30 the PC was in standby
+  when the run started, the run stalled, the scheduled task's 2-hour limit ended it at 11:09, and
+  the emulator ran on until the PC woke. The emulator's launcher and qemu now go in a Windows job
+  that ends them when the run's PowerShell process ends (`Add-ToRunJob` in `tools/emulator.ps1`),
+  and the checks' 60 minutes are read from the clock, not from one long wait whose timeout can
+  leave out time in standby. Covered by a Pester test (a process given to it ends when the
+  PowerShell that gave it is killed); tried with the real emulator: its PowerShell killed, qemu
+  was gone 5 s later, and the next cold start booted. No live check: it's the PC's tooling.
 - **The local emulator no longer writes or backs its RAM with a 4 GB snapshot file.** It is always
   cold-booted (`-no-snapshot-load`), yet the emulator wrote its `default_boot` snapshot at every exit
   (4.1 GB in the AVD folder, 2026-11-14) and, with `-no-snapshot-save` alone, still kept the guest's

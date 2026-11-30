@@ -37,6 +37,50 @@ function Select-OurQemu {
         ($idsArr -and -not ($beforeArr -contains $_.Id)) }
 }
 
+# Ties the processes [Ids] to this PowerShell process: Windows ends them when it ends, however it
+# ends (a Windows job, kill-on-close, its handle held only here and never inherited). Stop-Emulator
+# runs in the daily check's `finally`, which a run Windows ends never reaches: on 2026-11-30 the PC
+# was in standby, the run stalled, the scheduled task's 2-hour limit ended it, and its emulator
+# ran on until the PC woke. The emulator's own launcher and its qemu are both added (a qemu it
+# started before the launcher was added isn't in the job by inheritance).
+function Add-ToRunJob([int[]]$Ids) {
+    if (-not $Ids) { return }
+    if (-not ('AstryxRunJob' -as [type])) {
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class AstryxRunJob {
+    [StructLayout(LayoutKind.Sequential)] struct Basic {
+        public long PerProcessUserTimeLimit, PerJobUserTimeLimit; public uint LimitFlags;
+        public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize; public uint ActiveProcessLimit;
+        public UIntPtr Affinity; public uint PriorityClass, SchedulingClass;
+    }
+    [StructLayout(LayoutKind.Sequential)] struct Extended {
+        public Basic BasicLimitInformation;
+        public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount;
+        public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+    }
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr CreateJobObject(IntPtr attributes, string name);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref Extended info, int length);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    static IntPtr job = IntPtr.Zero;
+    public static void Add(IntPtr process) {
+        if (job == IntPtr.Zero) {
+            IntPtr created = CreateJobObject(IntPtr.Zero, null);
+            if (created == IntPtr.Zero) throw new System.ComponentModel.Win32Exception();
+            Extended info = new Extended();
+            info.BasicLimitInformation.LimitFlags = 0x2000; // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            if (!SetInformationJobObject(created, 9, ref info, Marshal.SizeOf(typeof(Extended)))) throw new System.ComponentModel.Win32Exception();
+            job = created;
+        }
+        if (!AssignProcessToJobObject(job, process)) throw new System.ComponentModel.Win32Exception();
+    }
+}
+'@
+    }
+    foreach ($process in @(Get-Process -Id $Ids -ErrorAction SilentlyContinue)) { [AstryxRunJob]::Add($process.Handle) }
+}
+
 function Stop-Emulator([string]$Serial, [int[]]$Ids, [int[]]$Before = @(), [int]$TimeoutSeconds = 60) {
     & $adb -s $Serial emu kill 2>$null | Out-Null
     function Running { Select-OurQemu (Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue) $Ids $Before }
