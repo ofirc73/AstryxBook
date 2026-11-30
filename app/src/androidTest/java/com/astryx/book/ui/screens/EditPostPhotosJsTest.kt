@@ -1,0 +1,73 @@
+package com.astryx.book.ui.screens
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.astryx.book.PageFixture
+import com.eepiemi.materialbook.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * edit_post_photos.js: m.facebook.com's Edit post screen gets an "Edit photos" button on its
+ * "Photos/videos" row, which opens the user's profile on the desktop site in the Messages layer
+ * (AstryxPage `layerUrl`, caught here). The screen is shaped as read on the user's phone
+ * (2026-12-01): an MScreen holding a text box, a heading text block, then a sideways-scrolling box
+ * of server images. The new-post composer (/composer/) and a screen without a text box get none.
+ */
+@RunWith(AndroidJUnit4::class)
+class EditPostPhotosJsTest {
+
+    private val page = PageFixture(width = 1080, height = 2000)
+
+    private fun open(path: String = "/", html: String = EDIT_SCREEN, strings: String = "") {
+        page.load("https://m.facebook.com$path", html)
+        page.stubPageCalls()
+        if (strings.isNotEmpty()) page.eval("window.__astryxStrings = $strings; 1")
+        page.run(R.raw.edit_post_photos)
+    }
+
+    private fun button() = page.eval("(function (b) { return b ? b.textContent : ''; })(document.querySelector('[data-astryx-edit-photos]'))")
+
+    @Test
+    fun theEditPostScreen_getsEditPhotos_whichOpensTheProfileInTheLayer() {
+        open()
+        assertTrue("no Edit photos on the Edit post screen", page.waitFor { button() == "\"Edit photos\"" })
+        // On the heading's row, at the screen's right edge.
+        assertEquals("true", page.eval("(function (b, h) { var r = b.getBoundingClientRect(), t = h.getBoundingClientRect();" +
+            " return r.right <= innerWidth && r.right > innerWidth - 40 && r.top < t.bottom && r.bottom > t.top; })" +
+            "(document.querySelector('[data-astryx-edit-photos]'), document.getElementById('heading'))"))
+        page.eval("document.querySelector('[data-astryx-edit-photos]').click(); 1")
+        assertEquals("\"layerUrl https://www.facebook.com/me\"", page.pageCalls("url"))
+    }
+
+    @Test
+    fun itsWord_comesFromTheApp() {
+        open(strings = "{ editPhotos: 'עריכת תמונות' }")
+        assertTrue(page.waitFor { button() == "\"עריכת תמונות\"" })
+    }
+
+    @Test
+    fun theNewPostComposer_getsNone() {
+        open(path = "/composer/")
+        Thread.sleep(800)
+        assertEquals("\"\"", button())
+    }
+
+    @Test
+    fun aScreenWithoutATextBox_getsNone() {
+        open(html = EDIT_SCREEN.replace("<textarea></textarea>", ""))
+        Thread.sleep(800)
+        assertEquals("\"\"", button())
+    }
+
+    private companion object {
+        const val EDIT_SCREEN = "<div data-mcomponent='MScreen'><div data-mcomponent='MContainer'>" +
+            "<textarea></textarea>" +
+            "<div data-mcomponent='ServerTextArea' id='heading' style='width:133px;height:24px;margin-left:41px'><span>Photos/videos</span></div>" +
+            "<div data-mcomponent='MContainer' style='width:384px;height:110px;overflow-x:auto;white-space:nowrap'>" +
+            "<div data-mcomponent='MContainer' style='display:inline-block'><div data-mcomponent='ServerImageArea'>" +
+            "<img width='108' height='108'></div></div>" +
+            "<div data-mcomponent='MContainer' style='display:inline-block'><div data-mcomponent='ServerImageArea'>" +
+            "<img width='108' height='108'></div></div></div></div></div>"
+    }
+}

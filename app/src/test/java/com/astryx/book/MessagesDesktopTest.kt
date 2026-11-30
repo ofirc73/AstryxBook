@@ -7,6 +7,7 @@ import com.astryx.book.utils.isMessagesLink
 import com.astryx.book.utils.isMobilePostPage
 import com.astryx.book.utils.isMobileReelPage
 import com.astryx.book.utils.isStoriesPage
+import com.astryx.book.utils.mainViewOpensInLayer
 import com.astryx.book.utils.messagesDesktopUrl
 import com.astryx.book.utils.messagesLayerExit
 import com.astryx.book.utils.messagesLayerRoute
@@ -303,5 +304,16 @@ class MessagesDesktopTest {
         assertTrue(isDesktopMessagesUrl("https://www.facebook.com/messages/t/1"))
         assertFalse(isDesktopMessagesUrl("https://m.facebook.com/messages/t/1"))
         assertFalse(isDesktopMessagesUrl("https://www.facebook.com/home.php"))
+    }
+
+    // What the main view's page may open in the Messages layer (AstryxPage layerUrl): the story
+    // creator and the user's own profile on the desktop site (Edit photos), nothing else.
+    @Test
+    fun theMainView_opensOnlyTheStoryCreatorAndTheOwnProfile_inTheLayer() {
+        assertTrue(mainViewOpensInLayer("https://www.facebook.com/stories/create"))
+        assertTrue(mainViewOpensInLayer("https://www.facebook.com/me"))
+        assertFalse(mainViewOpensInLayer("https://www.facebook.com/me/friends"))
+        assertFalse(mainViewOpensInLayer("https://www.facebook.com/someone"))
+        assertFalse(mainViewOpensInLayer("https://evil.example/me"))
     }
 }

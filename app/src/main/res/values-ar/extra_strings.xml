@@ -195,4 +195,5 @@
     <string name="native_share_songs_same">استخدام “%1$s” للكل</string>
     <string name="native_share_songs_choose">اختيار أغنية لكل صورة</string>
     <string name="native_share_songs_as_is">المشاركة كما هي</string>
+    <string name="edit_post_photos">تعديل الصور</string>
 </resources>

@@ -172,4 +172,5 @@
     <string name="native_share_songs_same">全部使用「%1$s」</string>
     <string name="native_share_songs_choose">為每張相片選擇歌曲</string>
     <string name="native_share_songs_as_is">直接分享</string>
+    <string name="edit_post_photos">編輯相片</string>
 </resources>

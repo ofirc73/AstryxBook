@@ -1,6 +1,7 @@
 package com.eepiemi.materialbook.ui.screens
 
 import com.astryx.book.utils.pageScript
+import com.astryx.book.utils.mainViewOpensInLayer
 import com.astryx.book.utils.pageStrings
 import android.content.Intent
 import android.os.SystemClock
@@ -1008,7 +1009,7 @@ fun MaterialbookWebView(
                             pip = PipBridge(onVideoPlayingChanged, onPipHandoffEvent, onPipVideoGone),
                             screen = ScreenBridge { mainVideoPlaying = it },
                             layer = LayerBridge { pageUrl ->
-                                if (isStoryCreatePage(pageUrl)) messagesLayer.open(pageUrl)
+                                if (mainViewOpensInLayer(pageUrl)) messagesLayer.open(pageUrl)
                             },
                             share = { link ->
                                 val send = Intent(Intent.ACTION_SEND)

@@ -2568,3 +2568,23 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   never; the same song for all); `ShareIntoFacebookTest` (three photos, a song on the first: Share
   asks, and "Use … for all" hands the song along for every photo's story). No live check: the row
   and the question are the app's own screen, nothing of Facebook's page.
+
+## Edit post: Edit photos
+
+- **"Edit photos" on Edit post.** m.facebook.com's Edit post screen changes a posted post's text and
+  audience only: its photos show as a strip under "Photos/videos", with no way to add or remove one
+  (read on the user's phone, 2026-12-01; the user's report). The desktop site's Edit post can. The
+  app now puts an "Edit photos" button on that row, which opens the user's own profile on the desktop
+  site in the Messages layer (`www.facebook.com/me`), where the post's ⋯ > Edit post adds and removes
+  photos. The post itself can't be opened there: the mobile site never gives the page its id.
+- How (`edit_post_photos.js`, main view): the screen is told by its shape, in any language: an
+  MScreen outside the new-post composer (`/composer/`) with a text box and a sideways-scrolling strip
+  of server images, the heading being the text block right above the strip. The button posts
+  AstryxPage `layerUrl`, which the main view takes only for the story creator and that one address
+  (`mainViewOpensInLayer`, `OWN_PROFILE_URL`). Its word is the app's (`editPhotos` in `pageStrings`).
+- Testing: `EditPostPhotosJsTest` (the button on the Edit post screen's photos row, opening the
+  profile; its word from the app; none on the composer or a screen without a text box);
+  `MessagesDesktopTest` (what the main view may open in the layer). Live:
+  `editPhotos_opensTheOwnProfileOnTheDesktopSite_inTheLayer` (the button's call opens the desktop
+  profile in the layer). The Edit post screen itself is untestable there: the test account has no
+  post of its own (the checks never post); it was checked on the user's phone (the button on the row).

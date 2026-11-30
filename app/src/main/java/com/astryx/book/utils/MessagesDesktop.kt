@@ -143,6 +143,18 @@ fun messagesLayerExit(url: String): MessagesLayerRoute.Leave? {
     }
 }
 
+/**
+ * The user's own profile on the desktop site, which edit_post_photos.js opens in the Messages layer
+ * (its Edit post adds and removes a posted post's photos; the mobile site's doesn't).
+ */
+const val OWN_PROFILE_URL = "https://www.facebook.com/me"
+
+/**
+ * Whether the main view's page may open [url] in the Messages layer (AstryxPage `layerUrl`): the
+ * story creator (Create story, Add story), and the user's own profile (Edit photos). Nothing else.
+ */
+fun mainViewOpensInLayer(url: String): Boolean = isStoryCreatePage(url) || url == OWN_PROFILE_URL
+
 /** Facebook's stories page with no story named (www.facebook.com/stories), as Share to story moves to. */
 /**
  * Facebook's stories page opened in the Messages layer to show the user's own stories (a tap on
