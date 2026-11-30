@@ -470,7 +470,8 @@ user-visible change.
   way, needs button events Android apps can't make); its start is read from the strip, never from
   where the replayed preview plays (early by the audio's load time). A story of one photo: Share then
   only presses (`pressOnly`). A story of several (each photo its own story): a song per photo
-  (`NativeShare.musics`), the editor loaded again for the photo on screen; on Share `share_media.js`
+  (`NativeShare.musics`; a thumbnail row shows every photo and its song, and Share asks when some
+  have none, `photosWithoutSong`), the editor loaded again for the photo on screen; on Share `share_media.js`
   asks for each story's song (`storySong`, AstryxShare `song`) and `StoryMusic.apply` puts it in
   (For you, else a search by title; chosen; its start; Done) before that story's Share.
   Feed, group and profile picture: a mobile button's click on its hidden file input is answered with

@@ -166,4 +166,10 @@
     <string name="native_share_music_moving">正在將開頭移至 %1$s…</string>
     <string name="native_share_music_clip_hint">你的限時動態會播放標示的 %1$d 秒。拖曳它們，或點一下歌曲來選擇。</string>
     <string name="native_share_music_start_failed">無法移動開頭，請再試一次。</string>
+    <string name="native_share_has_song">有歌曲</string>
+    <string name="native_share_songs_missing_title">部分相片沒有歌曲</string>
+    <string name="native_share_songs_missing_text">%2$d 張相片中有 %1$d 張將在沒有音樂的情況下分享。每張相片都是獨立的限時動態，各有自己的歌曲。</string>
+    <string name="native_share_songs_same">全部使用「%1$s」</string>
+    <string name="native_share_songs_choose">為每張相片選擇歌曲</string>
+    <string name="native_share_songs_as_is">直接分享</string>
 </resources>

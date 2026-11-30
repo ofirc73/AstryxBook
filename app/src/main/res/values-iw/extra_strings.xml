@@ -188,4 +188,10 @@
     <string name="native_share_music_moving">מזיז את ההתחלה ל‑%1$s…</string>
     <string name="native_share_music_clip_hint">הסטורי שלך מנגן את %1$d השניות המסומנות. גררו אותן, או הקישו על השיר, כדי לבחור.</string>
     <string name="native_share_music_start_failed">לא ניתן היה להזיז את ההתחלה. נסו שוב.</string>
+    <string name="native_share_has_song">עם שיר</string>
+    <string name="native_share_songs_missing_title">לחלק מהתמונות אין שיר</string>
+    <string name="native_share_songs_missing_text">%1$d מתוך %2$d תמונות ישותפו בלי מוזיקה. כל תמונה היא סטורי נפרד, עם שיר משלה.</string>
+    <string name="native_share_songs_same">להשתמש ב„%1$s” לכולן</string>
+    <string name="native_share_songs_choose">לבחור שיר לכל תמונה</string>
+    <string name="native_share_songs_as_is">לשתף כמו שזה</string>
 </resources>

@@ -176,4 +176,10 @@
     <string name="native_share_music_moving">Moviendo el inicio a %1$s…</string>
     <string name="native_share_music_clip_hint">Tu historia reproduce los %1$d segundos resaltados. Arrástralos o toca la canción para elegirlos.</string>
     <string name="native_share_music_start_failed">No se pudo mover el inicio. Inténtalo de nuevo.</string>
+    <string name="native_share_has_song">con canción</string>
+    <string name="native_share_songs_missing_title">Algunas fotos no tienen canción</string>
+    <string name="native_share_songs_missing_text">%1$d de %2$d fotos se compartirán sin música. Cada foto es su propia historia, con su propia canción.</string>
+    <string name="native_share_songs_same">Usar “%1$s” para todas</string>
+    <string name="native_share_songs_choose">Elegir una canción para cada una</string>
+    <string name="native_share_songs_as_is">Compartir así</string>
 </resources>

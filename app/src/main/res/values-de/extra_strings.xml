@@ -171,4 +171,10 @@
     <string name="native_share_music_moving">Anfang wird auf %1$s verschoben…</string>
     <string name="native_share_music_clip_hint">Deine Story spielt die markierten %1$d Sekunden. Zieh sie oder tippe auf den Song, um sie zu wählen.</string>
     <string name="native_share_music_start_failed">Der Anfang konnte nicht verschoben werden. Versuch es noch einmal.</string>
+    <string name="native_share_has_song">mit Song</string>
+    <string name="native_share_songs_missing_title">Einige Fotos haben keinen Song</string>
+    <string name="native_share_songs_missing_text">%1$d von %2$d Fotos werden ohne Musik geteilt. Jedes Foto ist eine eigene Story mit eigenem Song.</string>
+    <string name="native_share_songs_same">„%1$s“ für alle verwenden</string>
+    <string name="native_share_songs_choose">Für jedes einen Song wählen</string>
+    <string name="native_share_songs_as_is">So teilen</string>
 </resources>

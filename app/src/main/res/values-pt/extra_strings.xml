@@ -176,4 +176,10 @@
     <string name="native_share_music_moving">Movendo o início para %1$s…</string>
     <string name="native_share_music_clip_hint">Seu story toca os %1$d segundos destacados. Arraste-os, ou toque na música, para escolher.</string>
     <string name="native_share_music_start_failed">Não foi possível mover o início. Tente novamente.</string>
+    <string name="native_share_has_song">com música</string>
+    <string name="native_share_songs_missing_title">Algumas fotos não têm música</string>
+    <string name="native_share_songs_missing_text">%1$d de %2$d fotos serão compartilhadas sem música. Cada foto é um story próprio, com sua própria música.</string>
+    <string name="native_share_songs_same">Usar “%1$s” em todas</string>
+    <string name="native_share_songs_choose">Escolher uma música para cada uma</string>
+    <string name="native_share_songs_as_is">Compartilhar assim</string>
 </resources>

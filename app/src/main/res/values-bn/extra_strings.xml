@@ -171,4 +171,10 @@
     <string name="native_share_music_moving">শুরু %1$s-এ সরানো হচ্ছে…</string>
     <string name="native_share_music_clip_hint">আপনার স্টোরিতে চিহ্নিত %1$d সেকেন্ড বাজবে। বেছে নিতে সেগুলো টেনে আনুন, বা গানে ট্যাপ করুন।</string>
     <string name="native_share_music_start_failed">শুরু সরানো যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="native_share_has_song">গানসহ</string>
+    <string name="native_share_songs_missing_title">কিছু ছবিতে কোনো গান নেই</string>
+    <string name="native_share_songs_missing_text">%2$d টির মধ্যে %1$d টি ছবি গান ছাড়া শেয়ার হবে। প্রতিটি ছবি আলাদা স্টোরি, নিজস্ব গানসহ।</string>
+    <string name="native_share_songs_same">সবগুলোর জন্য “%1$s” ব্যবহার করুন</string>
+    <string name="native_share_songs_choose">প্রতিটির জন্য গান বেছে নিন</string>
+    <string name="native_share_songs_as_is">যেমন আছে শেয়ার করুন</string>
 </resources>

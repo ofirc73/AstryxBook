@@ -1,5 +1,12 @@
 package com.astryx.book.ui.screens
 import android.graphics.Bitmap
+import kotlinx.coroutines.launch
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.Image
 import android.media.MediaMetadataRetriever
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -131,6 +138,17 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
 
     /** A story of one photo: the music picker's editor holds the story itself ([staged]). */
     val single: Boolean get() = files.size == 1
+
+    /**
+     * A story of several photos where some have a song: the pages of the photos without one (Share
+     * asks about them first). Empty otherwise.
+     */
+    val photosWithoutSong: List<Int>
+        get() = if (target != ShareTarget.STORY || musics.none { it != null }) emptyList()
+        else files.indices.filter { files[it].isPhoto() && musics[it] == null }
+
+    /** [choice] on every photo without a song (Share's "same song for all"). */
+    fun songForAll(choice: MusicChoice) = photosWithoutSong.forEach { musics[it] = choice }
     var caption by mutableStateOf("")
     var phase by mutableStateOf(Phase.EDITING)
 
@@ -148,8 +166,9 @@ data class MusicChoice(val song: Song, val targetMs: Long = 0, val startMs: Long
 /** Whether [file] is a photo (texts can go on it). */
 internal fun SharedFile.isPhoto(): Boolean = mimeType.lowercase().startsWith("image/")
 
-// The size a preview is decoded at: about a phone screen's.
+// The size a preview is decoded at: about a phone screen's; a thumbnail's (PhotoStrip).
 private const val PREVIEW_MAX_SIDE = 1440
+private const val THUMB_MAX_SIDE = 192
 
 /**
  * The app's own share screen for a story or a feed post, over the WebViews (Facebook's page gets
@@ -176,6 +195,9 @@ fun NativeShareScreen(
     var altEditing by remember { mutableStateOf<Int?>(null) }
     // The music picker on screen.
     var picker by remember { mutableStateOf(false) }
+    // Share asked about the photos without a song.
+    var askSongs by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
     // A story of one photo in Facebook's editor (the music picker gave it): its texts can't change now.
     val textsFixed = share.single && share.staged != null
     val busy = share.phase != NativeShare.Phase.EDITING
@@ -244,12 +266,9 @@ fun NativeShareScreen(
                 )
             }
             if (share.files.size > 1) {
-                Text(
-                    stringResource(R.string.native_share_page, pager.currentPage + 1, share.files.size),
-                    color = Color.White.copy(alpha = 0.8f),
-                    fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp),
-                )
+                PhotoStrip(share, pager.currentPage, enabled = !movingText && !busy) { page ->
+                    scope.launch { pager.animateScrollToPage(page) }
+                }
             }
             if (share.target == ShareTarget.FEED) {
                 OutlinedTextField(
@@ -331,7 +350,9 @@ fun NativeShareScreen(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = onShare, enabled = !busy, modifier = Modifier.testTag("nativeShareShare")) {
+                // Some photos of several with a song, some without: asked first (each photo is a story of its own).
+                Button(onClick = { if (share.photosWithoutSong.isNotEmpty()) askSongs = true else onShare() }, enabled = !busy,
+                    modifier = Modifier.testTag("nativeShareShare")) {
                     Text(stringResource(if (share.target == ShareTarget.STORY) R.string.native_share_share_story else R.string.native_share_post))
                 }
             }
@@ -345,6 +366,26 @@ fun NativeShareScreen(
                     close = { music.close(); picker = false },
                     remove = { music.remove(); picker = false },
                 ),
+            )
+        }
+
+        if (askSongs) {
+            val chosen = share.musics.firstOrNull { it != null }
+            SongsMissingDialog(
+                missing = share.photosWithoutSong.size,
+                photos = share.files.count { it.isPhoto() },
+                song = chosen?.song?.title.orEmpty(),
+                onSame = { askSongs = false; chosen?.let { share.songForAll(it) }; onShare() },
+                onChoose = {
+                    askSongs = false
+                    share.photosWithoutSong.firstOrNull()?.let { page ->
+                        scope.launch { pager.scrollToPage(page) }
+                        onMusic(page)
+                        picker = true
+                    }
+                },
+                onAsIs = { askSongs = false; onShare() },
+                onDismiss = { askSongs = false },
             )
         }
 
@@ -397,6 +438,81 @@ fun NativeShareScreen(
             NativeShare.Phase.EDITING -> Unit
         }
     }
+}
+
+/**
+ * Every shared item, small, under the one on screen (several: a story's photos are each a story of
+ * its own, with its own song): the one on screen outlined, a note mark on those with a song; a tap
+ * shows it. The swipe between them alone wasn't seen, and songs went on the first photo only (the
+ * user's report, 2026-11-30).
+ */
+@Composable
+private fun PhotoStrip(share: NativeShare, current: Int, enabled: Boolean, onSelect: (Int) -> Unit) {
+    LazyRow(
+        Modifier.fillMaxWidth().padding(top = 8.dp).testTag("nativeSharePhotos"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        contentPadding = PaddingValues(horizontal = 12.dp),
+    ) {
+        itemsIndexed(share.files) { index, file ->
+            val thumb by produceState<ImageBitmap?>(null, file.file) {
+                value = withContext(Dispatchers.IO) { previewOf(file, THUMB_MAX_SIDE) }?.asImageBitmap()
+            }
+            val song = share.musics.getOrNull(index) != null
+            val label = stringResource(R.string.native_share_page, index + 1, share.files.size) +
+                (if (song) ", " + stringResource(R.string.native_share_has_song) else "")
+            val shape = RoundedCornerShape(8.dp)
+            Box(
+                Modifier.size(56.dp).clip(shape)
+                    .then(if (index == current) Modifier.border(2.dp, Color.White, shape) else Modifier)
+                    .background(Color.White.copy(alpha = 0.15f))
+                    .clickable(enabled = enabled) { onSelect(index) }
+                    .semantics { contentDescription = label }
+                    .testTag("nativeSharePhoto"),
+            ) {
+                thumb?.let {
+                    Image(it, contentDescription = null, contentScale = ContentScale.Crop,
+                        alpha = if (index == current) 1f else 0.6f, modifier = Modifier.fillMaxSize())
+                }
+                if (song) {
+                    Icon(
+                        Icons.Filled.MusicNote, contentDescription = null, tint = Color.Black,
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).size(18.dp)
+                            .background(Color.White, CircleShape).padding(2.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Share pressed on a story of several photos where some have a song: the same song for all of them,
+ * a song chosen for each (the first photo without one, its picker open), or shared as it is.
+ */
+@Composable
+private fun SongsMissingDialog(
+    missing: Int, photos: Int, song: String,
+    onSame: () -> Unit, onChoose: () -> Unit, onAsIs: () -> Unit, onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.native_share_songs_missing_title)) },
+        text = {
+            Column {
+                Text(stringResource(R.string.native_share_songs_missing_text, missing, photos))
+                TextButton(onClick = onSame, modifier = Modifier.padding(top = 12.dp).testTag("nativeShareSongForAll")) {
+                    Text(stringResource(R.string.native_share_songs_same, song))
+                }
+                TextButton(onClick = onChoose, modifier = Modifier.testTag("nativeShareSongForEach")) {
+                    Text(stringResource(R.string.native_share_songs_choose))
+                }
+                TextButton(onClick = onAsIs, modifier = Modifier.testTag("nativeShareSongsAsIs")) {
+                    Text(stringResource(R.string.native_share_songs_as_is))
+                }
+            }
+        },
+        confirmButton = {},
+    )
 }
 
 /** A photo's alternative text: what Facebook reads out for people who can't see it. */
@@ -529,9 +645,9 @@ private fun fit(bitmap: ImageBitmap, space: IntSize): Rect {
     return Rect(Offset(left, top), androidx.compose.ui.geometry.Size(w, h))
 }
 
-// A photo decoded for the screen, or a video's first frame.
-private fun previewOf(file: SharedFile): Bitmap? {
-    if (file.isPhoto()) return StoryText.decode(file.file, PREVIEW_MAX_SIDE)
+// A photo decoded for the screen (or [maxSide] px, a thumbnail), or a video's first frame.
+private fun previewOf(file: SharedFile, maxSide: Int = PREVIEW_MAX_SIDE): Bitmap? {
+    if (file.isPhoto()) return StoryText.decode(file.file, maxSide)
     val retriever = MediaMetadataRetriever()
     return try {
         retriever.setDataSource(file.file.path)

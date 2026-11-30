@@ -190,4 +190,10 @@
     <string name="native_share_music_moving">Przesuwanie początku na %1$s…</string>
     <string name="native_share_music_clip_hint">Twoja relacja odtwarza zaznaczone %1$d sekund. Przeciągnij je lub dotknij utworu, aby wybrać.</string>
     <string name="native_share_music_start_failed">Nie udało się przesunąć początku. Spróbuj ponownie.</string>
+    <string name="native_share_has_song">z utworem</string>
+    <string name="native_share_songs_missing_title">Niektóre zdjęcia nie mają utworu</string>
+    <string name="native_share_songs_missing_text">%1$d z %2$d zdjęć zostanie udostępnionych bez muzyki. Każde zdjęcie to osobna relacja z własnym utworem.</string>
+    <string name="native_share_songs_same">Użyj „%1$s” dla wszystkich</string>
+    <string name="native_share_songs_choose">Wybierz utwór dla każdego</string>
+    <string name="native_share_songs_as_is">Udostępnij bez zmian</string>
 </resources>
