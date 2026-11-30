@@ -25,6 +25,22 @@ function Get-LockHolder([string]$Path, [int]$Self, [datetime]$Now = (Get-Date)) 
     return $holder
 }
 
+# Moves the daily check's worktree ([Worktree], ../astryx-canary, made from [Repo] when missing) to
+# the newest origin/main, with [Repo]'s local.properties, and returns its commit. The check builds
+# the app there, and the scheduled task runs the script from there (canary.ps1 -FromMain): it ran
+# this checkout's copy, whatever branch was checked out, and a fix merged to main didn't run until
+# that branch had it (2026-11-30).
+function Update-CanaryWorktree([string]$Repo, [string]$Worktree) {
+    git -C $Repo fetch -q origin main
+    if ($LASTEXITCODE -ne 0) { throw "git fetch failed (exit $LASTEXITCODE)" }
+    if (-not (Test-Path $Worktree)) { git -C $Repo worktree add -q --detach $Worktree origin/main }
+    git -C $Worktree checkout -q --detach origin/main
+    if ($LASTEXITCODE -ne 0) { throw "git checkout failed in $Worktree (exit $LASTEXITCODE)" }
+    $properties = Join-Path $Repo 'local.properties'
+    if ((Resolve-Path $Repo).Path -ne (Resolve-Path $Worktree).Path) { Copy-Item $properties $Worktree -Force }
+    (git -C $Worktree rev-parse --short HEAD).Trim()
+}
+
 # The check a hung run was in: the last "started:" line the test runner wrote ($Lines, logcat's
 # TestRunner lines), or "an unknown check" when the log no longer has one (the app's logging over
 # the run can push it out of logcat's buffer). It used to index into nothing there and throw,

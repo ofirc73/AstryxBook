@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
   Registers the daily live Facebook check on this PC: a Windows scheduled task, "Astryxbook daily
-  Facebook check", that runs tools/canary.ps1 every day (-Remove takes it off).
+  Facebook check", that runs tools/canary.ps1 every day (-Remove takes it off): main's newest copy,
+  from the check's worktree (../astryx-canary, -FromMain), whatever branch this checkout is on.
 
 .DESCRIPTION
   The check runs on this PC's emulator, where the debug app is logged in to the test account
@@ -36,11 +37,17 @@ if ($Remove) {
     return
 }
 
-$canary = Join-Path $PSScriptRoot 'canary.ps1'
-$arguments = "-NoProfile -WindowStyle Hidden -File `"$canary`"" +
+# Run from the check's own worktree, on main whatever branch this checkout is on, moved to the
+# newest main by -FromMain before each run (Update-CanaryWorktree).
+. "$PSScriptRoot\canary-run.ps1"
+$repo = (Resolve-Path "$PSScriptRoot\..").Path
+$worktree = Join-Path (Split-Path $repo -Parent) 'astryx-canary'
+Write-Host "Moving $worktree to main: $(Update-CanaryWorktree $repo $worktree)"
+$canary = Join-Path $worktree 'tools\canary.ps1'
+$arguments = "-NoProfile -WindowStyle Hidden -File `"$canary`" -FromMain" +
     $(if ($Chat) { " -Chat `"$Chat`"" } else { '' }) +
     $(if ($Pin) { " -Pin `"$Pin`"" } else { '' })
-$action = New-ScheduledTaskAction -Execute (Get-Command pwsh).Source -Argument $arguments -WorkingDirectory $PSScriptRoot
+$action = New-ScheduledTaskAction -Execute (Get-Command pwsh).Source -Argument $arguments -WorkingDirectory (Split-Path $canary -Parent)
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
