@@ -196,4 +196,5 @@
     <string name="native_share_songs_same">Użyj „%1$s” dla wszystkich</string>
     <string name="native_share_songs_choose">Wybierz utwór dla każdego</string>
     <string name="native_share_songs_as_is">Udostępnij bez zmian</string>
+    <string name="edit_post_photos">Edytuj zdjęcia</string>
 </resources>

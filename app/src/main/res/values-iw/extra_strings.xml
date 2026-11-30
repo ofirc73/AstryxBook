@@ -194,4 +194,5 @@
     <string name="native_share_songs_same">להשתמש ב„%1$s” לכולן</string>
     <string name="native_share_songs_choose">לבחור שיר לכל תמונה</string>
     <string name="native_share_songs_as_is">לשתף כמו שזה</string>
+    <string name="edit_post_photos">עריכת תמונות</string>
 </resources>

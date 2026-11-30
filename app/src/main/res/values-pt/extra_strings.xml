@@ -182,4 +182,5 @@
     <string name="native_share_songs_same">Usar “%1$s” em todas</string>
     <string name="native_share_songs_choose">Escolher uma música para cada uma</string>
     <string name="native_share_songs_as_is">Compartilhar assim</string>
+    <string name="edit_post_photos">Editar fotos</string>
 </resources>

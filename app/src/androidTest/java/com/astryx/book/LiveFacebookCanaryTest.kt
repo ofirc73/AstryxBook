@@ -21,6 +21,7 @@ import com.astryx.book.notifications.FacebookCountsWorker
 import com.astryx.book.notifications.Posting
 import com.astryx.book.utils.AdsHidden
 import com.astryx.book.utils.KeepScreenOn
+import com.astryx.book.utils.OWN_PROFILE_URL
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.ShareTarget
 import com.astryx.book.utils.StoryBackgrounds
@@ -675,6 +676,22 @@ class LiveFacebookCanaryTest {
         )
         discardDraft()
         assertFalse("Back from the composer left the app", app.isInBackground())
+    }
+
+    @Test
+    fun editPhotos_opensTheOwnProfileOnTheDesktopSite_inTheLayer() {
+        // edit_post_photos.js's button (on Edit post, whose photos the mobile site can't change) asks
+        // for the user's own profile on the desktop site in the Messages layer. The Edit post screen
+        // itself needs a post of the test account's own, which it never has (the checks don't post):
+        // the button's call is made from Home.
+        untestable("Edit post needs a post of the test account's own: Edit photos on its screen wasn't checked")
+        open("https://m.facebook.com/")
+        eval("window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: '$OWN_PROFILE_URL' })); 1")
+        assertTrue({ "the profile never opened in the Messages layer (mainViewOpensInLayer; ${appState()})" },
+            app.waitFor(30_000) { app.layerOpen() && app.layerWebView()?.let { app.url(it).startsWith("https://www.facebook.com/") } == true })
+        val layer = app.layerWebView()!!
+        assertTrue({ "the desktop profile showed no page (${layerShape(layer)})" },
+            app.waitFor(30_000) { app.eval(shownJs("[role=main]") + ".length > 0", layer) == "true" })
     }
 
     @Test

@@ -437,6 +437,11 @@ user-visible change.
   page's code is GWT-compiled, in `rsrc.php` scripts: a stack trace from a hooked DOM getter names
   the file to fetch and read. Posting tests: the emulator's
   test account, audience Only me, deleted right after, only with the user's OK for each.
+- m.facebook.com's Edit post can't add or remove a posted post's photos (only its text and audience);
+  `edit_post_photos.js` puts "Edit photos" on its "Photos/videos" row (the screen told by its shape:
+  a text box and a sideways strip of server images, outside `/composer/`), opening `OWN_PROFILE_URL`
+  (www.facebook.com/me) in the Messages layer, whose Edit post can. The main view's `layerUrl` opens
+  only the story creator and that address (`mainViewOpensInLayer`).
 - m.facebook.com has no URL for Feeds (`?sk=h_chr` redirects to Home). *Start on Feeds* opens the
   menu at `/bookmarks/#astryx-feeds` and `open_feeds.js` presses its Feeds entry, found by its icon.
 - *Facebook notifications* (`notifications/FacebookCountsWorker.kt`, WorkManager, 15 min) fetches

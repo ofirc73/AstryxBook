@@ -40,7 +40,7 @@ fun android.content.res.Resources.pageScript(@RawRes id: Int): String =
 
 /**
  * The app's words the page scripts show (the gear's label, Share via…, the card over a removed
- * reel ad), in the app's language, as a script that sets `window.__astryxStrings`: run before the
+ * reel ad, Edit photos on Edit post), in the app's language, as a script that sets `window.__astryxStrings`: run before the
  * bundle. The scripts keep an English word for a page run without it (the fixed-page tests).
  * [string] is the app's string for an id (Resources.getString).
  */
@@ -50,5 +50,6 @@ fun pageStrings(string: (Int) -> String): String {
         .put("shareVia", string(R.string.share_via))
         .put("adRemoved", string(R.string.ad_removed_title))
         .put("adRemovedText", string(R.string.ad_removed_text))
+        .put("editPhotos", string(R.string.edit_post_photos))
     return "window.__astryxStrings = $strings;\n"
 }
