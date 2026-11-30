@@ -135,7 +135,8 @@ user-visible change.
   `Select-OurQemu` waits up to a minute and force-stops any `qemu-system-*` process in `$Ids` or
   (when `$Ids` is non-empty) not in `$Before` — the qemu PIDs running before the run started —
   so processes spawned after the PID diff are caught while pre-existing emulators are left alone;
-  `tools/emulator.Tests.ps1` tests it and `Add-ToRunJob` with Pester 3, `powershell.exe`). That
+  `tools/emulator.Tests.ps1` tests it and `Add-ToRunJob` with Pester 3, `powershell.exe`;
+  `tools/canary-run.Tests.ps1` the run's own decisions, such as `Get-LongGaps`). That
   `finally` never runs in a run Windows ends, so the emulator's launcher and qemu are also put in a
   kill-on-close Windows job (`Add-ToRunJob`) and end with the run's PowerShell however it ends: on
   2026-11-30 the PC was in Modern Standby at 9:09, the run stalled, the 2-hour limit ended it and

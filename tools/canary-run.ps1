@@ -49,3 +49,13 @@ function Get-HungCheck([string[]]$Lines) {
     $last = $Lines | Select-String 'started: (.+)' | Select-Object -Last 1
     if ($last) { $last.Matches[0].Groups[1].Value.Trim() } else { 'an unknown check' }
 }
+
+# This run's gaps ($Gaps, "[key] message") that every earlier run had too ($Earlier: each run's
+# gaps file as text, "" for a run with none). An empty file's text is $null, and its .Contains threw
+# (2026-12-01: the first run with a gap after runs with none failed its GitHub report).
+function Get-LongGaps([string[]]$Gaps, [string[]]$Earlier) {
+    $Gaps | Where-Object {
+        $key = ($_ -split '\]')[0] + ']'
+        @($Earlier | Where-Object { "$_".Contains($key) }).Count -eq @($Earlier).Count
+    }
+}
