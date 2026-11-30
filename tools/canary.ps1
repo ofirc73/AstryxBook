@@ -109,13 +109,15 @@ try {
     if (-not $serial) {
         Write-Host "Starting emulator $Avd (headless, cold boot)"
         $before = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue).Id
-        Start-Process -FilePath $emulatorExe -ArgumentList "-avd $Avd -no-window -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save -feature -QuickbootFileBacked" -WindowStyle Hidden
+        $launcher = Start-Process -FilePath $emulatorExe -ArgumentList "-avd $Avd -no-window -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save -feature -QuickbootFileBacked" -WindowStyle Hidden -PassThru
+        Add-ToRunJob $launcher.Id # ended with this run even when Windows ends it (Add-ToRunJob)
         $deadline = (Get-Date).AddMinutes(6)
         while (-not ($serial = Get-EmulatorSerial)) {
             if ((Get-Date) -gt $deadline) { throw 'The emulator never came up' }
             Start-Sleep 5
         }
         $startedEmulator = @{ Serial = $serial; Ids = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue | Where-Object Id -notin $before).Id; Before = $before }
+        Add-ToRunJob $startedEmulator.Ids
         while ((& $adb -s $serial shell getprop sys.boot_completed 2>$null) -ne '1') {
             if ((Get-Date) -gt $deadline) { throw 'The emulator never finished booting' }
             Start-Sleep 5
@@ -174,7 +176,11 @@ try {
     $run = Start-Process -FilePath $adb -PassThru -WindowStyle Hidden -RedirectStandardOutput $checks -RedirectStandardError "$checks.err" `
         -ArgumentList (@('shell', 'am', 'instrument', '-w', '-e', 'canary', 'true') + $chatArgs + @('-e', 'class',
             'com.astryx.book.LiveFacebookCanaryTest', 'com.astryx.book.test.test/androidx.test.runner.AndroidJUnitRunner'))
-    if (-not $run.WaitForExit($ChecksMinutes * 60 * 1000)) {
+    # Timed by the clock, not by one long wait: a wait's timeout can leave out time the PC spent in
+    # standby (11-30: asleep from 9:12, the run was still waiting when Windows ended it at 11:09).
+    $checksUntil = (Get-Date).AddMinutes($ChecksMinutes)
+    while (-not $run.WaitForExit(10000) -and (Get-Date) -lt $checksUntil) { }
+    if (-not $run.HasExited) {
         $run.Kill()
         # Stopped first: the test run left going keeps the emulator busy, and the next day's run
         # waits half an hour for it, then skips. Not on an emulator that's gone (its logcat waits).

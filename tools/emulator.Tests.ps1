@@ -58,3 +58,32 @@ Describe 'Select-OurQemu' {
     }
 
 }
+
+Describe 'Add-ToRunJob' {
+
+    It 'ends the processes it was given when the PowerShell process that gave them is ended' {
+        # A long ping stands in for the emulator; a second PowerShell process for the daily check,
+        # ended the way the scheduled task's time limit ends it (no finally, no cleanup).
+        $emulator = Start-Process ping -ArgumentList '-n 120 127.0.0.1' -PassThru -WindowStyle Hidden
+        $added = Join-Path $TestDrive 'added'
+        $script = Join-Path $TestDrive 'holder.ps1'
+        Set-Content $script ("`$env:ANDROID_HOME = 'C:\Windows'; . '$PSScriptRoot\emulator.ps1'; " +
+            "Add-ToRunJob $($emulator.Id); Set-Content '$added' ok; Start-Sleep 120")
+        $holder = Start-Process (Get-Process -Id $PID).Path -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`"" -PassThru -WindowStyle Hidden
+        try {
+            $until = (Get-Date).AddSeconds(60)
+            while (-not (Test-Path $added) -and -not $holder.HasExited -and (Get-Date) -lt $until) { Start-Sleep -Milliseconds 200 }
+            Test-Path $added | Should Be $true
+            $emulator.HasExited | Should Be $false
+            Stop-Process -Id $holder.Id -Force
+            $emulator.WaitForExit(10000) | Should Be $true
+        } finally {
+            Stop-Process -Id $holder.Id, $emulator.Id -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    It 'does nothing without processes' {
+        { Add-ToRunJob @() } | Should Not Throw
+    }
+
+}
