@@ -224,8 +224,9 @@ user-visible change.
   (the box's text area takes its width, so a reply wraps before its buttons). m.facebook.com answers a story's Send message with "Reply to Stories on the app"
   (2026-12-01; told in any language by its shape after a tap at the story's foot): `story_reply.js`
   (main view) opens the story at its desktop address in the layer
-  (`#astryx-reply`, which has `layer_story_viewer.js` press "Click to view story") and goes Back
-  out of it. Never type or send in a story's reply box when testing (a real person gets it). After Share to story the creator
+  (`#astryx-reply`, which has `layer_story_viewer.js` press "Click to view story" and ask for a real
+  tap on the message box, AstryxPage `tapReplyBox`, given once within a minute, `StoryReplyTap`) and
+  goes Back out of it. Never type or send in a story's reply box when testing (a real person gets it). After Share to story the creator
   moves in-page to `www.facebook.com/stories`, which already has the new story (the feed's tray
   gets it ~30 s later): `open_own_story.js` opens the user's own card there (found by its Add to
   story link), and Back closes the layer. `story_layout.js` stops itself once the page leaves

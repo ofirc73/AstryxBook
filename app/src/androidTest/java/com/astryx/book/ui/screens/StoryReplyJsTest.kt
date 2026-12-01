@@ -46,6 +46,29 @@ class StoryReplyJsTest {
         assertEquals("1", backs())
     }
 
+    // Back, then Send message again: Facebook shows the same sheet's element again (hidden meanwhile),
+    // which v1.55.0 left on the screen (the user's report).
+    @Test
+    fun theSheetShownAgain_opensTheStoryAgain() {
+        open()
+        showSheet()
+        assertTrue(page.waitFor { backs() == "1" })
+        page.eval("document.querySelector('.dialog-screen').style.display = 'none'; 1")
+        Thread.sleep(300)
+        page.eval("document.querySelector('.dialog-screen').style.display = ''; 1")
+        assertTrue("the sheet shown again wasn't taken", page.waitFor { backs() == "2" })
+        assertEquals("2", page.eval("window.__pageCalls.length"))
+    }
+
+    // Facebook may keep the sheet on the page hidden: that isn't one to take.
+    @Test
+    fun aHiddenSheet_isLeftAlone() {
+        open()
+        showSheet(SHEET.replace("class='m bg-s1 dialog-screen'", "class='m bg-s1 dialog-screen' style='display:none'"))
+        Thread.sleep(500)
+        assertEquals("0", backs())
+    }
+
     @Test
     fun theSheet_isToldByItsOpenAppButton_too() {
         open()

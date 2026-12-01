@@ -13,7 +13,9 @@
 
   // A story's address: /stories/<its owner's bucket>/<the story card>/.
   var STORY = /^\/stories\/([^\/]+)\/([^\/]+)/;
-  var handled = null;
+  // Whether a reply sheet was on the screen at the last look: one coming on screen is taken, each
+  // time (Facebook shows the same sheet's element again: v1.55.0 took only the first).
+  var shown = false;
   // A tap on the story's foot (its Send message bar) this recently.
   var FOOT = 0.8;
   var TAP_MS = 5000;
@@ -46,18 +48,32 @@
     history.back();
   }
 
+  function onScreen(screen) {
+    var r = screen.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
   function check() {
     var story = STORY.exec(location.pathname);
-    if (!story) return;
-    var screens = document.querySelectorAll('.dialog-screen');
-    for (var i = 0; i < screens.length; i++) {
-      if (screens[i] === handled || !isReplySheet(screens[i])) continue;
-      handled = screens[i];
-      openInLayer(story);
-      return;
+    var sheet = null;
+    var screens = story ? document.querySelectorAll('.dialog-screen') : [];
+    for (var i = 0; i < screens.length && !sheet; i++) {
+      if (onScreen(screens[i]) && isReplySheet(screens[i])) sheet = screens[i];
     }
+    var was = shown;
+    shown = !!sheet;
+    if (sheet && !was) openInLayer(story);
+  }
+
+  // A sheet added, or shown again by its class or style: looked at once a frame at most.
+  var pending = false;
+  function schedule() {
+    if (pending) return;
+    pending = true;
+    requestAnimationFrame(function () { pending = false; check(); });
   }
 
   check();
-  new MutationObserver(check).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(schedule).observe(document.documentElement,
+    { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
 })();

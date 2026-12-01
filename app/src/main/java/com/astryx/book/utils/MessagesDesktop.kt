@@ -157,7 +157,32 @@ const val OWN_PROFILE_URL = "https://www.facebook.com/me"
  */
 fun mainViewOpensInLayer(url: String): Boolean =
     isStoryCreatePage(url) || url == OWN_PROFILE_URL || url.startsWith(OWN_PROFILE_URL + EDIT_POST_MARK) ||
-        STORY_REPLY_URL.matches(url)
+        isStoryReplyUrl(url)
+
+/** A story opened in the layer to reply to it (story_reply.js), see [STORY_REPLY_URL]. */
+fun isStoryReplyUrl(url: String): Boolean = STORY_REPLY_URL.matches(url)
+
+/**
+ * The real tap on a story's message box that the layer's page may ask for (AstryxPage `tapReplyBox`,
+ * layer_story_viewer.js), so the user who tapped Send message on the mobile site is typing at once
+ * (a script's focus() brings up no keyboard): one, for a story the main view opened for a reply
+ * ([isStoryReplyUrl]) within [WINDOW_MS]. Nothing else on a page gets a tap from the app this way.
+ */
+object StoryReplyTap {
+    private const val WINDOW_MS = 60_000L
+    private var armedAt = 0L
+
+    @Synchronized
+    fun arm(now: Long = System.currentTimeMillis()) { armedAt = now }
+
+    /** Whether a tap is allowed now; it's used up. */
+    @Synchronized
+    fun take(now: Long = System.currentTimeMillis()): Boolean {
+        val ok = armedAt > 0 && now - armedAt in 0..WINDOW_MS
+        armedAt = 0
+        return ok
+    }
+}
 
 /**
  * A story's page on the desktop site, as story_reply.js opens it to reply there (m.facebook.com shows

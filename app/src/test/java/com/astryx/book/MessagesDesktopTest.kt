@@ -1,5 +1,6 @@
 package com.astryx.book
 import com.astryx.book.utils.MessagesLayerRoute
+import com.astryx.book.utils.StoryReplyTap
 import com.astryx.book.utils.intentFallbackUrl
 import com.astryx.book.utils.isDesktopMessagesUrl
 import com.astryx.book.utils.isFacebookWebUrl
@@ -324,5 +325,17 @@ class MessagesDesktopTest {
         assertFalse(mainViewOpensInLayer("https://www.facebook.com/stories/1/2/x/#astryx-reply"))
         assertFalse(mainViewOpensInLayer("https://www.facebook.com/stories/1/2/?next=x#astryx-reply"))
         assertFalse(mainViewOpensInLayer("https://evil.example/stories/1/2/#astryx-reply"))
+    }
+
+    // The layer's page gets one real tap on a story's message box, only within a minute of the main
+    // view opening a story for a reply.
+    @Test
+    fun aStoryReplysTap_isGivenOnce_andOnlySoonAfterTheStoryOpened() {
+        assertFalse("a tap nothing armed", StoryReplyTap.take(now = 1_000))
+        StoryReplyTap.arm(now = 1_000)
+        assertTrue(StoryReplyTap.take(now = 5_000))
+        assertFalse("a second tap", StoryReplyTap.take(now = 5_100))
+        StoryReplyTap.arm(now = 10_000)
+        assertFalse("a tap after a minute", StoryReplyTap.take(now = 71_000))
     }
 }
