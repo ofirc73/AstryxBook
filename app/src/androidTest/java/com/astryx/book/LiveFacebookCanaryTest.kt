@@ -769,8 +769,10 @@ class LiveFacebookCanaryTest {
         assertTrue({ "the story never opened (${pageShape()})" }, app.waitFor(15_000) { eval("location.pathname").startsWith("\"/stories/") })
         val replyBar = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
             " /^Send message/.test((n.textContent || '').trim()); })[0]"
+        // The test account has no friends: its row shows Pages' stories (National Geographic's, read on
+        // the emulator 2026-12-02), which have reactions only, no Send message bar.
         if (!app.waitFor(10_000) { eval("!!$replyBar") == "true" }) {
-            gap("story-reply-bar", "the story had no Send message bar (${pageShape()}): its reply wasn't checked")
+            untestable("the story in the test account's row takes no replies (a Page's, reactions only): a story's reply wasn't checked")
             return
         }
         assertTrue("the story's Send message bar couldn't be tapped", app.tapOn(app.mainWebView(), replyBar, scroll = false))

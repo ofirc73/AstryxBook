@@ -2650,6 +2650,6 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   a story opened to reply, not for one opened from a chat); `LayerPopupsJsTest` (Back never presses a
   story's reaction; the editor's close button found through its header dialog); `MessagesDesktopTest`. Live: `aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen`
   taps someone's story and its Send message on the feed and checks the desktop story's reply box across
-  the screen, typing nothing. The test account's stories row seldom has someone else's story (one
-  run had a story with no Send message bar, a gap): untestable without one, so the flow was tried on
-  the user's phone over DevTools.
+  the screen, typing nothing. The test account has no friends: its stories row shows Pages' stories
+  at most (National Geographic's), which take reactions only, no reply; so it's untestable there, and
+  the flow was tried on the user's phone over DevTools.
