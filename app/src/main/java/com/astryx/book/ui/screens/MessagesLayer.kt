@@ -71,6 +71,8 @@ import com.eepiemi.materialbook.utils.jsBridge.ThemeChange
 import com.eepiemi.materialbook.utils.jsBridge.installClipboardBridge
 import com.eepiemi.materialbook.utils.jsBridge.installDownloadBridge
 import com.astryx.book.utils.jsBridge.installPageBridges
+import com.astryx.book.utils.StoryReplyTap
+import com.astryx.book.utils.tapPage
 import com.astryx.book.utils.jsBridge.installShareMediaBridge
 import com.astryx.book.utils.messagesLayerExit
 import com.astryx.book.utils.messagesLayerRoute
@@ -505,6 +507,12 @@ fun MessagesLayer(
                                     } else if (exit != null) currentOnLeave(exit.mainUrl, pageUrl)
                                     else if (isDesktopMessagesUrl(newUrl)) pageUrl = newUrl
                                 }
+                            },
+                            // A story opened from the main view for a reply: its message box tapped once.
+                            tapReplyBox = { x, y, width ->
+                                val given = StoryReplyTap.take()
+                                Log.i("Astryxbook", "Story reply: the message box ${if (given) "tapped" else "not tapped (not asked for)"}")
+                                if (given) tapPage(this, x, y, width)
                             },
                             storyPosting = { posting ->
                                 if (posting) startStoryPosting() else endStoryPosting(Posting.Outcome.FAILED)

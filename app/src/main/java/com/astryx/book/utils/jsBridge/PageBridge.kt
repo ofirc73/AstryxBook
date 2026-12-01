@@ -34,6 +34,9 @@ class PageBridges(
     val feedPosting: ((ended: Posting.Outcome?) -> Unit)? = null,
     // copy_post_text.js: a post's text, held down, to put on the clipboard. Main view only.
     val copyText: ((String) -> Unit)? = null,
+    // layer_story_viewer.js: a real tap on a story's message box, at a point of the viewport,
+    // [width] CSS px wide (StoryReplyTap decides whether it's given). Messages layer only.
+    val tapReplyBox: ((x: Double, y: Double, width: Double) -> Unit)? = null,
 )
 
 /**
@@ -117,6 +120,8 @@ fun dispatchPageMessage(data: String, bridges: PageBridges): Boolean {
             if (text.isBlank() || text.length > MAX_COPY_TEXT_LENGTH) return false
             copyText(text)
         }
+        "tapReplyBox" -> bridges.tapReplyBox?.invoke(msg.optDouble("x"), msg.optDouble("y"), msg.optDouble("width"))
+            ?: return false
         // adblock.js: an ad it hid, for the app's count. Any page with the listener may say so.
         "adHidden" -> if (!AdsHidden.count(msg.optString("kind"))) return false
         else -> return false

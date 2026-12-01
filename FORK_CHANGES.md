@@ -2636,7 +2636,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   the box's text area (a fixed 248 px in Facebook's style) takes the box's width, so a reply wraps
   before the emoji and Send buttons instead of running under them; the bar stays under the story and
   grows upwards with a long reply, its box opaque, so the story's own text never shows through it.
-  Back closes the layer, on the feed. The sheet is told by its Open app button's label or its
+  The message box is then tapped by the app, once (a real tap: a script's focus() brings up no
+  keyboard), so the user is typing at once (the user's report on v1.55.0: the reply box had to be
+  tapped again); the page may ask for that tap (AstryxPage `tapReplyBox`) only within a minute of the
+  main view opening a story for a reply (`StoryReplyTap`). A reply sheet is taken each time it comes on the screen:
+  v1.55.0 remembered the sheet's element, and Facebook shows that same element again for the next
+  Send message (the user's report: the second try showed the sheet). Back closes the layer, on the feed. The sheet is told by its Open app button's label or its
   English text, and with Facebook in any other language by its shape (a round picture, a heading,
   one wide labelled button) when it comes within 5 s of a tap at the story's foot, its Send message
   bar.
@@ -2646,12 +2651,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   smaller one the nearest dialog around it that is (the desktop Edit post's 60 px header dialog sits
   in the editor's, its close button at the editor's corner).
 - Testing: `StoryReplyJsTest` (the sheet opens the story in the layer and goes Back, by its text or its
-  Open app button, and in Hebrew by its shape after a tap on the story's foot, not without one;
+  Open app button, and in Hebrew by its shape after a tap on the story's foot, not without one; the
+  same sheet shown again taken again, a hidden one left alone;
   another screen over a story, or the sheet elsewhere, left alone);
   `LayerStoryViewerJsTest` (the reply bar on the screen under the story, a long reply's text clear of
   the Send button, the bar's foot kept, the reactions away while typing; Click to view story pressed for
-  a story opened to reply, not for one opened from a chat); `LayerPopupsJsTest` (Back never presses a
-  story's reaction; the editor's close button found through its header dialog); `MessagesDesktopTest`. Live: `aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen`
+  a story opened to reply, not for one opened from a chat; its message box's tap asked for once, at
+  the box, for a story opened to reply only); `LayerPopupsJsTest` (Back never presses a
+  story's reaction; the editor's close button found through its header dialog); `MessagesDesktopTest`
+  (the reply box's tap given once, within a minute of the story opening); `MessagesDesktopTest`. Live: `aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen`
   taps someone's story and its Send message on the feed and checks the desktop story's reply box across
   the screen, typing nothing. The test account has no friends: its stories row shows Pages' stories
   at most (National Geographic's), which take reactions only, no reply; so it's untestable there, and

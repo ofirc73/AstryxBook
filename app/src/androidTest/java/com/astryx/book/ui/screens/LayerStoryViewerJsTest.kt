@@ -22,6 +22,7 @@ class LayerStoryViewerJsTest {
 
     private fun load(url: String, html: String = VIEWER, before: String = "") {
         page.load(url, html)
+        page.stubPageCalls()
         if (before.isNotEmpty()) page.eval(before)
         page.eval("window.__resized = 0; window.addEventListener('resize', function () { window.__resized++; }); 1")
         page.run(R.raw.layer_story_viewer)
@@ -150,6 +151,26 @@ class LayerStoryViewerJsTest {
         load(STORY_URL, VIEW_GATE)
         Thread.sleep(500)
         assertEquals("0", eval("window.__viewed"))
+    }
+
+    // The user tapped the mobile site's Send message to type: the app is asked to tap the desktop
+    // story's message box (a real tap brings up the keyboard), once, at the box.
+    @Test
+    fun aStoryOpenedToReply_getsItsMessageBoxTapped() {
+        load("$STORY_URL#astryx-reply", REPLY_BAR)
+        assertTrue({ "no tap asked for (${page.pageCalls("x")})" }, page.waitFor { page.pageCalls("x").startsWith("\"tapReplyBox") })
+        assertEquals("the tap isn't on the message box", "true", eval("(function (c, b) { return c.x > b.left && c.x < b.right &&" +
+            " c.y > b.top && c.y < b.bottom && c.width === innerWidth; })(window.__pageCalls[0]," +
+            " document.querySelector('[role=textbox]').getBoundingClientRect())"))
+        Thread.sleep(600)
+        assertEquals("the tap was asked for again", "1", eval("window.__pageCalls.length"))
+    }
+
+    @Test
+    fun aStoryOpenedFromAChat_getsNoTapOnItsBox() {
+        load(STORY_URL, REPLY_BAR)
+        Thread.sleep(800)
+        assertEquals("0", eval("window.__pageCalls.length"))
     }
 
     @Test

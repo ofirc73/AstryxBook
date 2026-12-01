@@ -16,7 +16,9 @@
 // Facebook put it, and grows upwards (a long reply) with an opaque box, so the story's own text
 // never shows through it. A story opened for a reply from the main view
 // (story_reply.js, its address marked #astryx-reply) gets Facebook's "Click to view story" pressed,
-// as it waits for a click before it plays. ES5, like the PiP scripts.
+// as it waits for a click before it plays, and then its message box tapped by the app (AstryxPage
+// `tapReplyBox`, a real tap: a script's focus() brings up no keyboard), as the user's tap on the
+// mobile site's Send message was for typing. ES5, like the PiP scripts.
 (function () {
   if (window.__astryxStoryViewerInstalled) return;
   window.__astryxStoryViewerInstalled = true;
@@ -61,6 +63,25 @@
 
   var viewAsked = location.hash === REPLY_MARK ? Date.now() : 0;
   if (viewAsked) history.replaceState(history.state, '', location.pathname + location.search);
+  var replyAsked = viewAsked;
+  var lastBox = '';
+
+  // Once the story's message box shows (after Click to view story, where there is one) and has
+  // stayed put on the screen since the last look, the app is asked to tap it, once.
+  function tapReplyBox() {
+    if (!replyAsked) return;
+    if (Date.now() - replyAsked > VIEW_MS) { replyAsked = 0; return; }
+    var box = document.querySelector('[' + ROW + '] [role="textbox"]');
+    var r = box && box.getBoundingClientRect();
+    if (!r || !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) return;
+    var at = Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width);
+    // Looked at again soon, whether or not the page changes meanwhile.
+    if (at !== lastBox) { lastBox = at; schedule(); return; }
+    replyAsked = 0;
+    if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({
+      call: 'tapReplyBox', x: r.left + r.width / 2, y: r.top + r.height / 2, width: innerWidth
+    }));
+  }
 
   // The reply bar: the message box's ancestor that also holds the reactions (a dialog of buttons).
   function fitReplyBar() {
@@ -169,6 +190,7 @@
     }
     if (window.__astryxSharedStoryOpen && hideColumn(document.body)) hidden = true;
     fitReplyBar();
+    tapReplyBox();
     // Facebook sizes the story for the space it has only when the window resizes.
     if (hidden) window.dispatchEvent(new Event('resize'));
   }

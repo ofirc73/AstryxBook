@@ -754,8 +754,8 @@ class LiveFacebookCanaryTest {
 
     // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
     // tap on a story's "Send message" bar with "Reply to Stories on the app"; the app opens the story
-    // in the desktop viewer in the layer, presses its "Click to view story" and fits its reply bar
-    // to the screen. Nothing is typed or sent. Back closes the layer.
+    // in the desktop viewer in the layer, presses its "Click to view story", fits its reply bar
+    // to the screen and taps its message box for typing. Nothing is typed or sent. Back closes the layer.
     @Test
     fun aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen() {
         openFeed()
@@ -783,6 +783,8 @@ class LiveFacebookCanaryTest {
             " var r = b.getBoundingClientRect(); return r.width > innerWidth / 2 && r.left >= 0 && r.right <= innerWidth; })[0]"
         assertTrue({ "the desktop story's reply box isn't across the screen (layer_story_viewer.js: Click to view story, the reply bar's two " +
             "lines; ${layerShape(layer)})" }, app.waitFor(60_000) { app.eval("!!$box", layer) == "true" })
+        assertTrue({ "the desktop story's message box wasn't tapped for typing (layer_story_viewer.js tapReplyBox; ${layerShape(layer)})" },
+            app.waitFor(10_000) { app.eval("document.activeElement && document.activeElement.getAttribute('role') === 'textbox'", layer) == "true" })
         assertTrue({ "the main view stayed on the story under the layer (${pageShape()})" },
             app.waitFor(10_000) { !eval("location.pathname").startsWith("\"/stories/") })
         app.pressBack()
