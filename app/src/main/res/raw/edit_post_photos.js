@@ -8,7 +8,9 @@
 // The screen is told by its shape, in any language: an MScreen outside the new-post composer
 // (/composer/) holding a text box and a strip of the post's pictures (a sideways-scrolling box of
 // server images), whose heading is the text block right above the strip. The button's word comes
-// from the app (window.__astryxStrings.editPhotos). ES5, like the PiP scripts.
+// from the app (window.__astryxStrings.editPhotos). A finger's tap is told by where it went down and
+// up, not by the click (Facebook's screen takes touches itself: v1.53's click-only button did nothing
+// on the phone). ES5, like the PiP scripts.
 (function () {
   if (window.__astryxEditPostPhotos) return;
   window.__astryxEditPostPhotos = true;
@@ -55,15 +57,49 @@
     button.style.cssText = 'position:absolute;top:50%;left:' + left + 'px;transform:translate(-100%,-50%);' +
       'padding:4px 12px;border-radius:16px;background:#1877F2;color:#fff;font:600 14px/20px sans-serif;' +
       'white-space:nowrap;cursor:pointer;z-index:2';
+    // A click (a screen reader, a script) opens it too.
     button.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
-      if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: PROFILE_URL }));
+      open();
     }, true);
     if (getComputedStyle(row).position === 'static') row.style.position = 'relative';
     row.style.overflow = 'visible';
     row.appendChild(button);
   }
+
+  // At most one opening a moment (a finger's tap and the click that may follow it).
+  var openedAt = 0;
+  function open() {
+    if (Date.now() - openedAt < 1000) return;
+    openedAt = Date.now();
+    if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: PROFILE_URL }));
+  }
+
+  // A finger's tap on the button, told by where it went down and up, not by the click: Facebook's
+  // screen takes touches itself, and on the phone (v1.53) a tap on the button gave it no click.
+  var TAP_MS = 800;
+  var TAP_MOVE = 12;
+  var down = null;
+  function onButton(event) {
+    var button = document.querySelector('[' + MARK + ']');
+    if (!button) return false;
+    var r = button.getBoundingClientRect();
+    return r.width > 0 && event.clientX >= r.left && event.clientX <= r.right && event.clientY >= r.top && event.clientY <= r.bottom;
+  }
+  document.addEventListener('pointerdown', function (event) {
+    down = onButton(event) ? { x: event.clientX, y: event.clientY, at: Date.now() } : null;
+    if (down) event.stopPropagation();
+  }, true);
+  document.addEventListener('pointerup', function (event) {
+    var tap = down;
+    down = null;
+    if (!tap || !onButton(event) || Date.now() - tap.at > TAP_MS) return;
+    if (Math.abs(event.clientX - tap.x) > TAP_MOVE || Math.abs(event.clientY - tap.y) > TAP_MOVE) return;
+    event.preventDefault();
+    event.stopPropagation();
+    open();
+  }, true);
 
   function check() {
     if (location.pathname.indexOf('/composer') === 0) return;

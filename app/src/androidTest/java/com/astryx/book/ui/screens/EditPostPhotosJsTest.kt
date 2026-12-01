@@ -60,7 +60,8 @@ class EditPostPhotosJsTest {
         assertEquals("\"\"", button())
     }
 
-    private companion object {
+    internal companion object {
+        /** m.facebook.com's Edit post screen, its photos strip under a heading (shared with EditPhotosTest). */
         const val EDIT_SCREEN = "<div data-mcomponent='MScreen'><div data-mcomponent='MContainer'>" +
             "<textarea></textarea>" +
             "<div data-mcomponent='ServerTextArea' id='heading' style='width:133px;height:24px;margin-left:41px'><span>Photos/videos</span></div>" +

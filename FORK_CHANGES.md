@@ -2582,7 +2582,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   of server images, the heading being the text block right above the strip. The button posts
   AstryxPage `layerUrl`, which the main view takes only for the story creator and that one address
   (`mainViewOpensInLayer`, `OWN_PROFILE_URL`). Its word is the app's (`editPhotos` in `pageStrings`).
-- Testing: `EditPostPhotosJsTest` (the button on the Edit post screen's photos row, opening the
+- **A finger's tap on it works** (v1.53 showed the button, but a tap did nothing on the phone): it
+  answered only a click, and Facebook's screen takes touches itself, so a finger's tap there gave the
+  button none. The tap is now told by where the finger went down and up (on the button, still, within
+  0.8 s), whatever covers the row or cancels the touch.
+- Testing: `EditPhotosTest` (a real tap on a page that cancels every touch's end and lays a layer
+  over the row opens the profile in the layer; it failed with the click-only button);
+  `EditPostPhotosJsTest` (the button on the Edit post screen's photos row, opening the
   profile; its word from the app; none on the composer or a screen without a text box);
   `MessagesDesktopTest` (what the main view may open in the layer). Live:
   `editPhotos_opensTheOwnProfileOnTheDesktopSite_inTheLayer` (the button's call opens the desktop
