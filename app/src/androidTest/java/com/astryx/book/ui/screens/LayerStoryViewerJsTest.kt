@@ -107,10 +107,14 @@ class LayerStoryViewerJsTest {
         val send = "document.getElementById('send').getBoundingClientRect()"
         val reactions = "document.getElementById('reactions').getBoundingClientRect()"
         val story = "document.getElementById('story').getBoundingClientRect()"
-        fun shape() = "box ${eval("JSON.stringify($box)")}, send ${eval("JSON.stringify($send)")}, reactions ${eval("JSON.stringify($reactions)")}"
+        val row = "document.getElementById('row').getBoundingClientRect()"
+        fun shape() = "box ${eval("JSON.stringify($box)")}, send ${eval("JSON.stringify($send)")}, row ${eval("JSON.stringify($row)")}"
+        // The reactions are made smaller by CSS zoom, whose box a WebView before Chrome 128 reports in
+        // its own zoomed units (CI's API 34 emulator): they're found by what's drawn at the row's end.
         assertTrue({ "the reply bar isn't on the screen under the story (${shape()})" }, page.waitFor {
-            eval("(function (b, s, r, t) { return b.left >= 0 && r.right <= innerWidth && r.left >= s.right && b.top >= t.bottom &&" +
-                " r.bottom <= innerHeight; })($box, $send, $reactions, $story)") == "true"
+            eval("(function (b, s, w, t) { var hit = document.elementFromPoint(w.right - 6, w.bottom - 6);" +
+                " return b.left >= 0 && w.right <= innerWidth && w.bottom <= innerHeight && b.top >= t.bottom &&" +
+                " s.right < w.right - 60 && !!hit && !!hit.closest('#reactions'); })($box, $send, $row, $story)") == "true"
         })
         val foot = eval("$box.bottom").toFloat()
         // A long reply: its lines wrap before the Send button, and the bar grows upwards.
