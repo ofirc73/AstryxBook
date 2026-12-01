@@ -2594,3 +2594,9 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `editPhotos_opensTheOwnProfileOnTheDesktopSite_inTheLayer` (the button's call opens the desktop
   profile in the layer). The Edit post screen itself is untestable there: the test account has no
   post of its own (the checks never post); it was checked on the user's phone (the button on the row).
+- **The profile isn't covered by a chat window** (the user's report, 2026-12-01: Edit photos opened
+  the profile under his last chat): Facebook's desktop chat dock, which reopens the last chats at
+  the bottom right of any page, is hidden in the Messages layer on pages other than Messages (not
+  closed; shown again on Messages; found by its English "Close chat" / "New message" labels).
+  Testing: `LayerPopupsJsTest` (hidden off Messages, shown on it); the live Edit photos check finds
+  no chat window over the profile.
