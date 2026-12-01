@@ -151,9 +151,15 @@ const val OWN_PROFILE_URL = "https://www.facebook.com/me"
 
 /**
  * Whether the main view's page may open [url] in the Messages layer (AstryxPage `layerUrl`): the
- * story creator (Create story, Add story), and the user's own profile (Edit photos). Nothing else.
+ * story creator (Create story, Add story), and the user's own profile (Edit photos), alone or with
+ * the post to find there after [EDIT_POST_MARK] (find_edited_post.js). Nothing else.
  */
-fun mainViewOpensInLayer(url: String): Boolean = isStoryCreatePage(url) || url == OWN_PROFILE_URL
+fun mainViewOpensInLayer(url: String): Boolean =
+    isStoryCreatePage(url) || url == OWN_PROFILE_URL || url.startsWith(OWN_PROFILE_URL + EDIT_POST_MARK)
+
+/** What follows the profile's address in Edit photos' link: the post's first line, to find it by. */
+const val EDIT_POST_MARK = "#astryx-edit="
+
 
 /** Facebook's stories page with no story named (www.facebook.com/stories), as Share to story moves to. */
 /**

@@ -2600,3 +2600,25 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closed; shown again on Messages; found by its English "Close chat" / "New message" labels).
   Testing: `LayerPopupsJsTest` (hidden off Messages, shown on it); the live Edit photos check finds
   no chat window over the profile.
+- **Edit photos now opens the post's own Edit post** (the user's report, v1.53.2: it opened the
+  profile, and he still had to scroll to the post and open its editor). The post's first line goes
+  along after `#astryx-edit=` (a fragment: it stays in the app); in the Messages layer
+  `find_edited_post.js` scrolls the profile, loading older posts, until a post shows that line, opens
+  its ⋯ menu (its menu button, `aria-haspopup=menu`, in any language) and presses "Edit post" (an
+  English label: in another language the menu stays open for the user). Not found within 40
+  screens, or a post without text: the profile, as before. The mobile site gives neither the post's
+  id nor its photos' (the number in a thumbnail's file name isn't a photo the desktop site knows).
+- A post of one photo got no button: its photo row doesn't scroll, and the screen was told by a
+  scrolling row; it's now told by a screen-wide row of the post's thumbnails.
+- Back on the desktop Edit post: Facebook's editor ignores Escape, so a popup still open after
+  Back's Escape gets its top right corner's close button pressed at the next Back (Facebook then asks
+  "Unsaved changes", Discard / Keep editing, even with nothing changed).
+- The test account keeps one post for this check, the only one it keeps: one photo, audience Only me,
+  text "Astryxbook Edit photos check post, kept, only me" (posted 2026-12-02 with the user's OK).
+- Testing: `FindEditedPostJsTest` (an older post found after scrolling and its Edit post pressed;
+  nothing pressed without a match); `EditPostPhotosJsTest` (the first line passed along; a one-photo
+  post's row); `LayerPopupsJsTest` (a dialog that ignores Escape closed by its close button);
+  `MessagesDesktopTest`. Live: `editPhotos_opensTheDesktopEditPost_ofThePost` runs it all on the
+  kept post: its ⋯ > Edit Post on the mobile profile, a real tap on Edit photos, Facebook's desktop
+  Edit post opened on the post with its photo and no chat window over it, then closed by Back (and
+  Facebook's Discard), nothing changed or saved.

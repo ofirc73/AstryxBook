@@ -699,6 +699,55 @@ class LiveFacebookCanaryTest {
             app.eval(shownJs("[aria-label=\"Close chat\"]") + ".length", layer))
     }
 
+    // Edit photos end to end, on the test account's kept post (one photo, audience Only me, posted
+    // 2026-12-02 for this check, never deleted: EDIT_PHOTOS_POST): its ⋯ > Edit Post on the mobile
+    // profile, a real tap on Edit photos (edit_post_photos.js), and the desktop view opening the
+    // profile, finding the post by its line and opening Facebook's desktop Edit post on it
+    // (find_edited_post.js), with no chat window over it (layer_popups.js). Back then closes it: an
+    // Escape it ignores, then its close button. Nothing is changed or saved.
+    @Test
+    fun editPhotos_opensTheDesktopEditPost_ofThePost() {
+        open("https://m.facebook.com/profile.php")
+        val post = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
+            " (n.textContent || '').indexOf(${JSONObject.quote(EDIT_PHOTOS_POST)}) >= 0; })[0]"
+        assertTrue({ "the kept test post isn't on the test account's profile (\"$EDIT_PHOTOS_POST\"; ${pageShape()})" },
+            app.waitFor(45_000) { eval("!!$post") == "true" })
+        // Its ⋯ ("More options for <name>"): the menu button just above the post's text.
+        val more = "(function (t) { var top = t.getBoundingClientRect().top; return [].filter.call(" +
+            "document.querySelectorAll('[role=button][aria-label^=\"More options\"]'), function (b) {" +
+            " var r = b.getBoundingClientRect(); return r.top < top && top - r.top < 200; }).pop(); })($post)"
+        assertTrue({ "the post's ⋯ couldn't be tapped (${pageShape()})" }, app.waitFor(15_000) { app.tapOn(app.mainWebView(), more) })
+        val editItem = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
+            " /^Edit post$/i.test((n.textContent || '').trim()); })[0]"
+        assertTrue({ "no Edit Post in the post's menu (${pageShape()})" }, app.waitFor(15_000) { app.tapOn(app.mainWebView(), editItem) })
+        val button = "document.querySelector('[data-astryx-edit-photos]')"
+        assertTrue({ "no Edit photos on the post's Edit post (edit_post_photos.js: a text box and a row of the post's " +
+            "thumbnails under a heading; ${pageShape()})" }, app.waitFor(30_000) { eval("!!$button") == "true" })
+        assertTrue("Edit photos couldn't be tapped", app.tapOn(app.mainWebView(), button, scroll = false))
+        assertTrue({ "Edit photos didn't open the desktop view (${appState()})" }, app.waitFor(30_000) { app.layerOpen() && app.layerWebView() != null })
+        val layer = app.layerWebView()!!
+        val editor = "[].filter.call(document.querySelectorAll('[role=dialog]'), function (d) {" +
+            " var r = d.getBoundingClientRect(); return r.width > 0 && (d.innerText || '').indexOf(${JSONObject.quote(EDIT_PHOTOS_POST)}) >= 0; })[0]"
+        assertTrue({ "the post's desktop Edit post never opened (find_edited_post.js: the post by its line, its menu button " +
+            "[aria-haspopup=menu], its \"Edit post\"; ${layerShape(layer)})" }, app.waitFor(90_000) {
+            app.eval("(function (d) { return !!d && !!d.querySelector('img'); })($editor)", layer) == "true"
+        })
+        assertEquals("a chat window is over the desktop Edit post (layer_popups.js hideChatDock)", "0",
+            app.eval(shownJs("[aria-label=\"Close chat\"]") + ".length", layer))
+        // Back: Escape (ignored by the editor), then its close button, after which Facebook asks
+        // "Unsaved changes" even with nothing changed: its Discard drops the open editor only.
+        app.pressBack()
+        Thread.sleep(1500)
+        app.pressBack()
+        val discard = "[].filter.call(document.querySelectorAll('[role=dialog] [role=button]'), function (b) {" +
+            " return b.getBoundingClientRect().width > 0 && (b.innerText || '').trim() === 'Discard'; })[0]"
+        assertTrue({ "Back didn't close the desktop Edit post (layer_popups.js __astryxClosePopup; ${layerShape(layer)})" },
+            app.waitFor(15_000) {
+                if (app.eval("!!$discard", layer) == "true") app.eval("$discard.click(); 1", layer)
+                app.eval("!$editor", layer) == "true"
+            })
+    }
+
     @Test
     fun createStoryOnHome_opensTheStoryCreator() {
         open("https://m.facebook.com/")
@@ -2264,6 +2313,8 @@ class LiveFacebookCanaryTest {
 
         // A public Page (NASA's), opened as a link from outside the feed.
         private const val PUBLIC_PAGE_URL = "https://m.facebook.com/NASA/"
+        // The text of the test account's kept post for Edit photos (one photo, audience Only me).
+        private const val EDIT_PHOTOS_POST = "Astryxbook Edit photos check post, kept, only me"
         // The public NASA post's second photo, on its own page.
         // A photo page with its photo drawn.
         private const val PHOTO_PAGE_SHOWN_JS = "location.pathname === '/photo.php' && !!document.querySelector('img[src*=\"fbcdn\"]')"

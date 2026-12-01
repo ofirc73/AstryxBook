@@ -6,8 +6,8 @@
 // the post's ⋯ > Edit post adds and removes photos. The post itself can't be opened there: the
 // mobile site never gives the page its id.
 // The screen is told by its shape, in any language: an MScreen outside the new-post composer
-// (/composer/) holding a text box and a strip of the post's pictures (a sideways-scrolling box of
-// server images), whose heading is the text block right above the strip. The button's word comes
+// (/composer/) holding a text box and a screen-wide row of the post's thumbnails (server images;
+// sideways-scrolling when there are several), whose heading is the text block right above the row. The button's word comes
 // from the app (window.__astryxStrings.editPhotos). A finger's tap is told by where it went down and
 // up, not by the click (Facebook's screen takes touches itself: v1.53's click-only button did nothing
 // on the phone). ES5, like the PiP scripts.
@@ -21,15 +21,20 @@
     return (window.__astryxStrings && window.__astryxStrings.editPhotos) || 'Edit photos';
   }
 
-  // The strip of the post's pictures on an Edit post screen, or null.
+  // The row of the post's pictures on an Edit post screen, or null: the screen-wide box around its
+  // first thumbnail (a server image 60 to 200 px square; the author's picture is smaller, the
+  // composer's photos larger). Several photos scroll sideways in it, one doesn't (a one-photo post
+  // on the emulator, 2026-12-02: a script that looked only for a scrolling box gave it no button).
   function photoStrip(screen) {
     if (!screen.querySelector('textarea, [contenteditable="true"]')) return null;
-    var boxes = screen.querySelectorAll('[data-mcomponent="MContainer"]');
-    for (var i = 0; i < boxes.length; i++) {
-      var box = boxes[i];
-      var overflow = getComputedStyle(box).overflowX;
-      if (overflow !== 'auto' && overflow !== 'scroll') continue;
-      if (box.querySelector('[data-mcomponent="ServerImageArea"] img')) return box;
+    var width = document.documentElement.clientWidth;
+    var images = screen.querySelectorAll('[data-mcomponent="ServerImageArea"] img');
+    for (var i = 0; i < images.length; i++) {
+      var r = images[i].getBoundingClientRect();
+      if (r.width < 60 || r.width > 200 || Math.abs(r.width - r.height) > 8) continue;
+      for (var box = images[i].parentElement; box && box !== screen; box = box.parentElement) {
+        if (box.getAttribute('data-mcomponent') === 'MContainer' && box.getBoundingClientRect().width >= width * 0.9) return box;
+      }
     }
     return null;
   }
@@ -70,10 +75,24 @@
 
   // At most one opening a moment (a finger's tap and the click that may follow it).
   var openedAt = 0;
+  // The profile, with the post's first line (its own text on this screen) after #astryx-edit= for
+  // find_edited_post.js to find the post by there and open its Edit post: a fragment, so it stays in
+  // the app (it isn't sent to Facebook). Without text, the profile alone.
+  var LINE_MAX = 80;
+  function postLine() {
+    var button = document.querySelector('[' + MARK + ']');
+    var screen = button && button.closest('[data-mcomponent="MScreen"]');
+    var box = screen && screen.querySelector('textarea, [contenteditable="true"]');
+    var text = box ? (box.value !== undefined && box.tagName === 'TEXTAREA' ? box.value : box.innerText) : '';
+    var line = (text || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean)[0] || '';
+    return line.slice(0, LINE_MAX);
+  }
   function open() {
     if (Date.now() - openedAt < 1000) return;
     openedAt = Date.now();
-    if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: PROFILE_URL }));
+    var line = postLine();
+    var url = PROFILE_URL + (line ? '#astryx-edit=' + encodeURIComponent(line) : '');
+    if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: url }));
   }
 
   // A finger's tap on the button, told by where it went down and up, not by the click: Facebook's

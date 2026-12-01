@@ -441,8 +441,11 @@ user-visible change.
 - m.facebook.com's Edit post can't add or remove a posted post's photos (only its text and audience);
   `edit_post_photos.js` puts "Edit photos" on its "Photos/videos" row (the screen told by its shape:
   a text box and a sideways strip of server images, outside `/composer/`), opening `OWN_PROFILE_URL`
-  (www.facebook.com/me) in the Messages layer, whose Edit post can. The main view's `layerUrl` opens
-  only the story creator and that address (`mainViewOpensInLayer`).
+  (www.facebook.com/me) in the Messages layer, whose Edit post can, with the post's first line after
+  `#astryx-edit=`: `find_edited_post.js` scrolls the profile to the post and opens its ⋯ > Edit post.
+  The main view's `layerUrl` opens only the story creator and that address (`mainViewOpensInLayer`).
+  The test account keeps ONE post for its live check (`EDIT_PHOTOS_POST`: one photo, Only me, posted
+  2026-12-02 with the owner's OK): never delete it, never post another; the check never saves.
 - m.facebook.com has no URL for Feeds (`?sk=h_chr` redirects to Home). *Start on Feeds* opens the
   menu at `/bookmarks/#astryx-feeds` and `open_feeds.js` presses its Feeds entry, found by its icon.
 - *Facebook notifications* (`notifications/FacebookCountsWorker.kt`, WorkManager, 15 min) fetches
