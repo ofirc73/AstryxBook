@@ -2622,3 +2622,34 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   kept post: its ⋯ > Edit Post on the mobile profile, a real tap on Edit photos, Facebook's desktop
   Edit post opened on the post with its photo and no chat window over it, then closed by Back (and
   Facebook's Discard), nothing changed or saved.
+- **Replying to a story works again** (the user's report: a reply to a story, a friend's or a
+  followed person's, showed only "Reply to Stories on the app"). m.facebook.com no longer takes story
+  replies: a tap on a story's Send message bar gets that sheet, with an Open app button, in place of
+  its reply box (read on a Galaxy A56, 2026-12-01). The desktop site's stories viewer still has the box:
+  `story_reply.js` (main view) opens the same story there, in the Messages layer
+  (`www.facebook.com/stories/<bucket>/<card>/#astryx-reply`, the only story address the main view may
+  open in the layer, `mainViewOpensInLayer`), and goes Back, which leaves the sheet and the story, so
+  the story doesn't play on under the layer. In the layer `layer_story_viewer.js` presses Facebook's
+  "Click to view story" (the desktop viewer waits for a click) and fits the reply bar to the screen:
+  it was one centred row 690 px wide, its message box and the reactions off both sides of a 384 px
+  screen. The reactions are made smaller beside the box and give way while the box has the focus;
+  the box's text area (a fixed 248 px in Facebook's style) takes the box's width, so a reply wraps
+  before the emoji and Send buttons instead of running under them; the bar stays under the story and
+  grows upwards with a long reply, its box opaque, so the story's own text never shows through it.
+  Back closes the layer, on the feed. The sheet is told by its Open app button's label or its
+  English text: with Facebook in another language it stays.
+- Back on a desktop story never sends a reaction: the reactions bar is a dialog, and Back's second
+  step for a dialog Escape didn't close (pressing its top right corner's button, v1.53.3) would have
+  pressed its Sad. Only a popup at least 200 px each way gets its corner button pressed, or for a
+  smaller one the nearest dialog around it that is (the desktop Edit post's 60 px header dialog sits
+  in the editor's, its close button at the editor's corner).
+- Testing: `StoryReplyJsTest` (the sheet opens the story in the layer and goes Back, by its text or its
+  Open app button; another screen over a story, or the sheet elsewhere, left alone);
+  `LayerStoryViewerJsTest` (the reply bar on the screen under the story, a long reply's text clear of
+  the Send button, the bar's foot kept, the reactions away while typing; Click to view story pressed for
+  a story opened to reply, not for one opened from a chat); `LayerPopupsJsTest` (Back never presses a
+  story's reaction; the editor's close button found through its header dialog); `MessagesDesktopTest`. Live: `aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen`
+  taps someone's story and its Send message on the feed and checks the desktop story's reply box across
+  the screen, typing nothing. The test account's stories row seldom has someone else's story (one
+  run had a story with no Send message bar, a gap): untestable without one, so the flow was tried on
+  the user's phone over DevTools.

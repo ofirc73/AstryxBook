@@ -87,10 +87,13 @@ class LayerPopupsJsTest {
 
     // Facebook's desktop Edit post ignores Escape: the next Back presses its close button (its top
     // right corner's), as the user would.
+    // The editor as read on the emulator (2026-12-02): a dialog holding its own 60 px "Edit post"
+    // dialog, the header with the close button.
     @Test
     fun back_closesADialogThatIgnoresEscape_byItsCloseButton() {
-        open("<div role='dialog' aria-label='Edit post' id='editor' style='position:absolute;left:0;top:100px;width:400px;height:600px'>" +
-            "<div role='button' id='close' style='position:absolute;right:8px;top:8px;width:36px;height:36px'>x</div>" +
+        open("<div role='dialog' id='editor' style='position:absolute;left:0;top:100px;width:400px;height:600px'>" +
+            "<div role='dialog' aria-label='Edit post' style='position:absolute;left:0;top:0;width:400px;height:60px'>" +
+            "<div role='button' id='close' style='position:absolute;right:8px;top:8px;width:36px;height:36px'>x</div></div>" +
             "<div role='button' style='position:absolute;left:8px;bottom:8px;width:200px;height:36px'>Save</div></div>")
         eval("document.getElementById('close').addEventListener('click', function () { document.getElementById('editor').remove(); }); 1")
         assertEquals("true", eval("window.__astryxClosePopup()"))
@@ -98,6 +101,18 @@ class LayerPopupsJsTest {
         assertEquals("true", eval("window.__astryxClosePopup()"))
         assertEquals("the editor's close button wasn't pressed", "false", eval("!!document.getElementById('editor')"))
         assertEquals("false", eval("window.__astryxClosePopup()"))
+    }
+
+    // A desktop story's reactions bar is a dialog too (42 px tall, read on a Galaxy A56, 2026-12-01),
+    // whose top right corner holds a reaction, not a close button: Back after Back never presses it.
+    @Test
+    fun back_neverPressesAStorysReaction() {
+        open("<div role='dialog' aria-label='Reactions' id='reactions' style='position:absolute;left:40px;top:700px;width:296px;height:42px;display:flex'>" +
+            listOf("Like", "Love", "Care", "Haha", "Wow", "Sad", "Angry").joinToString("") {
+                "<div role='button' aria-label='$it' style='width:35px;height:35px' onclick='window.__sent = \"$it\"'>.</div>"
+            } + "</div>", path = "/stories/1/2/")
+        repeat(3) { eval("window.__astryxClosePopup()") }
+        assertEquals("Back sent a reaction", "\"\"", eval("window.__sent || ''"))
     }
 
     // Facebook's chat dock (a fixed box at the bottom right holding a chat window): hidden on a page

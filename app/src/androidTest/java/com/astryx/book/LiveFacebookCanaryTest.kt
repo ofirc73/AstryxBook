@@ -741,11 +741,50 @@ class LiveFacebookCanaryTest {
         app.pressBack()
         val discard = "[].filter.call(document.querySelectorAll('[role=dialog] [role=button]'), function (b) {" +
             " return b.getBoundingClientRect().width > 0 && (b.innerText || '').trim() === 'Discard'; })[0]"
-        assertTrue({ "Back didn't close the desktop Edit post (layer_popups.js __astryxClosePopup; ${layerShape(layer)})" },
+        // The open dialogs, each with its size and how many dialogs hold it: what Back's corner button is chosen from.
+        val dialogs = "[].map.call(document.querySelectorAll('[role=dialog]'), function (d) { var r = d.getBoundingClientRect(), n = 0;" +
+            " for (var p = d.parentElement; p; p = p.parentElement) if (p.getAttribute('role') === 'dialog') n++;" +
+            " return (d.getAttribute('aria-label') || '-') + ' ' + Math.round(r.width) + 'x' + Math.round(r.height) + ' in ' + n; }).join(', ')"
+        assertTrue({ "Back didn't close the desktop Edit post (layer_popups.js __astryxClosePopup; dialogs ${app.eval(dialogs, layer)}; ${layerShape(layer)})" },
             app.waitFor(15_000) {
                 if (app.eval("!!$discard", layer) == "true") app.eval("$discard.click(); 1", layer)
                 app.eval("!$editor", layer) == "true"
             })
+    }
+
+    // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
+    // tap on a story's "Send message" bar with "Reply to Stories on the app"; the app opens the story
+    // in the desktop viewer in the layer, presses its "Click to view story" and fits its reply bar
+    // to the screen. Nothing is typed or sent. Back closes the layer.
+    @Test
+    fun aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen() {
+        openFeed()
+        val story = "[].filter.call(document.querySelectorAll('[role=button][aria-label]'), function (b) {" +
+            " return /'s story/.test(b.getAttribute('aria-label')) && b.getBoundingClientRect().width > 0; })[0]"
+        if (eval("!!$story") != "true") {
+            untestable("the test account's stories row has no one else's story: a story's reply wasn't checked")
+            return
+        }
+        assertTrue({ "the story couldn't be tapped (${pageShape()})" }, app.tapOn(app.mainWebView(), story, scroll = false))
+        assertTrue({ "the story never opened (${pageShape()})" }, app.waitFor(15_000) { eval("location.pathname").startsWith("\"/stories/") })
+        val replyBar = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
+            " /^Send message/.test((n.textContent || '').trim()); })[0]"
+        if (!app.waitFor(10_000) { eval("!!$replyBar") == "true" }) {
+            gap("story-reply-bar", "the story had no Send message bar (${pageShape()}): its reply wasn't checked")
+            return
+        }
+        assertTrue("the story's Send message bar couldn't be tapped", app.tapOn(app.mainWebView(), replyBar, scroll = false))
+        assertTrue({ "the story wasn't opened in the desktop view (story_reply.js: the sheet \"Reply to Stories on the app\"; ${pageShape()})" },
+            app.waitFor(30_000) { app.layerOpen() && app.layerWebView() != null })
+        val layer = app.layerWebView()!!
+        val box = "[].filter.call(document.querySelectorAll('[data-astryx-reply-row] [role=textbox]'), function (b) {" +
+            " var r = b.getBoundingClientRect(); return r.width > innerWidth / 2 && r.left >= 0 && r.right <= innerWidth; })[0]"
+        assertTrue({ "the desktop story's reply box isn't across the screen (layer_story_viewer.js: Click to view story, the reply bar's two " +
+            "lines; ${layerShape(layer)})" }, app.waitFor(60_000) { app.eval("!!$box", layer) == "true" })
+        assertTrue({ "the main view stayed on the story under the layer (${pageShape()})" },
+            app.waitFor(10_000) { !eval("location.pathname").startsWith("\"/stories/") })
+        app.pressBack()
+        assertTrue({ "Back didn't close the desktop story (${appState()})" }, app.waitFor(15_000) { !app.layerOpen() })
     }
 
     @Test

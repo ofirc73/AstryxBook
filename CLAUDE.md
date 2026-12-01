@@ -217,8 +217,14 @@ user-visible change.
   `window.__astryxMessagesLayer` set (`pinch_to_zoom.js` leaves it zoomable); `layer_photo_viewer.js`
   widens the desktop photo viewer's photo over its arrow columns, `layer_popups.js` keeps Facebook's
   popups (emoji pickers) open: their own focus of a search box is let go (the keyboard's resize
-  closes them), one placed off the screen is moved onto it, and Back closes an open one by Escape, `layer_story_viewer.js` hides the
-  stories viewer's Stories column and top bar at phone width. After Share to story the creator
+  closes them), one placed off the screen is moved onto it, and Back closes an open one by Escape
+  (then by its corner close button, only in a popup 200 px or more each way, or the nearest dialog
+  around it that is: a story's reactions bar is a dialog too, in no other, its corner button a reaction), `layer_story_viewer.js` hides the
+  stories viewer's Stories column and top bar at phone width and fits a story's reply bar to it
+  (the box's text area takes its width, so a reply wraps before its buttons). m.facebook.com answers a story's Send message with "Reply to Stories on the app"
+  (2026-12-01): `story_reply.js` (main view) opens the story at its desktop address in the layer
+  (`#astryx-reply`, which has `layer_story_viewer.js` press "Click to view story") and goes Back
+  out of it. Never type or send in a story's reply box when testing (a real person gets it). After Share to story the creator
   moves in-page to `www.facebook.com/stories`, which already has the new story (the feed's tray
   gets it ~30 s later): `open_own_story.js` opens the user's own card there (found by its Add to
   story link), and Back closes the layer. `story_layout.js` stops itself once the page leaves
