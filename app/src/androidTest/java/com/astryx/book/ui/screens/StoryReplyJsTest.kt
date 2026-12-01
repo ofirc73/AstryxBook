@@ -46,13 +46,33 @@ class StoryReplyJsTest {
         assertEquals("1", backs())
     }
 
-    // In another language the text differs; the Open app button's label is what tells it then.
     @Test
     fun theSheet_isToldByItsOpenAppButton_too() {
         open()
         showSheet(SHEET.replace("Reply to Stories on the app", "Antworten").replace("Join your people in their everyday moments.", "-"))
         assertTrue("the sheet without its English text wasn't taken", page.waitFor { backs() == "1" })
     }
+
+    // In another language (Facebook's, not the reply's) neither its text nor its button's label is
+    // English: it's told by its shape, shown soon after a tap at the story's foot (its Send message bar).
+    @Test
+    fun theSheetInHebrew_afterATapOnTheStorysFoot_isTaken() {
+        open()
+        tapFoot()
+        showSheet(HEBREW_SHEET)
+        assertTrue("the Hebrew sheet wasn't taken (${page.pageCalls("url")})", page.waitFor { backs() == "1" })
+    }
+
+    @Test
+    fun theSheetInHebrew_withNoTapOnTheStorysFoot_isLeftAlone() {
+        open()
+        page.eval("document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: 40 })); 1")
+        showSheet(HEBREW_SHEET)
+        Thread.sleep(500)
+        assertEquals("0", backs())
+    }
+
+    private fun tapFoot() = page.eval("document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientY: innerHeight - 20 })); 1")
 
     @Test
     fun anotherScreenOverAStory_isLeftAlone() {
@@ -74,13 +94,18 @@ class StoryReplyJsTest {
     }
 
     private companion object {
+        const val PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
         const val STORY_PATH = "/stories/10155657906806464/UzpfSVNDOjEwMjk0NzUyMDYxMzg4NTg=/"
         const val STORY = "<div data-mcomponent='MScreen' class='m'><div class='m'>" +
             "<div role='button' data-action-id='3'><span>Send message</span></div></div></div>"
         const val SHEET = "<div data-mcomponent='MScreen' class='m bg-s1 dialog-screen' role='dialog'>" +
-            "<div class='m fixed-container bottom'><div role='img'><img src='data:,' width='80' height='80'></div>" +
+            "<div class='m fixed-container bottom'><div role='img'><img src='$PIXEL' style='width:80px;height:80px;border-radius:50%'></div>" +
             "<h1><span>Reply to Stories on the app</span></h1><div><span>Join your people in their everyday moments.</span></div>" +
             "<div role='button' aria-label='Open app' data-action-id='4'><span>Open app</span></div>" +
             "<div role='button' data-action-id='5'><span>x</span></div></div></div>"
+        // The same sheet with Facebook in Hebrew (its words as they might read).
+        val HEBREW_SHEET = SHEET.replace("Reply to Stories on the app", "להגיב לסטוריז באפליקציה")
+            .replace("Join your people in their everyday moments.", "הצטרפו לאנשים שלכם")
+            .replace("aria-label='Open app'", "aria-label='פתח את האפליקציה'").replace(">Open app<", ">פתח את האפליקציה<")
     }
 }

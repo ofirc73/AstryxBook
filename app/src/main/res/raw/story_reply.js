@@ -4,8 +4,9 @@
 // box: the same story is opened there, in the Messages layer (AstryxPage `layerUrl`, its address on
 // www.facebook.com marked #astryx-reply for layer_story_viewer.js), and the sheet is left by Back,
 // which takes the main view out of the story too, so it doesn't play on under the layer. The sheet
-// is told by its Open app button's label or its English text: in another language it stays, as
-// before. ES5, like the PiP scripts.
+// is told by its Open app button's label or its English text; in any other language by its shape (a
+// round picture, a heading and one wide button with a label) shown soon after a tap at the story's
+// foot, where its Send message bar is. ES5, like the PiP scripts.
 (function () {
   if (window.__astryxStoryReplyInstalled) return;
   window.__astryxStoryReplyInstalled = true;
@@ -13,9 +14,30 @@
   // A story's address: /stories/<its owner's bucket>/<the story card>/.
   var STORY = /^\/stories\/([^\/]+)\/([^\/]+)/;
   var handled = null;
+  // A tap on the story's foot (its Send message bar) this recently.
+  var FOOT = 0.8;
+  var TAP_MS = 5000;
+  var footTapAt = 0;
+  document.addEventListener('pointerdown', function (e) {
+    if (STORY.test(location.pathname) && e.clientY > innerHeight * FOOT) footTapAt = Date.now();
+  }, true);
+
+  function sheetShape(screen) {
+    if (!screen.querySelector('h1')) return false;
+    var picture = [].some.call(screen.querySelectorAll('img'), function (img) {
+      var r = img.getBoundingClientRect();
+      return r.width >= 40 && r.width <= 160 && Math.abs(r.width - r.height) < 2;
+    });
+    var width = screen.getBoundingClientRect().width;
+    var wide = [].filter.call(screen.querySelectorAll('[role="button"][aria-label]'), function (button) {
+      return button.getBoundingClientRect().width > width * 0.6;
+    });
+    return picture && wide.length === 1;
+  }
 
   function isReplySheet(screen) {
-    return !!screen.querySelector('[aria-label="Open app"]') || /on the app/i.test(screen.innerText || '');
+    if (screen.querySelector('[aria-label="Open app"]') || /on the app/i.test(screen.innerText || '')) return true;
+    return Date.now() - footTapAt < TAP_MS && sheetShape(screen);
   }
 
   function openInLayer(story) {

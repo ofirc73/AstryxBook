@@ -222,7 +222,8 @@ user-visible change.
   around it that is: a story's reactions bar is a dialog too, in no other, its corner button a reaction), `layer_story_viewer.js` hides the
   stories viewer's Stories column and top bar at phone width and fits a story's reply bar to it
   (the box's text area takes its width, so a reply wraps before its buttons). m.facebook.com answers a story's Send message with "Reply to Stories on the app"
-  (2026-12-01): `story_reply.js` (main view) opens the story at its desktop address in the layer
+  (2026-12-01; told in any language by its shape after a tap at the story's foot): `story_reply.js`
+  (main view) opens the story at its desktop address in the layer
   (`#astryx-reply`, which has `layer_story_viewer.js` press "Click to view story") and goes Back
   out of it. Never type or send in a story's reply box when testing (a real person gets it). After Share to story the creator
   moves in-page to `www.facebook.com/stories`, which already has the new story (the feed's tray

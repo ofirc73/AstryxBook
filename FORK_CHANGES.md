@@ -2637,14 +2637,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   before the emoji and Send buttons instead of running under them; the bar stays under the story and
   grows upwards with a long reply, its box opaque, so the story's own text never shows through it.
   Back closes the layer, on the feed. The sheet is told by its Open app button's label or its
-  English text: with Facebook in another language it stays.
+  English text, and with Facebook in any other language by its shape (a round picture, a heading,
+  one wide labelled button) when it comes within 5 s of a tap at the story's foot, its Send message
+  bar.
 - Back on a desktop story never sends a reaction: the reactions bar is a dialog, and Back's second
   step for a dialog Escape didn't close (pressing its top right corner's button, v1.53.3) would have
   pressed its Sad. Only a popup at least 200 px each way gets its corner button pressed, or for a
   smaller one the nearest dialog around it that is (the desktop Edit post's 60 px header dialog sits
   in the editor's, its close button at the editor's corner).
 - Testing: `StoryReplyJsTest` (the sheet opens the story in the layer and goes Back, by its text or its
-  Open app button; another screen over a story, or the sheet elsewhere, left alone);
+  Open app button, and in Hebrew by its shape after a tap on the story's foot, not without one;
+  another screen over a story, or the sheet elsewhere, left alone);
   `LayerStoryViewerJsTest` (the reply bar on the screen under the story, a long reply's text clear of
   the Send button, the bar's foot kept, the reactions away while typing; Click to view story pressed for
   a story opened to reply, not for one opened from a chat); `LayerPopupsJsTest` (Back never presses a
