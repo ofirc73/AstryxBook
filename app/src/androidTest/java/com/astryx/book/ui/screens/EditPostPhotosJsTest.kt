@@ -40,6 +40,22 @@ class EditPostPhotosJsTest {
         assertEquals("\"layerUrl https://www.facebook.com/me\"", page.pageCalls("url"))
     }
 
+    // The post's first line goes along after #astryx-edit= (find_edited_post.js finds the post by it).
+    @Test
+    fun thePostsFirstLine_goesAlongToFindIt() {
+        open(html = EDIT_SCREEN.replace("<textarea></textarea>", "<textarea>A walk by the sea\nand more</textarea>"))
+        assertTrue(page.waitFor { button() == "\"Edit photos\"" })
+        page.eval("document.querySelector('[data-astryx-edit-photos]').click(); 1")
+        assertEquals("\"layerUrl https://www.facebook.com/me#astryx-edit=A%20walk%20by%20the%20sea\"", page.pageCalls("url"))
+    }
+
+    // A post of one photo: its row doesn't scroll (the emulator's test post, 2026-12-02).
+    @Test
+    fun aOnePhotoPost_getsEditPhotosToo() {
+        open(html = EDIT_SCREEN.replace("overflow-x:auto;", "overflow:hidden;"))
+        assertTrue("no Edit photos on a one-photo post's Edit post", page.waitFor { button() == "\"Edit photos\"" })
+    }
+
     @Test
     fun itsWord_comesFromTheApp() {
         open(strings = "{ editPhotos: 'עריכת תמונות' }")
@@ -65,7 +81,7 @@ class EditPostPhotosJsTest {
         const val EDIT_SCREEN = "<div data-mcomponent='MScreen'><div data-mcomponent='MContainer'>" +
             "<textarea></textarea>" +
             "<div data-mcomponent='ServerTextArea' id='heading' style='width:133px;height:24px;margin-left:41px'><span>Photos/videos</span></div>" +
-            "<div data-mcomponent='MContainer' style='width:384px;height:110px;overflow-x:auto;white-space:nowrap'>" +
+            "<div data-mcomponent='MContainer' style='width:100%;height:110px;overflow-x:auto;white-space:nowrap'>" +
             "<div data-mcomponent='MContainer' style='display:inline-block'><div data-mcomponent='ServerImageArea'>" +
             "<img width='108' height='108'></div></div>" +
             "<div data-mcomponent='MContainer' style='display:inline-block'><div data-mcomponent='ServerImageArea'>" +

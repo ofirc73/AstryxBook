@@ -312,6 +312,8 @@ class MessagesDesktopTest {
     fun theMainView_opensOnlyTheStoryCreatorAndTheOwnProfile_inTheLayer() {
         assertTrue(mainViewOpensInLayer("https://www.facebook.com/stories/create"))
         assertTrue(mainViewOpensInLayer("https://www.facebook.com/me"))
+        assertTrue(mainViewOpensInLayer("https://www.facebook.com/me#astryx-edit=A%20walk"))
+        assertFalse(mainViewOpensInLayer("https://www.facebook.com/me?next=x"))
         assertFalse(mainViewOpensInLayer("https://www.facebook.com/me/friends"))
         assertFalse(mainViewOpensInLayer("https://www.facebook.com/someone"))
         assertFalse(mainViewOpensInLayer("https://evil.example/me"))

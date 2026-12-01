@@ -331,12 +331,13 @@ fun MessagesLayer(
 
     // The desktop site's in-page navigation, for leaving to a section (see messagesLayerExit), each
     // chat's unsent message kept (chat_box.js), its popups kept open past their search box's focus
-    // (layer_popups.js), and
+    // (layer_popups.js), the post Edit photos was pressed for found and its Edit post opened
+    // (find_edited_post.js), and
     // its photo and stories viewers laid out for a phone (layer_photo_viewer.js, layer_story_viewer.js).
     LaunchedEffect(loadingState, pageStarts) {
         if (loadingState is LoadingState.Finished) {
             val script = listOf(R.raw.messages_layer_nav, R.raw.chat_box, R.raw.layer_popups, R.raw.layer_photo_viewer,
-                R.raw.layer_story_viewer).joinToString("\n") { id ->
+                R.raw.layer_story_viewer, R.raw.find_edited_post).joinToString("\n") { id ->
                 resources.pageScript(id)
             }
             navigator.evaluateJavaScript(script) {}

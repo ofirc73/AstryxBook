@@ -85,6 +85,21 @@ class LayerPopupsJsTest {
         assertEquals("false", eval("window.__astryxClosePopup()"))
     }
 
+    // Facebook's desktop Edit post ignores Escape: the next Back presses its close button (its top
+    // right corner's), as the user would.
+    @Test
+    fun back_closesADialogThatIgnoresEscape_byItsCloseButton() {
+        open("<div role='dialog' aria-label='Edit post' id='editor' style='position:absolute;left:0;top:100px;width:400px;height:600px'>" +
+            "<div role='button' id='close' style='position:absolute;right:8px;top:8px;width:36px;height:36px'>x</div>" +
+            "<div role='button' style='position:absolute;left:8px;bottom:8px;width:200px;height:36px'>Save</div></div>")
+        eval("document.getElementById('close').addEventListener('click', function () { document.getElementById('editor').remove(); }); 1")
+        assertEquals("true", eval("window.__astryxClosePopup()"))
+        assertEquals("the editor went on Escape (it ignores it)", "true", eval("!!document.getElementById('editor')"))
+        assertEquals("true", eval("window.__astryxClosePopup()"))
+        assertEquals("the editor's close button wasn't pressed", "false", eval("!!document.getElementById('editor')"))
+        assertEquals("false", eval("window.__astryxClosePopup()"))
+    }
+
     // Facebook's chat dock (a fixed box at the bottom right holding a chat window): hidden on a page
     // other than Messages (it covered the profile Edit photos opens), shown on Messages.
     @Test

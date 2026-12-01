@@ -56,20 +56,41 @@
   }
 
   // Back (messages_layer_nav.js __astryxLayerBack): an open popup (a dialog, the reactions bar's menu)
-  // is closed by Escape, as on the desktop site, before anything else; one that stayed after an
-  // Escape is passed over, so Back never stops on it (until it's closed: Facebook may show it again).
+  // is closed before anything else: by Escape, as on the desktop site; one still open at the next
+  // Back by its own close button, the one at its top right corner (Facebook's Edit post ignores
+  // Escape: read on the emulator, 2026-12-02; it asks itself before discarding changes); one that
+  // stayed after both is passed over, so Back never stops on it (until it's closed: Facebook may
+  // show it again).
   var escaped = [];
+  var buttoned = [];
   function onScreen(popup) {
     var box = popup.getBoundingClientRect();
     return popup.isConnected && box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
   }
+  // A popup's close button: a button within CORNER px of its top right corner.
+  var CORNER = 80;
+  function cornerButton(popup) {
+    var box = popup.getBoundingClientRect();
+    return [].filter.call(popup.querySelectorAll('[role="button"]'), function (button) {
+      var r = button.getBoundingClientRect();
+      return r.width > 0 && r.top - box.top < CORNER && box.right - r.right < CORNER;
+    })[0] || null;
+  }
   window.__astryxClosePopup = function () {
     escaped = escaped.filter(onScreen);
+    buttoned = buttoned.filter(onScreen);
     var open = [].filter.call(document.querySelectorAll('[role="dialog"], [role="menu"]'), function (popup) {
-      return escaped.indexOf(popup) < 0 && onScreen(popup);
+      return buttoned.indexOf(popup) < 0 && onScreen(popup);
     });
     var popup = open[open.length - 1];
     if (!popup) return false;
+    if (escaped.indexOf(popup) >= 0) {
+      buttoned.push(popup);
+      var close = cornerButton(popup);
+      if (!close) return window.__astryxClosePopup();
+      close.click();
+      return true;
+    }
     escaped.push(popup);
     ['keydown', 'keyup'].forEach(function (type) {
       popup.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true, cancelable: true }));
