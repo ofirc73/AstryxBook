@@ -307,9 +307,10 @@ class MessagesDesktopTest {
     }
 
     // What the main view's page may open in the Messages layer (AstryxPage layerUrl): the story
-    // creator and the user's own profile on the desktop site (Edit photos), nothing else.
+    // creator, the user's own profile on the desktop site (Edit photos) and a story to reply to
+    // (story_reply.js), nothing else.
     @Test
-    fun theMainView_opensOnlyTheStoryCreatorAndTheOwnProfile_inTheLayer() {
+    fun theMainView_opensOnlyTheStoryCreatorTheOwnProfileAndAStoryToReplyTo_inTheLayer() {
         assertTrue(mainViewOpensInLayer("https://www.facebook.com/stories/create"))
         assertTrue(mainViewOpensInLayer("https://www.facebook.com/me"))
         assertTrue(mainViewOpensInLayer("https://www.facebook.com/me#astryx-edit=A%20walk"))
@@ -317,5 +318,11 @@ class MessagesDesktopTest {
         assertFalse(mainViewOpensInLayer("https://www.facebook.com/me/friends"))
         assertFalse(mainViewOpensInLayer("https://www.facebook.com/someone"))
         assertFalse(mainViewOpensInLayer("https://evil.example/me"))
+        // A story's address as the mobile site has it (read on a Galaxy A56, 2026-12-01), marked.
+        assertTrue(mainViewOpensInLayer("https://www.facebook.com/stories/10155657906806464/UzpfSVNDOjEwMjk0NzUyMDYxMzg4NTg=/#astryx-reply"))
+        assertFalse(mainViewOpensInLayer("https://www.facebook.com/stories/10155657906806464/UzpfSVNDOjEwMjk0NzUyMDYxMzg4NTg=/"))
+        assertFalse(mainViewOpensInLayer("https://www.facebook.com/stories/1/2/x/#astryx-reply"))
+        assertFalse(mainViewOpensInLayer("https://www.facebook.com/stories/1/2/?next=x#astryx-reply"))
+        assertFalse(mainViewOpensInLayer("https://evil.example/stories/1/2/#astryx-reply"))
     }
 }

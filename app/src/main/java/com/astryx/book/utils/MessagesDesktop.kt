@@ -151,11 +151,20 @@ const val OWN_PROFILE_URL = "https://www.facebook.com/me"
 
 /**
  * Whether the main view's page may open [url] in the Messages layer (AstryxPage `layerUrl`): the
- * story creator (Create story, Add story), and the user's own profile (Edit photos), alone or with
- * the post to find there after [EDIT_POST_MARK] (find_edited_post.js). Nothing else.
+ * story creator (Create story, Add story), the user's own profile (Edit photos), alone or with
+ * the post to find there after [EDIT_POST_MARK] (find_edited_post.js), and a story to reply to
+ * ([STORY_REPLY_URL], story_reply.js). Nothing else.
  */
 fun mainViewOpensInLayer(url: String): Boolean =
-    isStoryCreatePage(url) || url == OWN_PROFILE_URL || url.startsWith(OWN_PROFILE_URL + EDIT_POST_MARK)
+    isStoryCreatePage(url) || url == OWN_PROFILE_URL || url.startsWith(OWN_PROFILE_URL + EDIT_POST_MARK) ||
+        STORY_REPLY_URL.matches(url)
+
+/**
+ * A story's page on the desktop site, as story_reply.js opens it to reply there (m.facebook.com shows
+ * "Reply to Stories on the app" instead of its reply box): its owner's bucket and the story card, as
+ * the mobile site's address has them, marked #astryx-reply for layer_story_viewer.js.
+ */
+private val STORY_REPLY_URL = Regex("^https://www\\.facebook\\.com/stories/[A-Za-z0-9_=%-]+/[A-Za-z0-9_=%-]+/#astryx-reply$")
 
 /** What follows the profile's address in Edit photos' link: the post's first line, to find it by. */
 const val EDIT_POST_MARK = "#astryx-edit="

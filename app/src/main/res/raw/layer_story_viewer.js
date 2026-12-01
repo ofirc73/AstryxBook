@@ -8,7 +8,15 @@
 // bar's boxes (fixed at the top, no taller than the bar). The same goes for the user's own stories
 // opened on Facebook's stories page after Share to story (open_own_story.js, which marks the page):
 // the viewer then stays at www.facebook.com/stories, and the column is the page's own, not in a
-// dialog. ES5, like the PiP scripts.
+// dialog. A story's reply bar (its message box beside the reactions, in one centred row 690 px wide
+// under the story, read on a Galaxy A56, 2026-12-01) ran off both sides of the screen: it's fitted to
+// the screen's width, the reactions made smaller beside the box and hidden while the box has the
+// focus, and the box's text area (a fixed 248 px in Facebook's style) made to take the box's width,
+// so its text wraps before the emoji and Send buttons. The bar stays under the story, its foot where
+// Facebook put it, and grows upwards (a long reply) with an opaque box, so the story's own text
+// never shows through it. A story opened for a reply from the main view
+// (story_reply.js, its address marked #astryx-reply) gets Facebook's "Click to view story" pressed,
+// as it waits for a click before it plays. ES5, like the PiP scripts.
 (function () {
   if (window.__astryxStoryViewerInstalled) return;
   window.__astryxStoryViewerInstalled = true;
@@ -19,15 +27,92 @@
   var NARROW = 720; // two of the Stories column's widths
   var BAR_HEIGHT = 64;
   var MAX_LEVELS = 8;
+  var ROW = 'data-astryx-reply-row';
+  var BOX = 'data-astryx-reply-box';
+  var FILL = 'data-astryx-reply-fill';
+  var REACT = 'data-astryx-reply-reactions';
+  var TYPING = 'data-astryx-reply-typing';
+  var ROW_LEVELS = 12;
+  var REACTIONS = 5; // the reactions' buttons: Like, Love, Care, Haha, Wow, Sad, Angry
+  var GAP = 8;
+  var REACTIONS_ZOOM = 0.6;
+  var REPLY_MARK = '#astryx-reply';
+  var VIEW_MS = 20000;
 
   var style = document.createElement('style');
-  style.textContent = 'html.' + ON + ' [' + HIDE + '] { display: none !important; }';
+  style.textContent = 'html.' + ON + ' [' + HIDE + '] { display: none !important; }' +
+    // Facebook centres the row on a point under the story (translate -50%, -50%): its foot is kept
+    // there (half its first height below the point) as a long reply makes it taller.
+    'html.' + ON + ' [' + ROW + '] { width: var(--astryx-reply-width) !important; height: auto !important;' +
+    ' align-items: flex-end !important; column-gap: ' + GAP + 'px !important;' +
+    ' transform: translate(-50%, calc(-100% + var(--astryx-reply-half))) !important; }' +
+    'html.' + ON + ' [' + BOX + '] { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important;' +
+    ' background: #000 !important; }' +
+    'html.' + ON + ' [' + FILL + '] { flex: 1 1 auto !important; min-width: 0 !important; width: auto !important; }' +
+    'html.' + ON + ' [' + REACT + '] { flex: 0 0 auto !important; width: auto !important; zoom: ' + REACTIONS_ZOOM + '; }' +
+    'html.' + ON + ' [' + ROW + '][' + TYPING + '] [' + REACT + '] { display: none !important; }';
   (document.head || document.documentElement).appendChild(style);
 
   function isStoryPage() {
     var path = location.pathname;
     if (/^\/stories\/?$/.test(path)) return !!window.__astryxSharedStoryOpen;
     return /^\/stories\/[^\/]+/.test(path) && path.indexOf('/stories/create') !== 0;
+  }
+
+  var viewAsked = location.hash === REPLY_MARK ? Date.now() : 0;
+  if (viewAsked) history.replaceState(history.state, '', location.pathname + location.search);
+
+  // The reply bar: the message box's ancestor that also holds the reactions (a dialog of buttons).
+  function fitReplyBar() {
+    var boxes = document.querySelectorAll('[role="textbox"][contenteditable="true"]');
+    for (var i = 0; i < boxes.length; i++) {
+      for (var row = boxes[i].parentElement, n = 0; row && n < ROW_LEVELS; row = row.parentElement, n++) {
+        var reactions = row.querySelector('[role="dialog"]');
+        if (!reactions) continue;
+        if (reactions.querySelectorAll('[role="button"]').length < REACTIONS) break;
+        if (!row.offsetWidth) break;
+        // The viewer is drawn scaled: the row's own pixels are wider than the screen's.
+        var scale = row.getBoundingClientRect().width / row.offsetWidth;
+        row.style.setProperty('--astryx-reply-width', (innerWidth - 2 * GAP) / scale + 'px');
+        if (!row.hasAttribute(ROW)) row.style.setProperty('--astryx-reply-half', row.offsetHeight / 2 + 'px');
+        row.setAttribute(ROW, 'true');
+        // The text area's boxes as wide as it (Facebook's fixed width) up to the box's own.
+        var width = boxes[i].offsetWidth;
+        for (var box = boxes[i]; box.parentElement !== row; box = box.parentElement) {
+          if (box.offsetWidth === width) box.setAttribute(FILL, 'true');
+        }
+        box.setAttribute(BOX, 'true');
+        for (var other = row.firstElementChild; other; other = other.nextElementSibling) {
+          if (other.contains(reactions)) other.setAttribute(REACT, 'true');
+        }
+        break;
+      }
+    }
+  }
+
+  // The box being typed in (the focus in the bar): the reactions give way.
+  function typing(e) {
+    var row = e.target && e.target.closest && e.target.closest('[' + ROW + ']');
+    if (!row) return;
+    if (e.type === 'focusin') row.setAttribute(TYPING, 'true');
+    else row.removeAttribute(TYPING);
+  }
+  document.addEventListener('focusin', typing, true);
+  document.addEventListener('focusout', typing, true);
+
+  // "Click to view story": a button over most of the story, holding only its words.
+  function pressView() {
+    if (!viewAsked) return;
+    if (Date.now() - viewAsked > VIEW_MS) { viewAsked = 0; return; }
+    var buttons = document.querySelectorAll('[role="button"]:not([aria-label])');
+    for (var i = 0; i < buttons.length; i++) {
+      var r = buttons[i].getBoundingClientRect();
+      if (r.width < innerWidth / 2 || r.height < innerHeight / 3) continue;
+      if (buttons[i].querySelector('img, video, svg, [role="button"]') || !(buttons[i].innerText || '').trim()) continue;
+      viewAsked = 0;
+      buttons[i].click();
+      return;
+    }
   }
 
   function hide(e) {
@@ -72,7 +157,9 @@
   }
 
   function update() {
-    var on = isStoryPage() && innerWidth < NARROW;
+    var story = isStoryPage();
+    if (story) pressView();
+    var on = story && innerWidth < NARROW;
     document.documentElement.classList.toggle(ON, on);
     if (!on) return;
     var dialogs = document.querySelectorAll('[role="dialog"]');
@@ -81,6 +168,7 @@
       if (hideColumn(dialogs[i])) hidden = true;
     }
     if (window.__astryxSharedStoryOpen && hideColumn(document.body)) hidden = true;
+    fitReplyBar();
     // Facebook sizes the story for the space it has only when the window resizes.
     if (hidden) window.dispatchEvent(new Event('resize'));
   }

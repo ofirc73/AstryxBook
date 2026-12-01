@@ -67,14 +67,23 @@
     var box = popup.getBoundingClientRect();
     return popup.isConnected && box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < window.innerHeight;
   }
-  // A popup's close button: a button within CORNER px of its top right corner.
+  // A popup's close button: a button within CORNER px of its top right corner, in a popup big
+  // enough to have one (CLOSABLE px each way), else in the nearest dialog holding it that is (the
+  // desktop Edit post: a 60 px "Edit post" dialog, its header, inside the editor's, read on the
+  // emulator 2026-12-02). A story's reactions bar is a dialog too, 42 px tall and in no other: its
+  // corner button is a reaction (Sad), which a Back must never send.
   var CORNER = 80;
+  var CLOSABLE = 200;
   function cornerButton(popup) {
-    var box = popup.getBoundingClientRect();
-    return [].filter.call(popup.querySelectorAll('[role="button"]'), function (button) {
-      var r = button.getBoundingClientRect();
-      return r.width > 0 && r.top - box.top < CORNER && box.right - r.right < CORNER;
-    })[0] || null;
+    for (var p = popup; p; p = p.parentElement && p.parentElement.closest('[role="dialog"]')) {
+      var box = p.getBoundingClientRect();
+      if (box.width < CLOSABLE || box.height < CLOSABLE) continue;
+      return [].filter.call(p.querySelectorAll('[role="button"]'), function (button) {
+        var r = button.getBoundingClientRect();
+        return r.width > 0 && r.top - box.top < CORNER && box.right - r.right < CORNER;
+      })[0] || null;
+    }
+    return null;
   }
   window.__astryxClosePopup = function () {
     escaped = escaped.filter(onScreen);
