@@ -21,8 +21,8 @@ class LayerPopupsJsTest {
 
     private val page = PageFixture(width = 1080, height = 2000)
 
-    private fun open(html: String) {
-        page.load("https://www.facebook.com/messages/e2ee/t/1/", html)
+    private fun open(html: String, path: String = "/messages/e2ee/t/1/") {
+        page.load("https://www.facebook.com$path", html)
         page.run(R.raw.layer_popups)
     }
 
@@ -83,6 +83,18 @@ class LayerPopupsJsTest {
         assertEquals("the picker wasn't closed by Escape", "false", eval("!!document.getElementById('picker')"))
         // Nothing else open: Back goes on.
         assertEquals("false", eval("window.__astryxClosePopup()"))
+    }
+
+    // Facebook's chat dock (a fixed box at the bottom right holding a chat window): hidden on a page
+    // other than Messages (it covered the profile Edit photos opens), shown on Messages.
+    @Test
+    fun theChatDock_isHiddenOffMessages_andShownOnMessages() {
+        val dock = "<div id='dock' style='position:fixed;right:0;bottom:0;width:300px;height:400px'>" +
+            "<div><div role='button' aria-label='Close chat'>x</div></div></div>"
+        open(dock, path = "/profile.php?id=1")
+        assertTrue({ "the chat dock stayed over the profile" }, page.waitFor { eval("getComputedStyle(document.getElementById('dock')).display") == "\"none\"" })
+        eval("history.pushState(null, '', '/messages/t/1/'); document.body.appendChild(document.createElement('i')); 1")
+        assertTrue({ "the chat dock stayed hidden on Messages" }, page.waitFor { eval("getComputedStyle(document.getElementById('dock')).display") == "\"block\"" })
     }
 
     private companion object {

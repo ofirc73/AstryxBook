@@ -692,6 +692,11 @@ class LiveFacebookCanaryTest {
         val layer = app.layerWebView()!!
         assertTrue({ "the desktop profile showed no page (${layerShape(layer)})" },
             app.waitFor(30_000) { app.eval(shownJs("[role=main]") + ".length > 0", layer) == "true" })
+        // Facebook's chat dock reopens the last chat over any desktop page (it covered the profile on
+        // the phone, 2026-12-01; the test account's chat too): layer_popups.js hides it off Messages.
+        Thread.sleep(5_000)
+        assertEquals("a chat window is over the profile (layer_popups.js hideChatDock)", "0",
+            app.eval(shownJs("[aria-label=\"Close chat\"]") + ".length", layer))
     }
 
     @Test

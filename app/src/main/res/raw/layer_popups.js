@@ -7,6 +7,8 @@
 //   keyboard still closes it: Facebook's, not held by holding the page's resize events).
 // - Facebook places a popup by an inline top, as its desktop layout has room for: the message box's
 //   emoji picker went below the screen's bottom. One that runs off the screen is moved back onto it.
+// - Its chat dock (the small chat windows at the bottom right) is hidden on pages other than Messages
+//   (2026-12-01: it covered the profile Edit photos opens).
 // The story creator's popups are story_layout.js's. ES5, like the PiP scripts.
 (function () {
   if (window.__astryxLayerPopups) return;
@@ -75,10 +77,39 @@
     return true;
   };
 
+  // Facebook's chat dock: the small chat windows (and their bubbles) the desktop site reopens at the
+  // screen's bottom right on any page. At phone width a window covers most of the page: the profile
+  // Edit photos opens was hidden under the last chat (the user's report, 2026-12-01). Off Messages it's
+  // hidden, not closed (the chats stay open on the desktop site), and shown again on Messages. The
+  // dock is the outermost fixed box around a chat window's Close or the dock's New message button
+  // (English labels: the only ones read so far).
+  var DOCK_BUTTONS = '[aria-label="Close chat"], [aria-label="New message"]';
+  var DOCK = 'data-astryx-chat-dock';
+  function hideChatDock() {
+    var onMessages = location.pathname.indexOf('/messages') === 0;
+    // Set only when it changes: a style written re-runs this (the observer watches styles).
+    [].forEach.call(document.querySelectorAll('[' + DOCK + ']'), function (dock) {
+      var display = onMessages ? dock.getAttribute(DOCK) : 'none';
+      if (dock.style.display !== display) dock.style.display = display;
+    });
+    if (onMessages) return;
+    [].forEach.call(document.querySelectorAll(DOCK_BUTTONS), function (button) {
+      var dock = null;
+      for (var e = button; e && e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).position === 'fixed') dock = e;
+      }
+      if (!dock || dock.hasAttribute(DOCK)) return;
+      dock.setAttribute(DOCK, dock.style.display);
+      dock.style.display = 'none';
+    });
+  }
+
   var pending = false;
   new MutationObserver(function () {
     if (pending) return;
     pending = true;
-    requestAnimationFrame(function () { pending = false; fitAll(); });
+    requestAnimationFrame(function () { pending = false; fitAll(); hideChatDock(); });
   }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  // A dock already there when this runs (the layer's page loaded with it).
+  hideChatDock();
 })();
