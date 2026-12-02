@@ -8,9 +8,12 @@
   The check runs on this PC's emulator, where the debug app is logged in to the test account
   (log in by hand once): no cookies to copy, so nothing to renew. GitHub's emulators replayed that
   login's cookies from a new machine each run, and Facebook ended the session every few days.
-  The task runs while you're logged on, hidden; if the PC is off or asleep at that time, it runs
-  as soon as it can afterwards. A run takes about 30-40 minutes; it starts the emulator headless
-  and stops it after (an emulator already running is used and left running).
+  The task runs while you're logged on, hidden. It wakes the PC from standby for the run (on AC
+  power, with Allow wake timers on), and canary.ps1 keeps it awake until it ends: a run in Modern
+  Standby ran the emulator starved, and five checks failed for that alone (2026-12-02). If the PC
+  is off at that time, it runs as soon as it can afterwards. A run takes about 30-40 minutes; it
+  starts the emulator headless and stops it after (an emulator already running is used and left
+  running).
 
 .PARAMETER At
   The time of day, local (default 09:00).
@@ -49,7 +52,7 @@ $arguments = "-NoProfile -WindowStyle Hidden -File `"$canary`" -FromMain" +
     $(if ($Pin) { " -Pin `"$Pin`"" } else { '' })
 $action = New-ScheduledTaskAction -Execute (Get-Command pwsh).Source -Argument $arguments -WorkingDirectory (Split-Path $canary -Parent)
 $trigger = New-ScheduledTaskTrigger -Daily -At $At
-$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -WakeToRun -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 $principal = New-ScheduledTaskPrincipal -UserId "$env:USERDOMAIN\$env:USERNAME" -LogonType Interactive
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Principal $principal `

@@ -141,7 +141,10 @@ user-visible change.
   kill-on-close Windows job (`Add-ToRunJob`) and end with the run's PowerShell however it ends: on
   2026-11-30 the PC was in Modern Standby at 9:09, the run stalled, the 2-hour limit ended it and
   the emulator ran on until the PC woke. The checks' deadline is read from the clock (a wait's
-  timeout can leave out standby). It reports through
+  timeout can leave out standby). The task wakes the PC (`-WakeToRun`) and the run keeps it awake
+  (`SetThreadExecutionState`): on 2026-12-02 a run in standby took three times as long and five checks
+  failed only for that. A failed run's issue opens with the minutes it spent in standby
+  (`Get-StandbyMinutes`): rerun those checks with the PC awake before chasing them. It reports through
   `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
   reel check's second Home) prints a `CANARY NOTE:` line (`note()`), listed in the issue. A part

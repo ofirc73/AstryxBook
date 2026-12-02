@@ -2170,6 +2170,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-LongGaps` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check wakes the PC and keeps it awake, and says when a run slept anyway.** The
+  2026-12-02 run started at 9:00 with the PC in Modern Standby (8:54 to 10:40): the emulator ran
+  starved (the checks took 34 minutes, not the usual 11-13; Android logged 505 slow operations, not
+  about 25) and five timing-dependent checks failed (issue 254). Run again with the PC awake, the
+  same five passed in 73 s. The task now wakes the PC (`-WakeToRun`; Allow wake timers is on for AC
+  power), `canary.ps1` holds a system-required power request until it ends
+  (`SetThreadExecutionState`), and a failed run's issue says first how many of its minutes the PC
+  spent in standby (`Get-StandbyMinutes` in `tools/canary-run.ps1`, from Windows's Kernel-Power
+  506/507 events; Pester tests in `tools/canary-run.Tests.ps1`). Replayed on the PC's events, it
+  gave 39 minutes for that run. A closed lid still puts the PC in standby. No live check: it's the
+  PC's tooling.
 - **The local emulator no longer writes or backs its RAM with a 4 GB snapshot file.** It is always
   cold-booted (`-no-snapshot-load`), yet the emulator wrote its `default_boot` snapshot at every exit
   (4.1 GB in the AVD folder, 2026-11-14) and, with `-no-snapshot-save` alone, still kept the guest's

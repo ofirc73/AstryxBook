@@ -23,3 +23,28 @@ Describe 'Get-LongGaps' {
     }
 
 }
+
+Describe 'Get-StandbyMinutes' {
+
+    $start = [datetime]'2026-12-02 09:00'
+    $end = [datetime]'2026-12-02 09:40'
+    function Event([string]$At, [int]$Id) { [pscustomobject]@{ TimeCreated = [datetime]"2026-12-02 $At"; Id = $Id } }
+
+    It 'counts the whole run when the PC was asleep before it and woke after it (2026-12-02)' {
+        Get-StandbyMinutes @((Event '10:40' 507), (Event '08:54' 506)) $start $end | Should Be 40
+    }
+
+    It 'counts nothing when the PC woke before the run' {
+        Get-StandbyMinutes @((Event '08:54' 506), (Event '08:58' 507)) $start $end | Should Be 0
+    }
+
+    It 'counts the standby inside the run, a sleep running past its end included' {
+        $events = @((Event '09:10' 506), (Event '09:15' 507), (Event '09:30' 506))
+        Get-StandbyMinutes $events $start $end | Should Be 15
+    }
+
+    It 'counts nothing without events' {
+        Get-StandbyMinutes @() $start $end | Should Be 0
+    }
+
+}

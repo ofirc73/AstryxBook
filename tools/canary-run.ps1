@@ -59,3 +59,24 @@ function Get-LongGaps([string[]]$Gaps, [string[]]$Earlier) {
         @($Earlier | Where-Object { "$_".Contains($key) }).Count -eq @($Earlier).Count
     }
 }
+
+# The minutes the PC spent in Modern Standby between [Start] and [End], from Windows's
+# Kernel-Power events ($Events: TimeCreated and Id, 506 entering standby, 507 leaving it, in any
+# order; the last one before [Start] says whether the run began in it). A run in standby runs the
+# emulator starved: on 2026-12-02 the PC slept from 8:54 to 10:40, the checks took 34 minutes, not
+# the usual 11-13, and five failed that passed again with the PC awake.
+function Get-StandbyMinutes($Events, [datetime]$Start, [datetime]$End) {
+    $sorted = @($Events | Where-Object { $_.Id -in 506, 507 } | Sort-Object TimeCreated)
+    $before = $sorted | Where-Object { $_.TimeCreated -le $Start } | Select-Object -Last 1
+    $asleepSince = if ($before -and $before.Id -eq 506) { $Start } else { $null }
+    $minutes = 0.0
+    foreach ($e in ($sorted | Where-Object { $_.TimeCreated -gt $Start -and $_.TimeCreated -lt $End })) {
+        if ($e.Id -eq 506 -and -not $asleepSince) { $asleepSince = $e.TimeCreated }
+        elseif ($e.Id -eq 507 -and $asleepSince) {
+            $minutes += ($e.TimeCreated - $asleepSince).TotalMinutes
+            $asleepSince = $null
+        }
+    }
+    if ($asleepSince) { $minutes += ($End - $asleepSince).TotalMinutes }
+    [int][Math]::Round($minutes)
+}

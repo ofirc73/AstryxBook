@@ -70,7 +70,7 @@ $issueTitle = 'Daily Facebook check failed'
 $gapsTitle = 'Daily Facebook check: parts unchecked for 7 runs'
 $gapRuns = 7
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree
+. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
 # this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
@@ -98,6 +98,15 @@ if ($holder) {
     exit 0
 }
 Set-Content -Path $lock -Value "$PID $(Get-Date -Format o)"
+$runStart = Get-Date
+
+# The PC kept out of standby until this process ends (system required, continuous). The task wakes
+# it for the run (schedule-canary.ps1, -WakeToRun), and Windows would otherwise let it sleep again,
+# the emulator then starved (2026-12-02, Get-StandbyMinutes). A lid closed or the power button
+# still puts it in standby: the report says so then.
+Add-Type -Namespace Astryx -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
+# ES_CONTINUOUS | ES_SYSTEM_REQUIRED (0x80000001: as a literal, PowerShell reads that as a negative int).
+[Astryx.Power]::SetThreadExecutionState([uint32]2147483649) | Out-Null
 
 # The issues are opened, commented on and closed by the script facebook-canary.yml uses, through
 # Git's own bash (a plain `bash` can be WSL's).
@@ -238,6 +247,16 @@ $date = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $at = if ($commit) { ", main at $commit" } else { '' }
 $lines = $output -split "`r?`n"
 $notes = ($lines | Select-String '^CANARY NOTE: (.*)' | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join "`n"
+# Time the PC spent in Modern Standby during the run: failures then may be the starved emulator's.
+$runEnd = Get-Date
+$power = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 506, 507
+    StartTime = $runStart.AddDays(-2) } -ErrorAction SilentlyContinue)
+$slept = Get-StandbyMinutes $power $runStart $runEnd
+$standby = if ($slept) {
+    "The PC was in Modern Standby for $slept of the run's $([int]($runEnd - $runStart).TotalMinutes) minutes: Windows starves the " +
+        'emulator then, so these failures may be the PC''s, not Facebook''s. Run the failed checks again with the PC awake.'
+} else { '' }
+if ($standby) { Write-Host $standby }
 # The parts with nothing to check this run ("[key] message"), kept for the runs after it; only for
 # a run where the checks ran (a run that broke before them says nothing about them).
 $ran = $output -match 'Tests run:|OK \(\d+ tests?\)'
@@ -246,7 +265,8 @@ if ($ran) { Set-Content -Path (Join-Path $gapsDir "$stamp.txt") -Value $gaps }
 if (-not $NoIssue -and -not $skipped) {
     try {
         if ($failure) {
-            $body = "**$date** on the PC's emulator${at}:`n`n```````n$failure`n``````" +
+            $body = "**$date** on the PC's emulator${at}:`n`n" + $(if ($standby) { "**$standby**`n`n" } else { '' }) +
+                "```````n$failure`n``````" +
                 $(if ($notes) { "`n`nNotes:`n```````n$notes`n``````" } else { '' }) +
                 "`n`nLiveFacebookCanaryTest against today's m.facebook.com. Full log on the PC: ``$log``" +
                 $(if ($deviceLog) { ", the device's: ``$deviceLog``." } else { '.' })
