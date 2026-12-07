@@ -2170,6 +2170,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-LongGaps` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check runs from 11:30, at the first unlock after it if the PC is away.** The task's
+  9:00 wake never came on this Modern Standby laptop (2026-12-04, -05 and -07: Windows woke it for
+  a second at 9:46, the run started then and ran asleep). The task (`tools/schedule-canary.ps1`,
+  default `-At 11:30`, no wake) now starts at its time and at every logon and unlock, and
+  `canary.ps1 -Daily` runs once a day, from 11:30 on, only with the PC unlocked
+  (`Get-DailySkipReason` in `tools/canary-run.ps1`, Pester tests in `tools/canary-run.Tests.ps1`);
+  a start it skips ends at once, its reason in `last-daily-skip.txt`. A day skipped for a busy
+  emulator is tried again at the next unlock. No live check: it's the PC's tooling.
 - **The daily check keeps the screen on too, and says in one line when the emulator is logged
   out.** On 2026-12-03 the PC was awake when the run started at 9:00 and went into Modern Standby at
   9:10 for "Idle Timeout" while the run held its system-required request: on a Modern Standby PC

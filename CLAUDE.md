@@ -108,7 +108,9 @@ user-visible change.
   (`aPostThenAReelFromAChat_backEndsOnTheFeed_withNothingLeftBehind`) catches one flow breaking the
   next (v1.35.16 shipped a reel that replayed on every Back that way). The daily check runs on the
   owner's PC since 2026-11-01: a Windows scheduled task (`tools/schedule-canary.ps1`, registers it;
-  `-Remove`) runs `tools/canary.ps1 -FromMain -Chat … -Pin …` every day (as soon as it can if the PC was off)
+  `-Remove`) runs `tools/canary.ps1 -FromMain -Daily -Chat … -Pin …` once a day: started at 11:30
+  and at every logon and unlock, a run goes only from 11:30 on, once a day, with the PC unlocked
+  (`Get-DailySkipReason`; since 2026-12-07, after the task's 9:00 wake from Modern Standby never came)
   from the check's worktree `../astryx-canary`: `-FromMain` moves it to the newest `origin/main` and
   runs its copy (`Update-CanaryWorktree`, `tools/canary-run.ps1`), whatever branch this checkout is
   on (it ran this checkout's copy until 2026-11-30, and a fix merged to main waited for the branch);
@@ -141,7 +143,7 @@ user-visible change.
   kill-on-close Windows job (`Add-ToRunJob`) and end with the run's PowerShell however it ends: on
   2026-11-30 the PC was in Modern Standby at 9:09, the run stalled, the 2-hour limit ended it and
   the emulator ran on until the PC woke. The checks' deadline is read from the clock (a wait's
-  timeout can leave out standby). The task wakes the PC (`-WakeToRun`) and the run keeps it awake
+  timeout can leave out standby). The run keeps the PC awake
   (`SetThreadExecutionState`, display included: on this Modern Standby PC the screen's idle timeout
   sleeps it whatever system request is held, 2026-12-03): on 2026-12-02 a run in standby took three
   times as long and five checks failed only for that. A run with the debug app logged out says only
