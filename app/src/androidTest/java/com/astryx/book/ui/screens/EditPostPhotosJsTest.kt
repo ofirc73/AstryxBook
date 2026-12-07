@@ -12,7 +12,8 @@ import org.junit.runner.RunWith
  * "Photos/videos" row, which opens the user's profile on the desktop site in the Messages layer
  * (AstryxPage `layerUrl`, caught here). The screen is shaped as read on the user's phone
  * (2026-12-01): an MScreen holding a text box, a heading text block, then a sideways-scrolling box
- * of server images. The new-post composer (/composer/) and a screen without a text box get none.
+ * of server images. The new-post composer (/composer/), a screen without a text box and a post's own
+ * page (its comment box in a bar fixed at the screen's foot, after the post) get none.
  */
 @RunWith(AndroidJUnit4::class)
 class EditPostPhotosJsTest {
@@ -27,6 +28,12 @@ class EditPostPhotosJsTest {
     }
 
     private fun button() = page.eval("(function (b) { return b ? b.textContent : ''; })(document.querySelector('[data-astryx-edit-photos]'))")
+
+    // None after the script has had time to add one.
+    private fun assertNoButton() {
+        Thread.sleep(800)
+        assertEquals("\"\"", button())
+    }
 
     @Test
     fun theEditPostScreen_getsEditPhotos_whichOpensTheProfileInTheLayer() {
@@ -65,16 +72,33 @@ class EditPostPhotosJsTest {
     @Test
     fun theNewPostComposer_getsNone() {
         open(path = "/composer/")
-        Thread.sleep(800)
-        assertEquals("\"\"", button())
+        assertNoButton()
     }
 
     @Test
     fun aScreenWithoutATextBox_getsNone() {
         open(html = EDIT_SCREEN.replace("<textarea></textarea>", ""))
-        Thread.sleep(800)
-        assertEquals("\"\"", button())
+        assertNoButton()
     }
+
+    // A post's own page ("Your post", 2026-12-06 on the user's phone): its only text box is the
+    // comment box, in a bar fixed at the screen's foot, after the post's photos in the page.
+    @Test
+    fun aPostsOwnPage_withItsCommentBar_getsNone() {
+        open(html = withBoxAfterThePhotos("position:fixed;bottom:0;width:100%"))
+        assertNoButton()
+    }
+
+    // A text box after the photos isn't the post's, wherever it is.
+    @Test
+    fun aTextBoxAfterThePhotos_isntThePosts() {
+        open(html = withBoxAfterThePhotos(""))
+        assertNoButton()
+    }
+
+    // EDIT_SCREEN with its text box moved after the photos, in a box styled [style].
+    private fun withBoxAfterThePhotos(style: String) = EDIT_SCREEN.replace("<textarea></textarea>", "").removeSuffix("</div>") +
+        "<div data-mcomponent='MContainer' style='$style'><textarea placeholder='Write a comment'></textarea></div></div>"
 
     internal companion object {
         /** m.facebook.com's Edit post screen, its photos strip under a heading (shared with EditPhotosTest). */

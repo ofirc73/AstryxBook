@@ -708,8 +708,7 @@ class LiveFacebookCanaryTest {
     @Test
     fun editPhotos_opensTheDesktopEditPost_ofThePost() {
         open("https://m.facebook.com/profile.php")
-        val post = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
-            " (n.textContent || '').indexOf(${JSONObject.quote(EDIT_PHOTOS_POST)}) >= 0; })[0]"
+        val post = KEPT_POST_TEXT_JS
         assertTrue({ "the kept test post isn't on the test account's profile (\"$EDIT_PHOTOS_POST\"; ${pageShape()})" },
             app.waitFor(45_000) { eval("!!$post") == "true" })
         // Its ⋯ ("More options for <name>"): the menu button just above the post's text.
@@ -750,6 +749,23 @@ class LiveFacebookCanaryTest {
                 if (app.eval("!!$discard", layer) == "true") app.eval("$discard.click(); 1", layer)
                 app.eval("!$editor", layer) == "true"
             })
+    }
+
+    // The kept post's own page ("Your post", opened by a tap on its text on the profile): its photo
+    // and the comment box, in a bar at the screen's foot, once had edit_post_photos.js take it for an
+    // Edit post screen and put Edit photos on the post (2026-12-06). The page must show both, and no
+    // button. (Its address loaded directly shows the post at the top of Home's feed instead.)
+    @Test
+    fun aPostsOwnPage_hasNoEditPhotos() {
+        open("https://m.facebook.com/profile.php")
+        assertTrue({ "the kept test post isn't on the test account's profile (\"$EDIT_PHOTOS_POST\"; ${pageShape()})" },
+            app.waitFor(45_000) { app.tapOn(app.mainWebView(), KEPT_POST_TEXT_JS) })
+        assertTrue({ "the kept post's own page never showed its text and comment box (${pageShape()})" }, app.waitFor(30_000) {
+            eval("location.pathname === '/story.php' && !!document.querySelector('textarea') && !!$KEPT_POST_TEXT_JS") == "true"
+        })
+        Thread.sleep(3_000)
+        assertEquals("Edit photos is on a post's own page (edit_post_photos.js)", "false",
+            eval("!!document.querySelector('[data-astryx-edit-photos]')"))
     }
 
     // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
@@ -2358,6 +2374,9 @@ class LiveFacebookCanaryTest {
         private const val PUBLIC_PAGE_URL = "https://m.facebook.com/NASA/"
         // The text of the test account's kept post for Edit photos (one photo, audience Only me).
         private const val EDIT_PHOTOS_POST = "Astryxbook Edit photos check post, kept, only me"
+        // That post's text on the page (the box holding it).
+        private val KEPT_POST_TEXT_JS = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
+            " (n.textContent || '').indexOf(${JSONObject.quote(EDIT_PHOTOS_POST)}) >= 0; })[0]"
         // The public NASA post's second photo, on its own page.
         // A photo page with its photo drawn.
         private const val PHOTO_PAGE_SHOWN_JS = "location.pathname === '/photo.php' && !!document.querySelector('img[src*=\"fbcdn\"]')"

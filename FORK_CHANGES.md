@@ -2650,6 +2650,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   kept post: its ⋯ > Edit Post on the mobile profile, a real tap on Edit photos, Facebook's desktop
   Edit post opened on the post with its photo and no chat window over it, then closed by Back (and
   Facebook's Discard), nothing changed or saved.
+- **No Edit photos on a post's own page** (the user's report, 2026-12-06: the button floated over a
+  post's text on its "Your post" page). That page has a text box too, the comment box, in a bar fixed
+  at the screen's foot and after the post in the page, and its photos were taken for the Edit post
+  screen's row. The post's text box now counts only in the screen's flow (not in a fixed or sticky
+  bar) and before the photos.
+  Testing: `EditPostPhotosJsTest` (none with the text box in a fixed bar after the photos, nor in the
+  flow after them). Live: `aPostsOwnPage_hasNoEditPhotos` (the kept post's page, opened by a tap on
+  its text on the profile, shows its text and comment box and no button).
 - **Replying to a story works again** (the user's report: a reply to a story, a friend's or a
   followed person's, showed only "Reply to Stories on the app"). m.facebook.com no longer takes story
   replies: a tap on a story's Send message bar gets that sheet, with an Open app button, in place of
