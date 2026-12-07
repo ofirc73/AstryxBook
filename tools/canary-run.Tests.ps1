@@ -48,3 +48,30 @@ Describe 'Get-StandbyMinutes' {
     }
 
 }
+
+Describe 'Get-ChecksFailure' {
+
+    It 'says nothing when the checks passed' {
+        Get-ChecksFailure "....`nOK (58 tests)" | Should Be ''
+    }
+
+    It 'lists the failing checks and their messages, without stack traces' {
+        $output = "Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`njava.lang.AssertionError: it broke`n" +
+            "`tat org.junit.Assert.fail(Assert.java:89)`nTests run: 58,  Failures: 1"
+        Get-ChecksFailure $output | Should Be ("Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" +
+            "java.lang.AssertionError: it broke`nTests run: 58,  Failures: 1")
+    }
+
+    It 'says the app is logged out in one line, not every check (2026-12-04)' {
+        $one = "Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" +
+            "java.lang.AssertionError: Not logged in to Facebook: log in in the debug app first`n"
+        $said = Get-ChecksFailure ($one * 3 + 'Tests run: 3,  Failures: 3')
+        $said | Should Match '^The debug app on the emulator is not logged in to Facebook'
+        $said | Should Not Match 'Error in'
+    }
+
+    It 'says there was no result when the runner gave none' {
+        Get-ChecksFailure '' | Should Be 'No test result (see the log on the PC)'
+    }
+
+}

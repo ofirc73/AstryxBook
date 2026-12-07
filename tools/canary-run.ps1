@@ -80,3 +80,21 @@ function Get-StandbyMinutes($Events, [datetime]$Start, [datetime]$End) {
     if ($asleepSince) { $minutes += ($End - $asleepSince).TotalMinutes }
     [int][Math]::Round($minutes)
 }
+
+# What a finished run's checks ($Output, the test runner's text) say failed, or '' when they
+# passed: the failing checks and their messages, without stack traces (a crash's line follows the
+# passed checks' dots, and the class's name when it crashed in the first check). Every check stops
+# at once when the debug app has no Facebook login: one line says that instead of all of them
+# (2026-12-04 to 12-07: the emulator's data was wiped, its login with it, and each day's issue
+# listed every check).
+function Get-ChecksFailure([string]$Output) {
+    if ($Output -match 'OK \(\d+ tests?\)') { return '' }
+    if ($Output -match 'Not logged in to Facebook') {
+        return 'The debug app on the emulator is not logged in to Facebook, so no check ran: log in to ' +
+            'the test account in it again (its data may have been wiped: the screen lock PIN goes with it).'
+    }
+    $failure = ($Output -split "`r?`n" | Where-Object {
+        $_ -match '^(\S+:)?\.*(Error in|\d+\) |[a-z][a-z0-9_]*(\.[A-Za-z0-9_$]+)+(Error|Exception)|Process crashed|INSTRUMENTATION_RESULT: shortMsg|Tests run:)'
+    }) -join "`n"
+    if ($failure) { $failure } else { 'No test result (see the log on the PC)' }
+}

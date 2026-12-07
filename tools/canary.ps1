@@ -70,7 +70,7 @@ $issueTitle = 'Daily Facebook check failed'
 $gapsTitle = 'Daily Facebook check: parts unchecked for 7 runs'
 $gapRuns = 7
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes
+. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
 # this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
@@ -100,13 +100,16 @@ if ($holder) {
 Set-Content -Path $lock -Value "$PID $(Get-Date -Format o)"
 $runStart = Get-Date
 
-# The PC kept out of standby until this process ends (system required, continuous). The task wakes
-# it for the run (schedule-canary.ps1, -WakeToRun), and Windows would otherwise let it sleep again,
-# the emulator then starved (2026-12-02, Get-StandbyMinutes). A lid closed or the power button
-# still puts it in standby: the report says so then.
+# The PC kept out of standby until this process ends (system and display required, continuous).
+# The task wakes it for the run (schedule-canary.ps1, -WakeToRun), and Windows would otherwise let
+# it sleep again, the emulator then starved (2026-12-02, Get-StandbyMinutes). The display too: this
+# PC sleeps in Modern Standby, which the screen's idle timeout enters whatever system request holds
+# (2026-12-03: awake at 9:00, "Idle Timeout" standby at 9:10 with only the system one held). A lid
+# closed or the power button still puts it in standby: the report says so then.
 Add-Type -Namespace Astryx -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
-# ES_CONTINUOUS | ES_SYSTEM_REQUIRED (0x80000001: as a literal, PowerShell reads that as a negative int).
-[Astryx.Power]::SetThreadExecutionState([uint32]2147483649) | Out-Null
+# ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED (0x80000003: as a literal, PowerShell
+# reads that as a negative int).
+[Astryx.Power]::SetThreadExecutionState([uint32]2147483651) | Out-Null
 
 # The issues are opened, commented on and closed by the script facebook-canary.yml uses, through
 # Git's own bash (a plain `bash` can be WSL's).
@@ -212,14 +215,7 @@ try {
     }
     $output = (Get-Content $checks -Raw) + (Get-Content "$checks.err" -Raw)
     Write-Host $output
-    if (-not $failure -and $output -notmatch 'OK \(\d+ tests?\)') {
-        # The failing checks and their messages, without stack traces (a crash's line follows the
-        # passed checks' dots, and the class's name when it crashed in the first check).
-        $failure = ($output -split "`r?`n" | Where-Object {
-            $_ -match '^(\S+:)?\.*(Error in|\d+\) |[a-z][a-z0-9_]*(\.[A-Za-z0-9_$]+)+(Error|Exception)|Process crashed|INSTRUMENTATION_RESULT: shortMsg|Tests run:)'
-        }) -join "`n"
-        if (-not $failure) { $failure = 'No test result (see the log on the PC)' }
-    }
+    if (-not $failure) { $failure = Get-ChecksFailure $output }
     # The emulator gone during the checks (it died mid-run, 2026-11-17: the test run ended with no
     # result): said first, with what the checks said before it.
     if (-not (Test-Emulator $serial)) {
