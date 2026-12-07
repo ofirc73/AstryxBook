@@ -11,7 +11,10 @@
 // - Feed: the Photo button sets the input up and clicks it, which would open Android's picker.
 //   The click is intercepted and the input gets the shared photos instead. The button is found
 //   by its icon (a font glyph, the same in every language), or its English label.
-//   A group's composer works the same way, once the user has opened the group.
+//   A group's composer works the same way, once the user has opened the group: opened empty from
+//   its own box ("Write something..."), its Photos button takes them all in one change. Given one by
+//   one (its Photo button's input takes one file), the earlier ones were drawn empty, data:,
+//   (Facebook's thumbnails, read on the emulator 2026-12-08), so its Photo button is only the fallback.
 // - Profile picture: the profile picture (a large square button) opens a menu whose Upload photo
 //   (found by its icon) clicks the input; that click gets the shared photo, and Facebook shows its
 //   preview with Update.
@@ -396,15 +399,15 @@
     return photoButton();
   }
 
-  // Home's "What's on your mind?" box: the widest button in the row of Home's Photo button (any
-  // language), with that row ({box, row}). The app runs this on Home when the share comes with Home
-  // showing (window.__astryxShareFromHome): tapped, the composer opens in-page, which Facebook's server
-  // draws alone (under a second at 1 Mbps), where a load of /composer/ had it draw all of Home's
-  // feed first (9 s; read on the emulator 2026-11-03). The tap is the app's, a real one: Chromium's
-  // Back skips the history entry a script's click() adds, and Back from the composer left the app.
-  // With the box off screen, or no composer COMPOSER_MS after the tap, the app loads /composer/.
+  // The composer's box, Home's "What's on your mind?" or a group's "Write something...": the widest
+  // button in the row of the Photo button (any language), with that row ({box, row}). The app runs
+  // this on Home when the share comes with Home showing (window.__astryxShareFromHome): tapped, the
+  // composer opens in-page, which Facebook's server draws alone (under a second at 1 Mbps), where a
+  // load of /composer/ had it draw all of Home's feed first (9 s; read on the emulator 2026-11-03).
+  // The tap is the app's, a real one: Chromium's Back skips the history entry a script's click()
+  // adds, and Back from the composer left the app.
   var COMPOSER_MS = window.__astryxShareComposerMs || 8000; // tests shorten it
-  function homeComposerBox() {
+  function composerBox() {
     var photo = photoButton();
     for (var row = photo && photo.parentElement; row; row = row.parentElement) {
       var buttons = row.querySelectorAll('[role="button"]');
@@ -434,26 +437,35 @@
     return { x: x, y: y, width: viewport.width };
   }
 
-  function composerFromHome(done) {
-    var home = homeComposerBox();
-    var point = home && screenPoint(home.box, home.row);
-    if (!point) { send({ call: 'openComposer', reason: home ? 'boxHidden' : 'noBox' }); return; }
+  // The composer opened by the app's tap on its box: done(its Photos button), or otherwise(reason)
+  // with the box off screen ('boxHidden', 'noBox') or no composer COMPOSER_MS after the tap
+  // ('notOpened').
+  function composerFromBox(done, otherwise) {
+    var found = composerBox();
+    var point = found && screenPoint(found.box, found.row);
+    if (!point) { otherwise(found ? 'boxHidden' : 'noBox'); return; }
     send({ call: 'tap', x: point.x, y: point.y, width: point.width });
     waitFor(function () { return onComposerPage() && addPhotoButton(); }, COMPOSER_MS, function (button) {
-      if (button) done(button); else send({ call: 'openComposer', reason: 'notOpened' });
+      if (button) done(button); else otherwise('notOpened');
     });
   }
 
+  // Every file to button's file input.
+  function giveAll(button) {
+    if (!button) { send({ call: 'failed', reason: 'noComposer' }); return; }
+    receiveFiles('all', function (files) {
+      if (!files.length) { send({ call: 'finished' }); return; }
+      answerFileClick(button, files);
+    });
+  }
+
+  // From Home, the app loads /composer/ where its box can't open it.
   function shareToFeed() {
-    function give(button) {
-      if (!button) { send({ call: 'failed', reason: 'noComposer' }); return; }
-      receiveFiles('all', function (files) {
-        if (!files.length) { send({ call: 'finished' }); return; }
-        answerFileClick(button, files);
-      });
+    if (window.__astryxShareFromHome && !onComposerPage()) {
+      composerFromBox(giveAll, function (reason) { send({ call: 'openComposer', reason: reason }); });
+    } else {
+      waitFor(feedPhotoButton, FIND_MS, giveAll);
     }
-    if (window.__astryxShareFromHome && !onComposerPage()) composerFromHome(give);
-    else waitFor(feedPhotoButton, FIND_MS, give);
   }
 
   // A group's own page (not the groups list or one of its tabs) with its composer's Photo button.
@@ -465,14 +477,11 @@
   }
 
   // The user picks one of their groups; its page may open in-page or as a new load (where the
-  // app runs this again).
+  // app runs this again). Its composer opened from its box, else its Photo button.
   function shareToGroup() {
     waitFor(groupPhotoButton, GROUP_PICK_MS, function (button) {
       if (!button) return;
-      receiveFiles('all', function (files) {
-        if (!files.length) { send({ call: 'finished' }); return; }
-        answerFileClick(button, files);
-      });
+      composerFromBox(giveAll, function () { giveAll(groupPhotoButton() || (onComposerPage() ? addPhotoButton() : null)); });
     });
   }
 

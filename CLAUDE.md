@@ -509,9 +509,12 @@ user-visible change.
   (For you, else a search by title; chosen; its start; Done) before that story's Share.
   Feed, group and profile picture: a mobile button's click on its hidden file input is answered with
   the files. A Feed share with Home showing opens the composer from Home's box instead of loading
-  `/composer/` (which has the server draw Home's whole feed first: 9 s at 1 Mbps): the app taps the
-  box for real (`AstryxShare` `tap`; after a script's `click()` Chromium's Back skipped the composer
-  and left the app), and loads the composer when the box can't (`openComposer`). Story and reel: the desktop creators in the Messages layer (m.facebook.com sends them to
+  `/composer/` (which has the server draw Home's whole feed first: 9 s at 1 Mbps), and a group share
+  from the group's box (its composer given photos one at a time drew the earlier ones empty,
+  2026-12-08): the app taps the box for real (`AstryxShare` `tap`; after a script's `click()`
+  Chromium's Back skipped the composer and left the app), and the composer's Photos button gets
+  every photo at once; where the box can't, the app loads the composer (`openComposer`; a group, its
+  Photo button). Story and reel: the desktop creators in the Messages layer (m.facebook.com sends them to
   the app). The story editor is laid out like the app's by `story_layout.js` (phone width, tools on
   the story, a bottom bar; the frame sized through a reported `innerHeight`; finger drags replayed
   as mouse drags, which is all Facebook's editor follows); the reel creator is laid out wide

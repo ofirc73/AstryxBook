@@ -656,7 +656,7 @@ class LiveFacebookCanaryTest {
             val reason = loadReason()
             discardDraft(loaded = true)
             assertTrue(
-                "the composer was loaded twice, not opened from Home's box (share_media.js homeComposerBox: the widest " +
+                "the composer was loaded twice, not opened from Home's box (share_media.js composerBox: the widest " +
                     "button in the Photo button's row, tapped by the app; first $reason, then ${loadReason()}; " +
                     "${pageShape()})",
                 shareFromHome()
@@ -1239,8 +1239,12 @@ class LiveFacebookCanaryTest {
         assertTrue("Back on the chat list didn't close the Messages layer", app.waitFor(10_000) { !app.layerOpen() })
     }
 
+    // The group's composer opened from its own box ("Write something...", tapped by the app) and its
+    // Photos button given them all at once, each drawn: given one by one through the group's Photo
+    // button, the earlier ones were drawn empty (data:, 2026-12-08).
     @Test
     fun sharingPhotosToAGroup_opensItsComposerWithThemAll() {
+        val taps = HomeComposer.taps.get()
         sharePictures("ShareToGroup", SHARED_PHOTOS)
         assertTrue({ "the share never opened the groups (GROUPS_PAGE_URL) (${appState()})" }, app.waitFor(45_000) {
             app.url(app.mainWebView()).contains("/groups")
@@ -1250,10 +1254,11 @@ class LiveFacebookCanaryTest {
         eval("location.href = '$TEST_GROUP_URL'; 1")
         awaitComposerPhotos(
             SHARED_PHOTOS,
-            "the photos never reached the group's composer (share_media.js groupPhotoButton: the Photo button, a " +
-                "data-action-id container on a group's page) (${pageShape()})",
+            "the photos never reached the group's composer, or not all drawn (share_media.js composerFromBox: the " +
+                "group's box, the widest button in its Photo button's row, then the composer's Photos) (${pageShape()})",
             60_000,
         )
+        assertTrue("the group's composer wasn't opened from its box (share_media.js composerBox)", HomeComposer.taps.get() > taps)
     }
 
     // [count] plain pictures shared to Your story: the story creator in the Messages layer.
