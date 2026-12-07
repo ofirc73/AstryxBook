@@ -6,11 +6,14 @@
 // the post's ⋯ > Edit post adds and removes photos. The post itself can't be opened there: the
 // mobile site never gives the page its id.
 // The screen is told by its shape, in any language: an MScreen outside the new-post composer
-// (/composer/) holding a text box and a screen-wide row of the post's thumbnails (server images;
-// sideways-scrolling when there are several), whose heading is the text block right above the row. The button's word comes
-// from the app (window.__astryxStrings.editPhotos). A finger's tap is told by where it went down and
-// up, not by the click (Facebook's screen takes touches itself: v1.53's click-only button did nothing
-// on the phone). ES5, like the PiP scripts.
+// (/composer/) holding the post's text box and, after it, a screen-wide row of the post's thumbnails
+// (server images; sideways-scrolling when there are several), whose heading is the text block right
+// above the row. The post's own page ("Your post") has a text box too, for a comment, in a bar fixed
+// at the screen's foot and after the post in the page: taken for this one, it put the button on the
+// post (on a reaction icon, the post's text over several photos; 2026-12-06, the user's phone). The
+// button's word comes from the app (window.__astryxStrings.editPhotos). A finger's tap is told by
+// where it went down and up, not by the click (Facebook's screen takes touches itself: v1.53's
+// click-only button did nothing on the phone). ES5, like the PiP scripts.
 (function () {
   if (window.__astryxEditPostPhotos) return;
   window.__astryxEditPostPhotos = true;
@@ -21,19 +24,38 @@
     return (window.__astryxStrings && window.__astryxStrings.editPhotos) || 'Edit photos';
   }
 
+  // A bar fixed (or sticky) on the screen holds el: the post page's comment box is in one.
+  function inBar(el) {
+    for (var node = el; node && node.nodeType === 1; node = node.parentElement) {
+      var position = getComputedStyle(node).position;
+      if (position === 'fixed' || position === 'sticky') return true;
+    }
+    return false;
+  }
+
+  // The post's text box on an Edit post screen: one in the screen's flow, not a bar's.
+  function editBox(screen) {
+    var boxes = screen.querySelectorAll('textarea, [contenteditable="true"]');
+    for (var i = 0; i < boxes.length; i++) if (!inBar(boxes[i])) return boxes[i];
+    return null;
+  }
+
   // The row of the post's pictures on an Edit post screen, or null: the screen-wide box around its
   // first thumbnail (a server image 60 to 200 px square; the author's picture is smaller, the
-  // composer's photos larger). Several photos scroll sideways in it, one doesn't (a one-photo post
-  // on the emulator, 2026-12-02: a script that looked only for a scrolling box gave it no button).
+  // composer's photos larger), after the post's text box. Several photos scroll sideways in it, one
+  // doesn't (a one-photo post on the emulator, 2026-12-02: a script that looked only for a scrolling
+  // box gave it no button).
   function photoStrip(screen) {
-    if (!screen.querySelector('textarea, [contenteditable="true"]')) return null;
+    var box = editBox(screen);
+    if (!box) return null;
     var width = document.documentElement.clientWidth;
     var images = screen.querySelectorAll('[data-mcomponent="ServerImageArea"] img');
     for (var i = 0; i < images.length; i++) {
       var r = images[i].getBoundingClientRect();
       if (r.width < 60 || r.width > 200 || Math.abs(r.width - r.height) > 8) continue;
-      for (var box = images[i].parentElement; box && box !== screen; box = box.parentElement) {
-        if (box.getAttribute('data-mcomponent') === 'MContainer' && box.getBoundingClientRect().width >= width * 0.9) return box;
+      if (!(box.compareDocumentPosition(images[i]) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      for (var row = images[i].parentElement; row && row !== screen; row = row.parentElement) {
+        if (row.getAttribute('data-mcomponent') === 'MContainer' && row.getBoundingClientRect().width >= width * 0.9) return row;
       }
     }
     return null;
@@ -82,7 +104,7 @@
   function postLine() {
     var button = document.querySelector('[' + MARK + ']');
     var screen = button && button.closest('[data-mcomponent="MScreen"]');
-    var box = screen && screen.querySelector('textarea, [contenteditable="true"]');
+    var box = screen && editBox(screen);
     var text = box ? (box.value !== undefined && box.tagName === 'TEXTAREA' ? box.value : box.innerText) : '';
     var line = (text || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean)[0] || '';
     return line.slice(0, LINE_MAX);
