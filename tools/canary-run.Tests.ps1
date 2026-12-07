@@ -75,3 +75,29 @@ Describe 'Get-ChecksFailure' {
     }
 
 }
+
+Describe 'Get-DailySkipReason' {
+
+    $now = [datetime]'2026-12-08 11:45'
+
+    It 'runs the first time after its time with the PC in use' {
+        Get-DailySkipReason $now '11:30' '2026-12-07' $false | Should Be $null
+    }
+
+    It 'runs on a PC that never ran it' {
+        Get-DailySkipReason $now '11:30' '' $false | Should Be $null
+    }
+
+    It 'runs once a day' {
+        Get-DailySkipReason $now '11:30' '2026-12-08' $false | Should Be 'it already ran today'
+    }
+
+    It 'waits for its time (an unlock in the morning)' {
+        Get-DailySkipReason ([datetime]'2026-12-08 09:10') '11:30' '2026-12-07' $false | Should Be "it's before 11:30"
+    }
+
+    It 'waits for the user while the PC is locked or asleep (2026-12-07: run asleep from 9:46)' {
+        Get-DailySkipReason $now '11:30' '2026-12-07' $true | Should Be 'the PC is locked or asleep'
+    }
+
+}

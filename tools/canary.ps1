@@ -2,7 +2,7 @@
 .SYNOPSIS
   Live-Facebook check: runs LiveFacebookCanaryTest (the app against today's real
   m.facebook.com) on the emulator, from the latest main, and reports to GitHub issues. This is the
-  daily check: tools/schedule-canary.ps1 runs it every day on this PC.
+  daily check: tools/schedule-canary.ps1 runs it every day on this PC (-Daily).
 
 .DESCRIPTION
   Facebook changes its pages without notice; the tests in CI run on fixed test pages and can't
@@ -48,6 +48,11 @@
 .PARAMETER FromMain
   Move ../astryx-canary to the newest origin/main first and run its copy of this script (the
   scheduled task's way: it runs main's script whatever branch this checkout is on).
+.PARAMETER Daily
+  The scheduled task's run: started at its time and at every logon and unlock, it goes once a day,
+  from -NotBefore on, and only with the PC unlocked (Get-DailySkipReason); otherwise it ends at once.
+.PARAMETER NotBefore
+  The time of day a -Daily run may start from (11:30).
 .PARAMETER ChecksMinutes
   How long the checks may run before they're stopped as hung (60: with the build, the boot and a
   busy emulator's half hour, inside the scheduled task's 2 hours).
@@ -59,7 +64,9 @@ param(
     [int]$ChecksMinutes = 60,
     [switch]$NoBuild,
     [switch]$NoIssue,
-    [switch]$FromMain
+    [switch]$FromMain,
+    [switch]$Daily,
+    [string]$NotBefore = '11:30'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,7 +77,7 @@ $issueTitle = 'Daily Facebook check failed'
 $gapsTitle = 'Daily Facebook check: parts unchecked for 7 runs'
 $gapRuns = 7
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure
+. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
 # this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
@@ -85,6 +92,20 @@ if ($FromMain) {
 $logDir = Join-Path $env:LOCALAPPDATA 'Astryxbook\canary'
 $gapsDir = Join-Path $logDir 'gaps'
 New-Item -ItemType Directory -Force $gapsDir | Out-Null
+
+# The scheduled task's run, started at its time and at every logon and unlock: once a day, from
+# -NotBefore, with the PC in use (a locked session shows LogonUI). A start it skips ends here, its
+# reason kept in last-daily-skip.txt (the task starts many times a day; no log for each).
+$lastDailyRun = Join-Path $logDir 'last-daily-run.txt'
+if ($Daily) {
+    $ranOn = if (Test-Path $lastDailyRun) { (Get-Content $lastDailyRun -Raw).Trim() } else { '' }
+    $locked = [bool](Get-Process -Name LogonUI -ErrorAction SilentlyContinue)
+    $why = Get-DailySkipReason (Get-Date) $NotBefore $ranOn $locked
+    if ($why) {
+        Set-Content -Path (Join-Path $logDir 'last-daily-skip.txt') -Value "$(Get-Date -Format o) skipped: $why"
+        exit 0
+    }
+}
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
 $log = Join-Path $logDir "$stamp.log"
 Start-Transcript -Path $log | Out-Null
@@ -98,11 +119,12 @@ if ($holder) {
     exit 0
 }
 Set-Content -Path $lock -Value "$PID $(Get-Date -Format o)"
+if ($Daily) { Set-Content -Path $lastDailyRun -Value (Get-Date -Format 'yyyy-MM-dd') }
 $runStart = Get-Date
 
-# The PC kept out of standby until this process ends (system and display required, continuous).
-# The task wakes it for the run (schedule-canary.ps1, -WakeToRun), and Windows would otherwise let
-# it sleep again, the emulator then starved (2026-12-02, Get-StandbyMinutes). The display too: this
+# The PC kept out of standby until this process ends (system and display required, continuous):
+# Windows would otherwise let it sleep during the run, the emulator then starved (2026-12-02,
+# Get-StandbyMinutes). The display too: this
 # PC sleeps in Modern Standby, which the screen's idle timeout enters whatever system request holds
 # (2026-12-03: awake at 9:00, "Idle Timeout" standby at 9:10 with only the system one held). A lid
 # closed or the power button still puts it in standby: the report says so then.
@@ -290,7 +312,8 @@ if (-not $NoIssue -and -not $skipped) {
 }
 
 if ($notes) { Write-Host "Notes:`n$notes" }
-if ($skipped) { Write-Host "Skipped: $skipped" }
+# A day skipped for a busy emulator is tried again at the next unlock.
+if ($skipped) { Write-Host "Skipped: $skipped"; if ($Daily) { Remove-Item $lastDailyRun -ErrorAction SilentlyContinue } }
 elseif ($failure) { Write-Host "FAILED:`n$failure" } else { Write-Host 'All live checks passed' }
 Stop-Transcript | Out-Null
 # Keep a month of logs and gaps.
