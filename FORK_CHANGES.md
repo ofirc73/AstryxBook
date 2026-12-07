@@ -2170,6 +2170,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-LongGaps` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check keeps the screen on too, and says in one line when the emulator is logged
+  out.** On 2026-12-03 the PC was awake when the run started at 9:00 and went into Modern Standby at
+  9:10 for "Idle Timeout" while the run held its system-required request: on a Modern Standby PC
+  the screen's idle timeout sleeps it anyway. `canary.ps1` now holds a display request as well
+  (`ES_DISPLAY_REQUIRED`). From 2026-12-04 every run failed all its checks at setup, "Not logged in
+  to Facebook": the emulator had been wiped (its data, its `logged_in` snapshot and its PIN gone),
+  and each day's issue listed every check. `Get-ChecksFailure` (`tools/canary-run.ps1`, Pester
+  tests in `tools/canary-run.Tests.ps1`) now gives one line for that, saying to log in again. No
+  live check: it's the PC's tooling.
 - **The daily check wakes the PC and keeps it awake, and says when a run slept anyway.** The
   2026-12-02 run started at 9:00 with the PC in Modern Standby (8:54 to 10:40): the emulator ran
   starved (the checks took 34 minutes, not the usual 11-13; Android logged 505 slow operations, not

@@ -142,8 +142,10 @@ user-visible change.
   2026-11-30 the PC was in Modern Standby at 9:09, the run stalled, the 2-hour limit ended it and
   the emulator ran on until the PC woke. The checks' deadline is read from the clock (a wait's
   timeout can leave out standby). The task wakes the PC (`-WakeToRun`) and the run keeps it awake
-  (`SetThreadExecutionState`): on 2026-12-02 a run in standby took three times as long and five checks
-  failed only for that. A failed run's issue opens with the minutes it spent in standby
+  (`SetThreadExecutionState`, display included: on this Modern Standby PC the screen's idle timeout
+  sleeps it whatever system request is held, 2026-12-03): on 2026-12-02 a run in standby took three
+  times as long and five checks failed only for that. A run with the debug app logged out says only
+  that (`Get-ChecksFailure`): log in on the emulator again. A failed run's issue opens with the minutes it spent in standby
   (`Get-StandbyMinutes`): rerun those checks with the PC awake before chasing them. It reports through
   `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
