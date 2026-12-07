@@ -79,22 +79,33 @@ class ShareMediaJsTest {
         assertEquals("0", h.eval("window.__pickerOpened"))
     }
 
-    @Test
-    fun feed_fromHome_hasTheAppTapItsComposerBox_thenGivesTheFilesToTheComposer() {
-        // A share that comes with Home showing: the app taps the box (a real tap, which Back's
-        // history needs), the composer opens in-page, and its Photos button gets the files.
+    // A [target] share on [url], a page with a composer box: the app taps the box (a real tap, which
+    // Back's history needs), the composer opens in-page, and its Photos button gets every file in
+    // one change. The script runs after [setup].
+    private fun assertTheComposerOpensFromItsBox(url: String, target: String, setup: String = "") {
         val h = Harness()
-        h.load("https://m.facebook.com/", homePage())
+        h.load(url, homePage())
         h.eval(PHOTO_ICON)
         h.eval(ADD_PHOTO_ICON)
-        h.files(Triple("0_a.jpg", "image/jpeg", 5))
-        h.run("feed", "window.__astryxShareFromHome = true;")
+        h.files(Triple("0_a.jpg", "image/jpeg", 5), Triple("1_b.jpg", "image/jpeg", 6), Triple("2_c.jpg", "image/jpeg", 7))
+        h.run(target, setup)
 
         assertTrue({ "the composer never got the files (${h.calls()})" }, h.waitFor("!!window.__got"))
-        assertEquals("0_a.jpg:image/jpeg:5", h.eval("window.__got.join(',')").unquoted())
+        assertEquals("0_a.jpg:image/jpeg:5,1_b.jpg:image/jpeg:6,2_c.jpg:image/jpeg:7", h.eval("window.__got.join(',')").unquoted())
         assertEquals("/composer/", h.eval("location.pathname").unquoted())
-        assertTrue(h.calls(), h.calls().startsWith("tap:feed all:feed"))
+        assertTrue(h.calls(), h.calls().startsWith("tap:$target all:$target"))
     }
+
+    // A share that comes with Home showing.
+    @Test
+    fun feed_fromHome_hasTheAppTapItsComposerBox_thenGivesTheFilesToTheComposer() =
+        assertTheComposerOpensFromItsBox("https://m.facebook.com/", "feed", "window.__astryxShareFromHome = true;")
+
+    // Given one by one through its Photo button, the group's composer drew the earlier photos empty
+    // (data:, on the emulator, 2026-12-08); opened from its box, it takes them all at once.
+    @Test
+    fun group_opensItsComposerFromItsBox_andGivesItEveryPhotoAtOnce() =
+        assertTheComposerOpensFromItsBox("https://m.facebook.com/groups/355723031242469/", "group")
 
     // A feed share run on Home whose box can't open the composer: the app's asked to load it, for
     // [reason]; the page is [page], changed by [change], and the script runs after [setup].

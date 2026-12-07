@@ -758,7 +758,7 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   fetch got.
 - `sharingPhotosToFeed_opensTheComposerWithThemAll`, `sharingPhotosToAGroup_opensItsComposerWithThemAll`:
   three photos shared at once, each its own, all reaching Home's composer, and a group's (the public
-  group the test account joined; a group's composer takes the first alone and the others one by one;
+  group the test account joined; a group's composer opened from its box, all three at once, each drawn;
   `share_media.js`, `ShareMediaJsTest`, `ShareIntoFacebookTest`). Both, and the next check, also
   check the composer as `feed_posting.js` needs it to keep a post (or a group's) going from its
   tap on Post: at `/composer/`, with one Post found by `isPostButton` (`FeedPostingJsTest`). The
@@ -768,7 +768,7 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   the feed showing, the share's composer opened by the app's tap on Home's box, never loaded
   (`HomeComposer`'s counts), with the photo in it; Back asks Facebook's "Discard post?", and the
   discarded draft goes back to Home, in the app (a composer the app had to load, Home's box hidden,
-  may go straight back to Home without asking: seen 2026-11-17; `share_media.js` `homeComposerBox`,
+  may go straight back to Home without asking: seen 2026-11-17; `share_media.js` `composerBox`,
   `ShareMediaJsTest`, `ShareIntoFacebookTest`). It also checks that `feed_posting.js` wraps
   Facebook's WebSocket and sees the photo go up over it (`FeedPostingJsTest`); the snackbar after
   Post isn't checked, as the checks never post: it was read by hand with Only-me test posts
@@ -1609,6 +1609,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
     photos: its file input is single-file, and the composer adds one photo per change. Now the
     first opens the composer and the others go in one at a time through its own "Add or remove
     photos" button (the feed's "Add more photos" works the same way).
+  - **A group's photos all show in its composer** (2026-12-08): given one at a time, the group's
+    composer drew the earlier photos empty (`data:,`, read on the emulator; the daily check failed
+    on it from 2026-12-07, the first run logged in again). Its "Add or remove photos" input now
+    takes several, and given all at once in the empty composer they all show. So a group share
+    opens the composer like a feed share from Home: the app taps the group's own box ("Write
+    something...", the widest button in the Photo button's row; `composerFromBox`), and the
+    composer's Photos button gets every photo in one change. With the box off the screen or no
+    composer 8 s after the tap, the group's Photo button and the one-by-one adding, as before.
+    Testing: `ShareMediaJsTest` (`group_opensItsComposerFromItsBox_andGivesItEveryPhotoAtOnce`;
+    the Photo button fallback in the other group tests); live
+    `sharingPhotosToAGroup_opensItsComposerWithThemAll`, which now also checks the app tapped the box.
   - Reels (one video): m.facebook.com sends reel creation to the Facebook app, so the layer opens
     the desktop site's reels page (`www.facebook.com/reels/create`, which redirects to `/reel/`),
     laid out wide like the story creator; for a reel share the layer keeps that page instead of

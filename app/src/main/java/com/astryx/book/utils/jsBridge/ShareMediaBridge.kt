@@ -39,8 +39,8 @@ private val reader = Executors.newSingleThreadExecutor()
 private val songs = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
 /**
- * Feed shares from Home since the app started: taps on Home's composer box, and the composer's loads
- * where the box couldn't open it (the live check reads them).
+ * Shares since the app started: taps on Home's (a feed share) or a group's composer box, and the
+ * composer's loads where Home's box couldn't open it (the live check reads them).
  */
 internal object HomeComposer {
     val taps = AtomicInteger()
@@ -55,8 +55,9 @@ internal object HomeComposer {
  *
  * Page messages (JSON), each with the share's target (ShareTarget.key): {call: "next"} (one
  * file), {call: "all"} (every file left), {call: "finished"}, {call: "failed", reason}; and, while
- * a feed share's files wait, {call: "tap", x, y, width} (a real tap on Home's composer box, at a
- * point of the visual viewport, [width] CSS px wide; on an auto share, on the composer's Post too),
+ * a feed or group share's files wait, {call: "tap", x, y, width} (a real tap on Home's or the
+ * group's composer box, at a point of the visual viewport, [width] CSS px wide; on an auto share, on
+ * the composer's Post too),
  * {call: "openComposer", reason} (loads the composer, where Home's box couldn't open it) and, on
  * an auto share, {call: "focus"} (the WebView focused, for the post's text to be typed in). A story
  * of an auto share asks {call: "song", name} for its photo's song: put into Facebook's editor, then
@@ -92,9 +93,11 @@ fun installShareMediaBridge(webView: WebView, context: Context) {
                     reply.postMessage(if (ok) "{\"song\":\"ok\"}" else "{\"song\":\"failed\"}")
                 }
             }
-            // Home's composer box while the files wait, or the composer's Post once they're in
-            // (an auto share: the user pressed Share on the native share screen).
-            "tap" -> if (target == ShareTarget.FEED && (ShareMediaQueue.pending(target) || ShareMediaQueue.auto)) {
+            // Home's or a group's composer box while the files wait, or the composer's Post once
+            // they're in (an auto feed share: the user pressed Share on the native share screen).
+            "tap" -> if ((target == ShareTarget.FEED || target == ShareTarget.GROUP) && ShareMediaQueue.pending(target) ||
+                target == ShareTarget.FEED && ShareMediaQueue.auto
+            ) {
                 HomeComposer.taps.incrementAndGet()
                 tapPage(webView, msg.optDouble("x"), msg.optDouble("y"), msg.optDouble("width"))
             }
