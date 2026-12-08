@@ -703,8 +703,8 @@ observer.observe(document.body, { childList: true, subtree: true });
       }
       return null;
     };
-    // The bar's box (Back, the title, the buttons), for group_tab_bar.js, which puts Facebook's tab
-    // bar under a group's.
+    // The bar's box (Back, the title, the buttons), for tab_bar_copy.js, which puts Facebook's tab
+    // bar under a group's, a profile's or a Page's.
     window.__astryxPageTopBar = () => findPageBar()?.title.parentNode || null;
     // The colour of the bar's own icons (white on a group's coloured bar), so the gear reads as
     // one of them; the page's when the bar has no icon to read.

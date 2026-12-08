@@ -2,6 +2,7 @@ package com.astryx.book.ui.screens
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.astryx.book.PageFixture
 import com.astryx.book.ui.screens.PageBars.GROUP_BAR
+import com.astryx.book.ui.screens.PageBars.PAGE_BAR
 import com.eepiemi.materialbook.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -9,15 +10,16 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * group_tab_bar.js: m.facebook.com draws a group without its tab bar (2026-12-08), so the script
- * keeps the tab bar from the pages that have one and draws it under the group's top bar. The tab
- * bar is built as read on the emulator: each tab's key the first word of its aria-label, its badge
- * under a "hidden" key before its icon, the list's box taller than its tabs (Notifications); the
- * group's screen as there: its fixed top bar ([PageBars]), its list padded down by the bar's height,
- * in a box that takes no touches.
+ * tab_bar_copy.js: m.facebook.com draws a group, a profile and a Page without its tab bar
+ * (2026-12-08), so the script keeps the tab bar from the pages that have one and draws it under the
+ * screen's top bar. The tab bar is built as read on the emulator: each tab's key the first word of
+ * its aria-label, its badge under a "hidden" key before its icon, the list's box taller than its
+ * tabs (Notifications); the screen as there: its fixed top bar ([PageBars]), its list padded down
+ * by the bar's height, in a box that takes no touches; a profile's and a Page's with its sections'
+ * tabs (Posts, About) in the list.
  */
 @RunWith(AndroidJUnit4::class)
-class GroupTabBarJsTest {
+class TabBarCopyJsTest {
 
     private val page = PageFixture(width = 1080, height = 2000, domStorage = true, blockNavigations = true)
 
@@ -26,19 +28,19 @@ class GroupTabBarJsTest {
     private fun rememberTheTabBar() {
         page.load("https://m.facebook.com/", tabBar(selected = "feed"))
         page.eval("localStorage.removeItem('astryxTabBar'); 1")
-        page.run(R.raw.group_tab_bar)
+        page.run(R.raw.tab_bar_copy)
         assertTrue("Home's tab bar wasn't kept", page.waitFor { page.eval("localStorage.getItem('astryxTabBar') !== null") == "true" })
         page.load("https://m.facebook.com/notifications/", tabBar(selected = "notifications"))
-        page.run(R.raw.group_tab_bar)
+        page.run(R.raw.tab_bar_copy)
         assertTrue("Notifications' tab bar wasn't kept", page.waitFor {
             page.eval("JSON.parse(localStorage.getItem('astryxTabBar')).tabs[0].glyph") == "\"H\""
         })
     }
 
-    private fun openGroup(path: String = "/groups/123/") {
-        page.load("https://m.facebook.com$path", GROUP_SCREEN)
+    private fun openScreen(path: String = "/groups/123/", screen: String = GROUP_SCREEN) {
+        page.load("https://m.facebook.com$path", screen)
         page.run(R.raw.scripts)
-        page.run(R.raw.group_tab_bar)
+        page.run(R.raw.tab_bar_copy)
     }
 
     private fun copyShown() = page.eval("!!document.getElementById('$BAR_ID')") == "true"
@@ -46,7 +48,7 @@ class GroupTabBarJsTest {
     @Test
     fun aGroup_showsTheTabBarKept_underItsTopBar_withItsListMovedDown() {
         rememberTheTabBar()
-        openGroup()
+        openScreen()
         assertTrue("no tab bar on the group", page.waitFor { copyShown() })
         // Each tab's plain icon: Home's from Notifications, Notifications' from Home.
         assertEquals("\"feed:H friends:F notifications:n\"", page.eval(
@@ -66,7 +68,7 @@ class GroupTabBarJsTest {
     @Test
     fun aTabsTap_opensItsPage_andIsntFacebooks() {
         rememberTheTabBar()
-        openGroup()
+        openScreen()
         assertTrue(page.waitFor { copyShown() })
         // A touch on Friends, as the screen gives it: on the bar (Facebook's stylesheet takes
         // touches off links and spans), at the tab's place.
@@ -89,7 +91,7 @@ class GroupTabBarJsTest {
     @Test
     fun aSheetFacebookOpens_coversTheTabBar() {
         rememberTheTabBar()
-        openGroup()
+        openScreen()
         assertTrue(page.waitFor { copyShown() })
         page.eval(
             "var dim = document.createElement('div'); dim.id = 'dim';" +
@@ -104,16 +106,34 @@ class GroupTabBarJsTest {
     }
 
     @Test
-    fun aPageThatIsntAGroup_getsNoTabBar() {
+    fun aProfileAndAPage_showTheTabBar_andTheirSectionsTabsArentKeptAsIt() {
         rememberTheTabBar()
-        openGroup(path = "/profile.php?id=4")
-        Thread.sleep(1000)
-        assertEquals("false", page.eval("!!document.getElementById('$BAR_ID')"))
-        assertEquals("\"45px\"", page.eval("getComputedStyle(document.getElementById('list')).paddingTop"))
+        val kept = page.eval("localStorage.getItem('astryxTabBar')")
+        for (path in listOf("/profile.php?id=4", "/NASA/", "/people/Some-Name/100/")) {
+            openScreen(path, PROFILE_SCREEN)
+            assertTrue("no tab bar at $path", page.waitFor { copyShown() })
+            assertEquals("the tab bar at $path", "\"feed friends notifications\"", page.eval(
+                "[].map.call(document.querySelectorAll('#$BAR_ID [data-astryx-tab]'), function (a) {" +
+                    " return a.getAttribute('data-astryx-tab'); }).join(' ')"
+            ))
+            assertEquals("the sections' tabs were kept at $path", kept, page.eval("localStorage.getItem('astryxTabBar')"))
+        }
+    }
+
+    // A post's own page and search results have a top bar and tabs too, but aren't a profile.
+    @Test
+    fun aPostsPageOrSearchResults_getNoTabBar() {
+        rememberTheTabBar()
+        for (path in listOf("/NASA/posts/123/", "/search_results/?q=nasa")) {
+            openScreen(path, PROFILE_SCREEN)
+            Thread.sleep(1000)
+            assertEquals("a tab bar at $path", "false", page.eval("!!document.getElementById('$BAR_ID')"))
+            assertEquals("\"45px\"", page.eval("getComputedStyle(document.getElementById('list')).paddingTop"))
+        }
     }
 
     private companion object {
-        const val BAR_ID = "astryx-group-tab-bar"
+        const val BAR_ID = "astryx-tab-bar-copy"
 
         // One tab: its badge (a number under a "hidden" key) before its icon, [glyph].
         fun tab(key: String, index: Int, glyph: String, selected: Boolean) =
@@ -132,14 +152,24 @@ class GroupTabBarJsTest {
                 tab("notifications", 4, if (selected == "notifications") "N" else "n", selected == "notifications") +
                 "</div></body></html>"
 
-        // A group's screen: its fixed top bar, its list padded down by the bar's height, in a box
-        // that takes no touches.
-        val GROUP_SCREEN =
+        // A screen of its own: its fixed top bar ([bar]), its list padded down by the bar's height
+        // and starting with [content], in a box that takes no touches.
+        fun screen(bar: String, content: String) =
             "<html><head><meta name='viewport' content='width=device-width'></head><body style='margin:0'>" +
                 "<div id='screen' style='pointer-events:none'>" +
-                "<div id='header' style='position:fixed;top:0;left:0;width:411px;height:45px;z-index:1;pointer-events:auto'>$GROUP_BAR</div>" +
+                "<div id='header' style='position:fixed;top:0;left:0;width:411px;height:45px;z-index:1;pointer-events:auto'>$bar</div>" +
                 "<div id='list' data-type='vscroller' style='position:relative;z-index:0;padding-top:45px'>" +
-                "<div id='first' style='height:600px'>Group</div><div style='height:2000px'></div></div>" +
+                "<div id='first' style='height:600px'>$content</div><div style='height:2000px'></div></div>" +
                 "</div></body></html>"
+
+        val GROUP_SCREEN = screen(GROUP_BAR, "Group")
+
+        // A profile's or a Page's: its sections' tabs (no "feed" among them) under its cover.
+        val PROFILE_SCREEN = screen(
+            PAGE_BAR,
+            "<div role='tablist' style='display:flex;margin-top:400px'>" +
+                "<div role='tab' aria-label='Posts' aria-selected='true' style='width:200px;height:50px'><span>Posts</span></div>" +
+                "<div role='tab' aria-label='About' aria-selected='false' style='width:200px;height:50px'><span>About</span></div></div>"
+        )
     }
 }

@@ -4,7 +4,7 @@ package com.astryx.book.ui.screens
  * m.facebook.com's top bar of a page that isn't Home (a Page, a post's comments, a group), as
  * read on the emulator: Back, the title and the bar's buttons, stacked with negative top margins
  * and fixed left offsets. Shared by the tests of what scripts.js finds in it (`PageTitleJsTest`)
- * and of what goes under it (`GroupTabBarJsTest`).
+ * and of what goes under it (`TabBarCopyJsTest`).
  */
 internal object PageBars {
     // Back (its icon put in by script: a private-use glyph), the title "Comments" in a box sized
