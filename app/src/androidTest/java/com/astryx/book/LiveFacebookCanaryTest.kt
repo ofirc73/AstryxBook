@@ -257,9 +257,9 @@ class LiveFacebookCanaryTest {
         Thread.sleep(settleMs)
     }
 
-    // A public Page (NASA's) opened as a link from the feed.
-    private fun openPublicPage() =
-        openFromFeed(PUBLIC_PAGE_URL, "the public Page", "/^\\/(NASA|profile\\.php)/.test(location.pathname)")
+    // A public Page (NASA's) opened as a link from the feed ([onFeed] run there first).
+    private fun openPublicPage(onFeed: () -> Unit = {}) =
+        openFromFeed(PUBLIC_PAGE_URL, "the public Page", "/^\\/(NASA|profile\\.php)/.test(location.pathname)", onFeed)
 
     // [url] opened as a link from the feed ([onFeed] run there first), drawn once [atPageJs] holds.
     private fun openFromFeed(url: String, what: String, atPageJs: String, onFeed: () -> Unit = {}) {
@@ -2125,35 +2125,56 @@ class LiveFacebookCanaryTest {
 
     @Test
     fun aGroup_hasHomesTabBar_underItsTopBar_andItsTabsOpenTheirPages() {
-        // m.facebook.com draws a group with no tab bar; group_tab_bar.js keeps the tab bar from the
-        // pages that have one and draws it under the group's top bar (GroupTabBarJsTest). Every one of
-        // Home's tabs must be in it, in order: one whose page the script doesn't know is left out, so
-        // a tab Facebook adds or renames fails here. A real tap on its Friends opens Friends, and
-        // Back comes back to the group with the bar.
+        // m.facebook.com draws a group with no tab bar; tab_bar_copy.js keeps the tab bar from the
+        // pages that have one and draws it under the group's top bar (TabBarCopyJsTest). A real tap
+        // on its Friends opens Friends, and Back comes back to the group with the bar.
         var homeTabs = ""
         openFromFeed(TEST_GROUP_URL, "the test group", "location.pathname.indexOf('/groups/') === 0") {
             homeTabs = eval(TAB_KEYS_JS)
         }
-        val copy = "document.getElementById('astryx-group-tab-bar')"
-        val copyTabs = "[].map.call($copy.querySelectorAll('[data-astryx-tab]'), function (a) { return a.getAttribute('data-astryx-tab'); }).join(' ')"
-        assertTrue({ "no tab bar on the group (group_tab_bar.js; Home's tabs: $homeTabs) (${pageShape()})" }, app.waitFor(10_000) {
-            eval("!!$copy") == "true"
-        })
-        assertEquals("the group's tab bar isn't Home's", homeTabs, eval(copyTabs))
-        assertEquals("the tab bar isn't right under the group's top bar, with the group's list below it (${pageShape()})", "true", eval(
-            "(function (bar, top, list) { return !!top && !!list && Math.abs(bar.top - top.getBoundingClientRect().bottom) < 2 &&" +
-                " list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop) >= bar.bottom - 1; })(" +
-                "$copy.getBoundingClientRect(), window.__astryxPageTopBar(), document.querySelector('[data-astryx-tab-pad]'))"
-        ))
+        assertHomesTabBarCopied("the group", homeTabs)
         assertTrue("the tab bar's Friends couldn't be tapped",
-            app.tapOn(app.mainWebView(), "$copy.querySelector('[data-astryx-tab=friends]')", scroll = false))
+            app.tapOn(app.mainWebView(), "$TAB_BAR_COPY_JS.querySelector('[data-astryx-tab=friends]')", scroll = false))
         assertTrue({ "the tab bar's Friends didn't open Friends (${pageShape()})" }, app.waitFor(30_000) {
             eval("location.pathname.indexOf('/friends') === 0") == "true"
         })
         app.pressBack()
         assertTrue({ "Back from Friends didn't bring the group back with its tab bar (${pageShape()})" }, app.waitFor(30_000) {
-            eval("location.pathname.indexOf('/groups/') === 0 && !!$copy") == "true"
+            eval("location.pathname.indexOf('/groups/') === 0 && !!$TAB_BAR_COPY_JS") == "true"
         })
+    }
+
+    @Test
+    fun aPageAndAProfile_haveHomesTabBar_underTheirTopBar() {
+        // A Page and a profile are drawn with no tab bar too, their sections' tabs (Posts, About)
+        // in its place: tab_bar_copy.js draws Home's under their top bar, and never takes their
+        // sections for it.
+        var homeTabs = ""
+        openPublicPage { homeTabs = eval(TAB_KEYS_JS) }
+        assertHomesTabBarCopied("the Page", homeTabs)
+        loadInMain("https://m.facebook.com/profile.php")
+        awaitPage("your profile never loaded", "location.pathname === '/profile.php' && $FEED_SHOWN_JS")
+        assertHomesTabBarCopied("your profile", homeTabs)
+    }
+
+    // tab_bar_copy.js's copy of Home's tab bar on [where]: every one of Home's tabs ([homeTabs],
+    // TAB_KEYS_JS on Home), in order (one whose page the script doesn't know is left out, so a tab
+    // Facebook adds or renames fails here), right under the screen's top bar, its list below it.
+    private fun assertHomesTabBarCopied(where: String, homeTabs: String) {
+        val copy = TAB_BAR_COPY_JS
+        assertTrue({ "no tab bar on $where (tab_bar_copy.js; Home's tabs: $homeTabs) (${pageShape()})" }, app.waitFor(10_000) {
+            eval("!!$copy") == "true"
+        })
+        assertEquals("the tab bar on $where isn't Home's", homeTabs, eval(
+            "[].map.call($copy.querySelectorAll('[data-astryx-tab]'), function (a) { return a.getAttribute('data-astryx-tab'); }).join(' ')"
+        ))
+        assertEquals("the tab bar isn't right under $where's top bar, with its list below it (${pageShape()})", "true", eval(
+            // Right under: the pixel above it is the top bar's (or its box's, the Page's with a 2 px border).
+            "(function (bar, top, list) { var above = top && document.elementFromPoint(bar.left + 5, bar.top - 1);" +
+                " return !!above && !!list && (top.contains(above) || above.contains(top)) &&" +
+                " list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop) >= bar.bottom - 1; })(" +
+                "$copy.getBoundingClientRect(), window.__astryxPageTopBar(), document.querySelector('[data-astryx-tab-pad]'))"
+        ))
     }
 
     @Test
@@ -2527,8 +2548,9 @@ class LiveFacebookCanaryTest {
 
         // Facebook's tab bar: "on <top>,<bottom>" while it's inside the window, "off ..." when it's
         // scrolled away, "none" without one.
-        // Facebook's tabs by their keys (the first word of each one's aria-label, as group_tab_bar.js
+        // Facebook's tabs by their keys (the first word of each one's aria-label, as tab_bar_copy.js
         // reads it), in order.
+        private const val TAB_BAR_COPY_JS = "document.getElementById('astryx-tab-bar-copy')"
         private const val TAB_KEYS_JS =
             "[].map.call(document.querySelectorAll('[role=tab][aria-label]'), function (t) {" +
                 " return t.getAttribute('aria-label').split(',')[0].toLowerCase().replace(/[^a-z_]/g, ''); }).join(' ')"

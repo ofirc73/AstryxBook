@@ -1,25 +1,26 @@
-// Facebook's tab bar (Home, Friends, Messages...) on a group's page (main view, mobile site).
-// m.facebook.com draws a group as a screen of its own, with its own top bar (Back, the group's
-// name, its buttons) and no tab bar at all, opened from a notification or as a link alike (read on
-// the emulator, 2026-12-08: no role="tablist" on the page). The tabs there can't be Facebook's own
-// (a tab's tap is an action of the screen it was drawn for), so this script keeps a copy of the
-// tab bar from the pages that have one (each tab's key, its icon and their order) and, on a group's
-// screen, draws it just below the group's top bar: each tab a link to its page, loaded in full, and
-// no badges (a copy's numbers would only go stale). ES5, like the other main-view scripts.
+// Facebook's tab bar (Home, Friends, Messages...) on a group's, a profile's or a Page's screen (main
+// view, mobile site). m.facebook.com draws those as screens of their own, with their own top bar
+// (Back, the name, its buttons) and no tab bar, opened from a notification or as a link alike (read
+// on the emulator, 2026-12-08; a profile and a Page have their sections' tabs instead: Posts,
+// About, Photos, Reels). The tabs there can't be Facebook's own (a tab's tap is an action of the
+// screen it was drawn for), so this script keeps a copy of the tab bar from the pages that have one
+// (each tab's key, its icon and their order) and, on such a screen, draws it just below its top
+// bar: each tab a link to its page, loaded in full, and no badges (a copy's numbers would only go
+// stale). ES5, like the other main-view scripts.
 (function () {
-  if (window.__astryxGroupTabBar) return;
-  window.__astryxGroupTabBar = true;
+  if (window.__astryxTabBarCopy) return;
+  window.__astryxTabBarCopy = true;
   if (location.hostname !== 'm.facebook.com') return;
 
   var STORE = 'astryxTabBar';
-  var BAR_ID = 'astryx-group-tab-bar';
+  var BAR_ID = 'astryx-tab-bar-copy';
   var PAD = 'data-astryx-tab-pad';
   // A tab's page by its key, the first word of its aria-label ("notifications, 3 new, 4 of 5"),
   // English whatever Facebook's language. A tab whose key isn't here is left out of the copy.
   var PAGES = {
     feed: '/', friends: '/friends/', messages: '/messages/', notifications: '/notifications/',
     marketplace: '/marketplace/', menu: '/bookmarks/', bookmarks: '/bookmarks/', video: '/watch/',
-    watch: '/watch/', groups: '/groups/', profile: '/me/', dating: '/dating/', gaming: '/gaming/'
+    watch: '/watch/', groups: '/groups/', profile: '/profile.php', dating: '/dating/', gaming: '/gaming/'
   };
 
   var style = document.createElement('style');
@@ -36,6 +37,26 @@
       if ((spans[i].textContent || '').trim() && !spans[i].closest('[data-hidden-ref-key]')) return spans[i];
     }
     return null;
+  }
+
+  // Facebook's tab bar: the tab list with Home in it (a profile's or a Page's sections are a tab
+  // list too).
+  function mainTabBar() {
+    var tabs = document.querySelectorAll('[role="tablist"] [role="tab"][aria-label]');
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabKey(tabs[i]) === 'feed') return tabs[i].closest('[role="tablist"]');
+    }
+    return null;
+  }
+
+  // A group's screen (/groups/<id>/...), or a profile's or a Page's: its own address
+  // (/profile.php?id=..., /people/<name>/<id>/, /<name>/) and its sections' tabs. Search results
+  // (/search_results/) have a tab list too, without the main one: not a profile.
+  function wantsCopy() {
+    var path = location.pathname;
+    if (/^\/groups\/[^/]+/.test(path)) return true;
+    return /^\/(profile\.php|people\/[^/]+\/[^/]+\/?|[^/]+\/?)$/.test(path) && !/^\/search/.test(path) &&
+      !!document.querySelector('[role="tablist"] [role="tab"]');
   }
 
   function saved() {
@@ -93,8 +114,8 @@
 
   // The page's list below the top bar, moved down by the copy's height. Facebook writes the list's
   // inline padding (the top bar's height) itself, so the copy's room is added by a rule of ours.
-  function padList(groupBar, height) {
-    var lists = groupBar.parentNode.querySelectorAll(':scope > [data-type="vscroller"]');
+  function padList(screenBar, height) {
+    var lists = screenBar.parentNode.querySelectorAll(':scope > [data-type="vscroller"]');
     var rules = [];
     for (var i = 0; i < lists.length; i++) {
       var own = parseFloat(lists[i].style.paddingTop) || 0;
@@ -151,8 +172,8 @@
 
   var remembered = 0;
   function update() {
-    var list = document.querySelector('[role="tablist"]');
-    if (list && list.querySelector('[role="tab"][aria-label]')) {
+    var list = mainTabBar();
+    if (list) {
       // Read once a second at most: the feed changes on every frame while it scrolls.
       var now = Date.now();
       if (now - remembered >= 1000) {
@@ -163,20 +184,20 @@
       return;
     }
     var copy = saved();
-    var groupBar = /^\/groups\/[^/]+/.test(location.pathname) && copy && copy.tabs && topBar();
-    if (!groupBar) {
+    var screenBar = copy && copy.tabs && wantsCopy() && topBar();
+    if (!screenBar) {
       remove();
       return;
     }
     var bar = document.getElementById(BAR_ID);
-    if (!bar || bar.parentNode !== groupBar.parentNode) {
+    if (!bar || bar.parentNode !== screenBar.parentNode) {
       if (bar) bar.remove();
       bar = build(copy);
-      groupBar.parentNode.insertBefore(bar, groupBar.nextSibling);
+      screenBar.parentNode.insertBefore(bar, screenBar.nextSibling);
     }
-    var top = Math.round(groupBar.getBoundingClientRect().bottom) + 'px';
+    var top = Math.round(screenBar.getBoundingClientRect().bottom) + 'px';
     if (bar.style.top !== top) bar.style.top = top;
-    padList(groupBar, copy.height);
+    padList(screenBar, copy.height);
   }
 
   // A touch on the copy is the copy's. m.facebook.com handles every touch itself and cancels the

@@ -486,13 +486,15 @@ user-visible change.
   `data-markup-text-ref-key` (`….count`). Facebook's updater sets every badge's hidden state on each
   update but a number only when it changed, and empties Home's count on a tap on Home, so a badge
   can come back empty (a red blob): `empty_badges.js` hides a tab badge with no number.
-- m.facebook.com draws a group (`/groups/<id>/…`) with its own top bar and no tab bar at all.
-  `group_tab_bar.js` keeps the tab bar from pages that have one (`localStorage` `astryxTabBar`: each
-  tab's key, the first word of its aria-label, English in any language, and plain icon) and draws a
-  copy under the group's bar (found through `scripts.js`'s `__astryxPageTopBar`). Facebook's page
+- m.facebook.com draws a group (`/groups/<id>/…`), a profile and a Page with their own top bar and
+  no tab bar at all (a profile and a Page have their sections' tab list, Posts/About, which is
+  `role="tablist"` too: Facebook's own is the one with a `feed` tab). `tab_bar_copy.js` keeps the
+  tab bar from pages that have one (`localStorage` `astryxTabBar`: each tab's key, the first word of
+  its aria-label, English in any language, and plain icon) and draws a copy under the screen's bar
+  (found through `scripts.js`'s `__astryxPageTopBar`; which screens: `wantsCopy`). Facebook's page
   handles every touch itself (cancels the click; its CSS takes `pointer-events` off links and spans
   and off the screen's box), so the copy takes its touches in window capture and opens the tab under
-  the finger by a full load; it sits right after the group's bar so Facebook's sheets cover it. A
+  the finger by a full load; it sits right after the screen's bar so Facebook's sheets cover it. A
   new tab key goes in its `PAGES`.
 - *Facebook notifications* (`notifications/FacebookCountsWorker.kt`, WorkManager, 15 min) fetches
   `m.facebook.com/notifications/` with the WebView's cookies and reads the tab bar's English
