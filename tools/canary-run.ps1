@@ -101,13 +101,13 @@ function Get-ChecksFailure([string]$Output) {
 
 # Why the scheduled task's run (canary.ps1 -Daily) shouldn't start now, or $null to start it. The
 # task starts at its time and at every logon and unlock, and the run goes once a day, from [NotBefore]
-# (a time of day), with the PC in use: [LastRun] is the day of the last daily run (yyyy-MM-dd, '' for
-# none), [Locked] whether the session is locked. A locked session is a PC asleep or away: this laptop
-# sleeps in Modern Standby, where the task's 9:00 wake never came (2026-12-04, -05 and -07: Windows
-# woke it for a second at 9:46, the run started then, and ran asleep), so it now waits for the user.
-function Get-DailySkipReason([datetime]$Now, [string]$NotBefore, [string]$LastRun, [bool]$Locked) {
+# (a time of day): [LastRun] is the day of the last daily run (yyyy-MM-dd, '' for none). A locked or
+# sleeping PC runs it too: this laptop sleeps in Modern Standby (network connected) once its screen
+# goes off, and a whole run there passed in 13 minutes (2026-12-08). Waiting for an unlock
+# (2026-12-07) skipped days the user was away; the failures blamed on standby then were a logged-out
+# app (12-04 to -07) and an emulator update stopping it (12-08).
+function Get-DailySkipReason([datetime]$Now, [string]$NotBefore, [string]$LastRun) {
     if ($LastRun -eq $Now.ToString('yyyy-MM-dd')) { return 'it already ran today' }
     if ($Now.TimeOfDay -lt [timespan]::Parse($NotBefore)) { return "it's before $NotBefore" }
-    if ($Locked) { return 'the PC is locked or asleep' }
     return $null
 }

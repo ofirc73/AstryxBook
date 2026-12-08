@@ -2181,6 +2181,16 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-LongGaps` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check runs at 11:30 with the PC locked or asleep, as it did in November.** Waiting
+  for an unlock (below) skipped any day the user was away from the PC, and the failures that had
+  pointed at Modern Standby weren't standby's: the 2026-12-04 to -07 runs failed because the debug app
+  was logged out, and a run on 2026-12-08 was stopped by the emulator's Play Store updating Android
+  System WebView. In November the 9:00 runs started with the laptop in standby nearly every day and
+  passed in 10-15 minutes, and on 2026-12-08 a run done wholly in standby passed all 60 checks in 13
+  minutes. So `canary.ps1 -Daily` runs from 11:30 whether the PC is locked or not
+  (`Get-DailySkipReason`), and it no longer asks Windows to keep the PC or its screen awake. A failed
+  run's issue still says how long the PC was in standby, as a fact, not as the likely cause. No live
+  check: it's the PC's tooling.
 - **The daily check runs from 11:30, at the first unlock after it if the PC is away.** The task's
   9:00 wake never came on this Modern Standby laptop (2026-12-04, -05 and -07: Windows woke it for
   a second at 9:46, the run started then and ran asleep). The task (`tools/schedule-canary.ps1`,
