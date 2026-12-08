@@ -76,7 +76,7 @@ $env:GH_REPO = 'ofirc73/AstryxBook'
 $issueTitle = 'Daily Facebook check failed'
 $gapsTitle = 'Daily Facebook check: parts unchecked for 7 runs'
 $gapRuns = 7
-. "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
+. "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
 . "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
@@ -122,8 +122,7 @@ if ($Daily) { Set-Content -Path $lastDailyRun -Value (Get-Date -Format 'yyyy-MM-
 $runStart = Get-Date
 
 # The issues are opened, commented on and closed by the script facebook-canary.yml uses, through
-# Git's own bash (a plain `bash` can be WSL's).
-$gitBash = Join-Path (Split-Path (Split-Path (Get-Command git).Source -Parent) -Parent) 'bin\bash.exe'
+# Git's own bash ($gitBash).
 # They all carry the label the daily check's issues are listed under (the script reads it).
 $env:ISSUE_LABEL = 'daily-facebook-check'
 # A failed report (gh logged out, no network) throws: it ended unseen, the issue saying nothing.

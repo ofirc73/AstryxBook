@@ -74,7 +74,18 @@ user-visible change.
   the newest on the runner), and `.github/scripts/check-release-signer.sh` stops the release unless
   each range of Android versions sees the expected certificate. A key rotation or the post-quantum
   signing planned in issue 263 edits that script's `EXPECTED` lines in the same PR, and the
-  README's "Signing certificate SHA-256" line (users check downloads against it).
+  README's "Signing certificate SHA-256" line (users check downloads against it). Two keys sign
+  since issue 263's phase 1: the release key (K0, `astryxbook-release.jks`, secrets `KEYSTORE_*`,
+  `KEY_*`) for Android 8.0-12L, and the rotated key (K3, RSA 4096, `astryxbook-rotated.p12`, secrets
+  `ROTATED_KEYSTORE_*`) for 13+, with `signing/lineage-v31.bin` (public, K0 signing K3 in) in the
+  APK; both sign through `.github/scripts/sign-release.sh`, the release job and
+  `tools/rotate-signing-key.ps1` (the owner's, which made K3, the lineage and the secrets, and signs
+  local builds for the emulator tests) alike. Keystores are gitignored (`*.jks`, `*.p12`) and never
+  leave the owner's PC but as secrets. K0 keeps its rollback right until it's revoked (after a few
+  good releases: `apksigner lineage --set-rollback false` for K0, then commit the new lineage);
+  the revoked lineage must replace the file, since an APK carrying the old one gives K0 its
+  rollback back (tried on the API 34 emulator). Phase 2 (2027) adds the hybrid ML-DSA pair, its
+  lineages extending this one.
 - Fixed-page tests (`*JsTest`) load their test page through `PageFixture` (one WebView setup:
   load, eval, run a bundled script, wait; laid out only when given a size). `AppHarness` also holds
   what the app-level tests and the live checks share: Messages on screen (`layerOpen`) and a real
