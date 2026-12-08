@@ -23,7 +23,8 @@ RELEASE_KEY=e4f4840051a26b76c3ebb6c7892aa5c34d74a6718aeb470e96d913acbbe17532
 # <min API> <max API> <certificate SHA-256 digests apksigner reports for that range>
 # One line per signature block a device in that range verifies: v2 (Android 8.0-8.1), v3.0
 # (9-12L), v3.1 (13+, the block a key rotation uses) and v3.2 (17+, hybrid post-quantum).
-# Today they all hold the one release key; a rotation edits the lines it moves. From API 33 on,
+# Today they all hold the one release key; a rotation edits the lines it moves (and README.md's
+# "Signing certificate SHA-256", which users check their downloads against). From API 33 on,
 # apksigner also lists the v3.0 block's key, so after a v3.1 rotation the 33-36 line names both the
 # new key and the release key (measured with build-tools 37.0.0 on a throwaway rotation).
 EXPECTED=(

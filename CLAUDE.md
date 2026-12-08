@@ -73,7 +73,8 @@ user-visible change.
   that has an official one. It signs with build-tools 37.0.0's apksigner (named in the workflow, not
   the newest on the runner), and `.github/scripts/check-release-signer.sh` stops the release unless
   each range of Android versions sees the expected certificate. A key rotation or the post-quantum
-  signing planned in issue 263 edits that script's `EXPECTED` lines in the same PR.
+  signing planned in issue 263 edits that script's `EXPECTED` lines in the same PR, and the
+  README's "Signing certificate SHA-256" line (users check downloads against it).
 - Fixed-page tests (`*JsTest`) load their test page through `PageFixture` (one WebView setup:
   load, eval, run a bundled script, wait; laid out only when given a size). `AppHarness` also holds
   what the app-level tests and the live checks share: Messages on screen (`layerOpen`) and a real
