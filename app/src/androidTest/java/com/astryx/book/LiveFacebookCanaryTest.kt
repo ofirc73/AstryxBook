@@ -768,6 +768,23 @@ class LiveFacebookCanaryTest {
             eval("!!document.querySelector('[data-astryx-edit-photos]')"))
     }
 
+    // empty_badges.js finds a tab's badges by Facebook's keys: the number's count key
+    // (data-markup-text-ref-key "….count") and the layers its "….hidden" key shows. Home's tab bar
+    // must still have them, and no badge with its number may be hidden by it.
+    @Test
+    fun theTabBadges_haveTheKeysEmptyBadgesReads_andOnesWithANumberShow() {
+        openFeed()
+        val paired = "[].filter.call(document.querySelectorAll('[role=tab] [data-markup-text-ref-key$=\".count\"]'), function (c) {" +
+            " var key = c.getAttribute('data-markup-text-ref-key').replace(/\\.count$/, '.hidden');" +
+            " return !!c.closest('[role=tab]').querySelector('[data-hidden-ref-key=\"' + key + '\"]'); }).length"
+        assertTrue({ "no tab badge with a count key and its hidden key (empty_badges.js; ${pageShape()})" },
+            app.waitFor(15_000) { eval("$paired > 0") == "true" })
+        Thread.sleep(1_000)
+        val hiddenWithANumber = "[].filter.call(document.querySelectorAll('[role=tab] [data-markup-text-ref-key]'), function (c) {" +
+            " return (c.textContent || '').trim() && c.closest('[data-astryx-empty-badge]'); }).length"
+        assertEquals("a tab badge with its number is hidden (empty_badges.js)", "0", eval(hiddenWithANumber))
+    }
+
     // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
     // tap on a story's "Send message" bar with "Reply to Stories on the app"; the app opens the story
     // in the desktop viewer in the layer, presses its "Click to view story", fits its reply bar

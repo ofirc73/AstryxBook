@@ -23,6 +23,11 @@
     'div[data-pagelet*="ProfileAppSection"]'
   ];
 
+  // A viewer named a highlight in its label. Not a picture whose description has the word:
+  // m.facebook.com labels its pictures (ImageArea) with their descriptions, and a feed photo's
+  // ("...highlight...") had both buttons over Home whenever a picture was on screen (2026-12-08).
+  const LABELLED_HIGHLIGHT = 'div[aria-label*="highlight" i]:not([data-mcomponent="ImageArea"])';
+
   // A viewer open in the page, whatever its address.
   const INDICATORS = [
     'div[data-sigil="story-viewer"]',
@@ -31,8 +36,7 @@
     ".story_body_container",
     ".story_viewer",
     ".story-container",
-    'div[aria-label*="highlight"]',
-    'div[aria-label*="Highlight"]',
+    LABELLED_HIGHLIGHT,
     HIGHLIGHT,
     'div[data-pagelet="ProfilePhoto"]'
   ];

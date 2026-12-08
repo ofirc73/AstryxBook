@@ -463,6 +463,11 @@ user-visible change.
   2026-12-02 with the owner's OK): never delete it, never post another; the check never saves.
 - m.facebook.com has no URL for Feeds (`?sk=h_chr` redirects to Home). *Start on Feeds* opens the
   menu at `/bookmarks/#astryx-feeds` and `open_feeds.js` presses its Feeds entry, found by its icon.
+- m.facebook.com's tab bar keeps each badge in the page: its layers under one `data-hidden-ref-key`
+  (`feed.pill.jewel.hidden`, Home's new-posts pill), its number's text under
+  `data-markup-text-ref-key` (`….count`). Facebook's updater sets every badge's hidden state on each
+  update but a number only when it changed, and empties Home's count on a tap on Home, so a badge
+  can come back empty (a red blob): `empty_badges.js` hides a tab badge with no number.
 - *Facebook notifications* (`notifications/FacebookCountsWorker.kt`, WorkManager, 15 min) fetches
   `m.facebook.com/notifications/` with the WebView's cookies and reads the tab bar's English
   `aria-label`s ("notifications, 3 new, 4 of 5"). Without WebView's navigation headers
