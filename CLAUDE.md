@@ -87,7 +87,8 @@ user-visible change.
   rollback back (tried on the API 34 emulator). Phase 2 (2027) adds the hybrid ML-DSA pair, its
   lineages extending this one.
 - Fixed-page tests (`*JsTest`) load their test page through `PageFixture` (one WebView setup:
-  load, eval, run a bundled script, wait; laid out only when given a size). `AppHarness` also holds
+  load, eval, run a bundled script, wait; laid out only when given a size; a page's own navigations
+  kept, not loaded, with `blockNavigations`). `AppHarness` also holds
   what the app-level tests and the live checks share: Messages on screen (`layerOpen`) and a real
   touch on an element (`tapOn` with a JS expression for it; `tapIn` with its box). Keep test code
   free of repeats: reuse or generalize those, and the live checks' `shownJs(selector)` (elements
@@ -485,6 +486,14 @@ user-visible change.
   `data-markup-text-ref-key` (`….count`). Facebook's updater sets every badge's hidden state on each
   update but a number only when it changed, and empties Home's count on a tap on Home, so a badge
   can come back empty (a red blob): `empty_badges.js` hides a tab badge with no number.
+- m.facebook.com draws a group (`/groups/<id>/…`) with its own top bar and no tab bar at all.
+  `group_tab_bar.js` keeps the tab bar from pages that have one (`localStorage` `astryxTabBar`: each
+  tab's key, the first word of its aria-label, English in any language, and plain icon) and draws a
+  copy under the group's bar (found through `scripts.js`'s `__astryxPageTopBar`). Facebook's page
+  handles every touch itself (cancels the click; its CSS takes `pointer-events` off links and spans
+  and off the screen's box), so the copy takes its touches in window capture and opens the tab under
+  the finger by a full load; it sits right after the group's bar so Facebook's sheets cover it. A
+  new tab key goes in its `PAGES`.
 - *Facebook notifications* (`notifications/FacebookCountsWorker.kt`, WorkManager, 15 min) fetches
   `m.facebook.com/notifications/` with the WebView's cookies and reads the tab bar's English
   `aria-label`s ("notifications, 3 new, 4 of 5"). Without WebView's navigation headers

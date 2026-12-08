@@ -2804,3 +2804,34 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   the gear between the title and ⋯, in white, Search left in place; the Page bar's case checks the
   same place). Live: `aGroupsTopBar_hasTheSettingsGear_inItsIconsColour` (the test group opened
   from the feed: the gear in its bar, between the title and the buttons, in the icons' colour).
+
+## Facebook's tab bar on group pages
+
+- **A group's page has Facebook's tab bar** (Home, Friends, Messages, Notifications…), under the
+  group's own top bar, as Home has it under its header. m.facebook.com draws a group with no tab bar
+  at all, so the bar is the app's copy: `group_tab_bar.js` (main view) keeps the tab bar from the
+  pages that have one (each tab's key, the first word of its aria-label, English in any language;
+  its icon, the plain one, as a selected tab shows a filled one; their order on the screen) and
+  draws it on a group's screen, the group's list moved down by its height. Its tabs can't be
+  Facebook's own (a tab's tap is an action of the screen it was drawn for): a tap loads the tab's
+  page in full (Home `/`, Friends, Messages, Notifications, Marketplace, Menu, Video, Groups…), a
+  second or two instead of Facebook's in-page switch, and Back comes back to the group. Messages goes
+  where Facebook's own Messages tab goes (`messages_tab.js`'s address: the Messages layer with
+  Messages in desktop mode). No badges (a copy's numbers would go stale). A tab whose page the
+  script doesn't know is left out.
+- Found on the emulator while building it: the copy has to take its own touches. Facebook's screen
+  box takes none (`pointer-events: none`, inherited), its stylesheet takes them off links and spans
+  too, and its page handles every touch itself and cancels the browser's click; the copy takes its
+  touches first (window capture), keeps them from Facebook's page and opens the tab under the
+  finger. It's placed right after the group's top bar (found from its Back button, through
+  `scripts.js`'s `__astryxPageTopBar`, as for its Settings gear), so Facebook's sheets (the group's
+  ⋯) and their dimming, later in the box, are drawn over it.
+- Testing: `GroupTabBarJsTest` (the tab bar kept from Home and Notifications, each tab's plain icon,
+  an unknown tab left out, a badge's number not taken for an icon; drawn under the group's bar at
+  the tabs' height, not the list's, the list moved down; a tab's touch opens its page and Facebook's
+  page never sees it; a sheet Facebook opens covers it; none on a page that isn't a group).
+  `PageFixture` can keep a page's navigations instead of loading them (`blockNavigations`), and the
+  top bars both group tests use are in `PageBars`. Live:
+  `aGroup_hasHomesTabBar_underItsTopBar_andItsTabsOpenTheirPages` (Home's tabs, all of them in
+  order, on the test group, under its bar; a real tap on its Friends opens Friends, and Back
+  brings the group back with the bar).
