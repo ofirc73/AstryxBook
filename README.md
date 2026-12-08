@@ -37,6 +37,11 @@ Key features include optimized **webview** navigation, real **picture-in-picture
 </p>
 
 <p align="middle">
+    Signing certificate SHA-256: <code>e4:f4:84:00:51:a2:6b:76:c3:eb:b6:c7:89:2a:a5:c3:4d:74:a6:71:8a:eb:47:0e:96:d9:13:ac:bb:e1:75:32</code><br/>
+    Check a downloaded APK with <code>apksigner verify --print-certs</code> or an app like <a href='https://github.com/soupslurpr/AppVerifier'>AppVerifier</a>. An APK signed by any other key is not an official release.
+</p>
+
+<p align="middle">
     <a href='https://grev.shehryar.ae/?owner=ofirc73&repo=AstryxBook'><img alt='Downloads count' height='40' src='https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fofirc73%2FAstryxBook%2Frefs%2Fheads%2Fstats%2Fbadge.json&style=for-the-badge&logo=github&labelColor=24292F'/></a>
 </p>
 

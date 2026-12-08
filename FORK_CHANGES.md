@@ -544,6 +544,18 @@ rewritten to the new one, keeping its schedule.
   had grown to 5 to 6 minutes a part, 8.6 minutes for a pull request's checks; six parts were
   estimated at about 7. A test process that dies also takes fewer tests with it. The parts are
   split by hash, so every test got new neighbours in its process.
+- A release is published only if its signature checks out (`check-release-signer.sh`): the APK
+  must verify for every Android version from 8.0 on, each range signed by the expected certificate
+  (SHA-256 `e4f48400…7532`, the release key). Before, a wrong `KEYSTORE_FILE` secret would have
+  published an APK no installed phone could update to. The signing uses build-tools 37.0.0, named
+  in the workflow instead of the newest on the runner, which a new runner image could change
+  without a PR (37.0.0 had already changed `apksigner verify`'s labels: `V3.0 Signer` where 36 says
+  `Signer #1`). The README now shows that certificate's SHA-256, so a downloaded APK can be
+  checked (`apksigner verify --print-certs`, AppVerifier). Groundwork for the key rotation and
+  post-quantum signing planned in issue 263. The
+  script was tried with build-tools 37.0.0 on v1.55.4 (passes), on a copy re-signed with another
+  key, on a rotated copy and on a corrupted one (each fails, naming the range); the workflow steps
+  first run on the next release.
 
 ## Testing
 
