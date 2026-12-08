@@ -83,6 +83,16 @@ function Get-Keys([string]$Keystore, [string]$PassVar) {
     , $keys
 }
 
+# Whether the release key opens with the password in KEY_PASSWORD: keytool signs a certificate
+# request with it (written to the pipe, and dropped; it's public anyway). Checked before anything is
+# made: on the owner's first run, apksigner rotate found the key's password wrong only after the new
+# key existed.
+function Test-KeyPassword {
+    & $keytool -certreq -keystore $releaseKs -alias $env:KEY_ALIAS -storepass:env KEYSTORE_PASSWORD `
+        -keypass:env KEY_PASSWORD 2>&1 | Out-Null
+    $LASTEXITCODE -eq 0
+}
+
 # Signs $In as sign-release.sh does in the release job, to <name><suffix>.apk next to it.
 function Invoke-Sign([string]$In, [string]$Suffix) {
     $out = [IO.Path]::ChangeExtension($In, $null).TrimEnd('.') + "$Suffix.apk"
@@ -101,8 +111,12 @@ try {
     if (-not $k0) { throw "astryxbook-release.jks has no key with the release certificate ($releaseKey)" }
     $env:KEYSTORE = $releaseKs
     $env:KEY_ALIAS = $k0.Alias
-    $keyPassword = Read-Secret "Password of its key '$($k0.Alias)' (Enter: the same)"
-    $env:KEY_PASSWORD = if ($keyPassword) { $keyPassword } else { $env:KEYSTORE_PASSWORD }
+    # A PKCS12 keystore's key has the keystore's password; asked for only when it doesn't.
+    $env:KEY_PASSWORD = $env:KEYSTORE_PASSWORD
+    if (-not (Test-KeyPassword)) {
+        $env:KEY_PASSWORD = Read-Secret "Password of its key '$($k0.Alias)' (not the keystore's)"
+        if (-not (Test-KeyPassword)) { throw "Wrong password for the key '$($k0.Alias)'" }
+    }
 
     if (Test-Path $rotatedKs) {
         $env:ROTATED_KEYSTORE_PASSWORD = Read-Secret 'Password of astryxbook-rotated.p12'
