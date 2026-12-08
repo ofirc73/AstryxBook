@@ -1866,7 +1866,7 @@ class LiveFacebookCanaryTest {
                 " var name = [].filter.call(row.querySelectorAll('[data-mcomponent=\"TextArea\"]'), function (t) { return /\\S/.test(t.textContent); })[0];" +
                 " if (name === b) continue;" +
                 " window.__canaryBody = b; window.__canaryName = name;" +
-                " window.__canaryStart = b.textContent.replace(/\\s+/g, ' ').trim().slice(0, 15); return true; }" +
+                " window.__canaryStart = Array.from(b.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 15).join(''); return true; }" +
                 " return false; })()"
         ) == "true"
         assertTrue({ "no post on the feed has a name above its body: the name isn't text any more (${pageShape()})" },
@@ -2092,7 +2092,8 @@ class LiveFacebookCanaryTest {
         assertTrue({ "the screen isn't kept on while the reel plays (video_playing.js: ${eval(VIDEO_STATE_JS)})" },
             app.waitFor(15_000) { keptOn() })
         eval("[].forEach.call(document.querySelectorAll('video'), function (v) { v.pause(); }); 1")
-        assertTrue("the screen stayed kept on with the reel paused", app.waitFor(15_000) { !keptOn() })
+        assertTrue({ "the screen stayed kept on with the reel paused (${eval(VIDEO_STATE_JS)})" },
+            app.waitFor(15_000) { !keptOn() })
     }
 
     @Test
