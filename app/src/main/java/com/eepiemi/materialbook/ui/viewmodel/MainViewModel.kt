@@ -42,6 +42,7 @@ class MainViewModel(
             Script(true, R.raw.memory_photos),
             Script(true, R.raw.open_new_post),
             Script(true, R.raw.edit_post_photos),
+            Script(true, R.raw.empty_badges),
             Script(true, R.raw.story_reply),
             // Before reel_comments_audio.js, which uses it, as does the lock-screen hand-back.
             Script(true, R.raw.video_catch_up),

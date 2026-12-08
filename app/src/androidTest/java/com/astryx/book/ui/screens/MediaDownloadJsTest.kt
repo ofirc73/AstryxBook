@@ -55,6 +55,12 @@ class MediaDownloadJsTest {
             return eval("window.__fetched.join(' ')").unquoted()
         }
 
+        /** [button] still hidden once the script has had time to show it ([where], for the message). */
+        fun assertHidden(button: String, where: String) {
+            Thread.sleep(500)
+            assertEquals("$button shows $where", "false", eval("document.getElementById('$button').classList.contains('visible')"))
+        }
+
         fun shows(button: String) = page.waitFor(3_000) {
             eval("document.getElementById('$button').classList.contains('visible')") == "true"
         }
@@ -155,9 +161,20 @@ class MediaDownloadJsTest {
             assertTrue("$button isn't shown on a highlight", shown.shows(button))
             val tab = Harness()
             tab.load("https://m.facebook.com/somepage/photos/", "<p>Photos</p>", script)
-            Thread.sleep(500)
-            assertEquals("$button shows on a Page's Photos tab", "false",
-                tab.eval("document.getElementById('$button').classList.contains('visible')"))
+            tab.assertHidden(button, "on a Page's Photos tab")
+        }
+    }
+
+    // A feed photo whose description has "highlight" (m.facebook.com puts it in the picture's
+    // aria-label): Home showed both buttons over the feed (2026-12-08, the emulator).
+    @Test
+    fun theButtons_dontShowOnAFeedPhoto_describedWithTheWordHighlight() {
+        val photo = "<div data-mcomponent='ImageArea' aria-label='A star on a dark field, its highlight in turquoise'>" +
+            image("p", 300) + "</div>"
+        for ((script, button) in BUTTONS) {
+            val feed = Harness()
+            feed.load("https://m.facebook.com/", photo, script)
+            feed.assertHidden(button, "over a feed photo described with \"highlight\"")
         }
     }
 

@@ -2711,3 +2711,30 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   the screen, typing nothing. The test account has no friends: its stories row shows Pages' stories
   at most (National Geographic's), which take reactions only, no reply; so it's untestable there, and
   the flow was tried on the user's phone over DevTools.
+
+## Tab badges and the photo buttons on Home
+
+- **No red blob over Home's icon** (the user's screenshot, 2026-12-06: a red badge with no number
+  on the Home tab). m.facebook.com keeps each tab's badges in the page, hidden, and sets them from
+  what its server sends: every update sets each badge's hidden state again, but its number only when
+  the number itself changed in that update (read in Facebook's script, 2026-12-08). It also empties
+  Home's new-posts count ("15+") when Home is tapped, while that badge is hidden, so a badge shown
+  again later with no new number is an empty red disc. `empty_badges.js` (main view) hides any tab
+  badge whose number is empty, by an attribute of its own on the badge's layers, and shows it again
+  as soon as its number comes; a badge Facebook hides itself stays hidden.
+- **No Copy and Download buttons over Home's feed** (found by the audit, 2026-12-08). The buttons
+  show while a photo, story or reel viewer is open, and one of the viewers' signs was an element
+  labelled with "highlight" (a story highlight). m.facebook.com labels a feed photo with its
+  description, so a photo described with that word (e.g. "...the highlight of our trip") put both
+  buttons over the feed whenever a photo was on screen. A picture's label (`ImageArea`) no longer
+  counts (`media_viewer.js`).
+- Testing: `EmptyBadgesJsTest` (a badge with no number hidden until its number comes, then hidden
+  again when it's emptied; one with its number drawn; one Facebook draws again hidden again; one
+  Facebook hides left hidden); `MediaDownloadJsTest` (neither button over a feed photo described
+  with "highlight"; it failed with the old selector). Live:
+  `theTabBadges_haveTheKeysEmptyBadgesReads_andOnesWithANumberShow` (the tab bar's badges still
+  carry the count and hidden keys the script reads, and no badge with a number is hidden). The
+  empty badge itself can't be brought on the test account (Home shows it only with new posts from
+  friends, which it has none of). The highlight fix has no live check of its own: it depends on a
+  post's description; the photo page and reel download checks cover the buttons still showing in
+  the viewers.
