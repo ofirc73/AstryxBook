@@ -50,7 +50,7 @@
   scheduled task's way: it runs main's script whatever branch this checkout is on).
 .PARAMETER Daily
   The scheduled task's run: started at its time and at every logon and unlock, it goes once a day,
-  from -NotBefore on, and only with the PC unlocked (Get-DailySkipReason); otherwise it ends at once.
+  from -NotBefore on (Get-DailySkipReason); otherwise it ends at once.
 .PARAMETER NotBefore
   The time of day a -Daily run may start from (11:30).
 .PARAMETER ChecksMinutes
@@ -94,13 +94,12 @@ $gapsDir = Join-Path $logDir 'gaps'
 New-Item -ItemType Directory -Force $gapsDir | Out-Null
 
 # The scheduled task's run, started at its time and at every logon and unlock: once a day, from
-# -NotBefore, with the PC in use (a locked session shows LogonUI). A start it skips ends here, its
+# -NotBefore, locked or asleep alike (Get-DailySkipReason). A start it skips ends here, its
 # reason kept in last-daily-skip.txt (the task starts many times a day; no log for each).
 $lastDailyRun = Join-Path $logDir 'last-daily-run.txt'
 if ($Daily) {
     $ranOn = if (Test-Path $lastDailyRun) { (Get-Content $lastDailyRun -Raw).Trim() } else { '' }
-    $locked = [bool](Get-Process -Name LogonUI -ErrorAction SilentlyContinue)
-    $why = Get-DailySkipReason (Get-Date) $NotBefore $ranOn $locked
+    $why = Get-DailySkipReason (Get-Date) $NotBefore $ranOn
     if ($why) {
         Set-Content -Path (Join-Path $logDir 'last-daily-skip.txt') -Value "$(Get-Date -Format o) skipped: $why"
         exit 0
@@ -121,17 +120,6 @@ if ($holder) {
 Set-Content -Path $lock -Value "$PID $(Get-Date -Format o)"
 if ($Daily) { Set-Content -Path $lastDailyRun -Value (Get-Date -Format 'yyyy-MM-dd') }
 $runStart = Get-Date
-
-# The PC kept out of standby until this process ends (system and display required, continuous):
-# Windows would otherwise let it sleep during the run, the emulator then starved (2026-12-02,
-# Get-StandbyMinutes). The display too: this
-# PC sleeps in Modern Standby, which the screen's idle timeout enters whatever system request holds
-# (2026-12-03: awake at 9:00, "Idle Timeout" standby at 9:10 with only the system one held). A lid
-# closed or the power button still puts it in standby: the report says so then.
-Add-Type -Namespace Astryx -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);'
-# ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED (0x80000003: as a literal, PowerShell
-# reads that as a negative int).
-[Astryx.Power]::SetThreadExecutionState([uint32]2147483651) | Out-Null
 
 # The issues are opened, commented on and closed by the script facebook-canary.yml uses, through
 # Git's own bash (a plain `bash` can be WSL's).
@@ -265,16 +253,16 @@ $date = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $at = if ($commit) { ", main at $commit" } else { '' }
 $lines = $output -split "`r?`n"
 $notes = ($lines | Select-String '^CANARY NOTE: (.*)' | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join "`n"
-# Time the PC spent in Modern Standby during the run: failures then may be the starved emulator's.
+# Time the PC spent in Modern Standby during the run, said with a failure (a fact for reading it:
+# a whole run in standby passed in 13 minutes, 2026-12-08).
 $runEnd = Get-Date
 $power = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 506, 507
     StartTime = $runStart.AddDays(-2) } -ErrorAction SilentlyContinue)
 $slept = Get-StandbyMinutes $power $runStart $runEnd
 $standby = if ($slept) {
-    "The PC was in Modern Standby for $slept of the run's $([int]($runEnd - $runStart).TotalMinutes) minutes: Windows starves the " +
-        'emulator then, so these failures may be the PC''s, not Facebook''s. Run the failed checks again with the PC awake.'
+    "The PC was in Modern Standby for $slept of the run's $([int]($runEnd - $runStart).TotalMinutes) minutes."
 } else { '' }
-if ($standby) { Write-Host $standby }
+if ($standby -and $failure) { Write-Host $standby }
 # The parts with nothing to check this run ("[key] message"), kept for the runs after it; only for
 # a run where the checks ran (a run that broke before them says nothing about them).
 $ran = $output -match 'Tests run:|OK \(\d+ tests?\)'
@@ -283,7 +271,7 @@ if ($ran) { Set-Content -Path (Join-Path $gapsDir "$stamp.txt") -Value $gaps }
 if (-not $NoIssue -and -not $skipped) {
     try {
         if ($failure) {
-            $body = "**$date** on the PC's emulator${at}:`n`n" + $(if ($standby) { "**$standby**`n`n" } else { '' }) +
+            $body = "**$date** on the PC's emulator${at}:`n`n" + $(if ($standby) { "$standby`n`n" } else { '' }) +
                 "```````n$failure`n``````" +
                 $(if ($notes) { "`n`nNotes:`n```````n$notes`n``````" } else { '' }) +
                 "`n`nLiveFacebookCanaryTest against today's m.facebook.com. Full log on the PC: ``$log``" +

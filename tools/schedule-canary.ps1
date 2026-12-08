@@ -9,12 +9,12 @@
   (log in by hand once): no cookies to copy, so nothing to renew. GitHub's emulators replayed that
   login's cookies from a new machine each run, and Facebook ended the session every few days.
   The task runs while you're logged on, hidden. It starts at -At and at every logon and unlock,
-  and the run (canary.ps1 -Daily) goes once a day, from -At on, only while the PC is unlocked: at
-  -At when you're at the PC, else at your first unlock after it. A run in Modern Standby ran the
-  emulator starved, and five checks failed for that alone (2026-12-02); the task's wake from
-  standby never came on this laptop (2026-12-04 to -07). canary.ps1 keeps the PC awake until the
-  run ends. A run takes about 30-40 minutes; it starts the emulator headless and stops it after
-  (an emulator already running is used and left running).
+  and the run (canary.ps1 -Daily) goes once a day, from -At on, locked or asleep alike: this
+  laptop's Modern Standby keeps the network and runs it (all checks passed in 13 minutes there,
+  2026-12-08). The task doesn't wake the PC (its wake came 46 minutes late, 2026-12-04 to -07) and
+  nothing keeps it awake; a PC switched off or hibernating at -At runs it when it's back (logon,
+  unlock, StartWhenAvailable). A run takes about 15-25 minutes; it starts the emulator headless and
+  stops it after (an emulator already running is used and left running).
 
 .PARAMETER At
   The time of day, local, the run may start from (default 11:30).
@@ -65,5 +65,5 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAv
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
 Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Principal $principal `
     -Description 'Runs Astryxbook''s live checks against Facebook on the emulator and reports to GitHub (tools/canary.ps1).' -Force | Out-Null
-Write-Host "Registered '$name': daily from $At, at your first unlock after it if you're away then. Logs: $env:LOCALAPPDATA\Astryxbook\canary"
+Write-Host "Registered '$name': daily from $At, locked or asleep alike. Logs: $env:LOCALAPPDATA\Astryxbook\canary"
 Write-Host "Run it now: Start-ScheduledTask -TaskName '$name'"
