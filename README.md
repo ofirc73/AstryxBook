@@ -38,6 +38,7 @@ Key features include optimized **webview** navigation, real **picture-in-picture
 
 <p align="middle">
     Signing certificate SHA-256: <code>e4:f4:84:00:51:a2:6b:76:c3:eb:b6:c7:89:2a:a5:c3:4d:74:a6:71:8a:eb:47:0e:96:d9:13:ac:bb:e1:75:32</code><br/>
+    On Android 13 and later: <code>5f:27:e7:6c:03:e5:33:8f:f4:c4:71:77:cb:28:9a:89:1b:10:14:5b:5f:77:d7:c6:1a:02:79:fb:37:e0:4e:7f</code><br/>
     Check a downloaded APK with <code>apksigner verify --print-certs</code> or an app like <a href='https://github.com/soupslurpr/AppVerifier'>AppVerifier</a>. An APK signed by any other key is not an official release.
 </p>
 

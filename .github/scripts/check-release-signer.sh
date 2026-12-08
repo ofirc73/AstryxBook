@@ -19,19 +19,21 @@ APK=$2
 
 # The release key: RSA 2048, CN=Ofir Cohen, valid until 2054 (read from v1.55.4).
 RELEASE_KEY=e4f4840051a26b76c3ebb6c7892aa5c34d74a6718aeb470e96d913acbbe17532
+# The rotated key: RSA 4096, the same owner, valid until 2056, signed in by the release key through
+# signing/lineage-v31.bin (issue 263, phase 1, 2026-12-08). Android 13+ checks it.
+ROTATED_KEY=5f27e76c03e5338ff4c47177cb289a891b10145b5f77d7c61a0279fb37e04e7f
 
 # <min API> <max API> <certificate SHA-256 digests apksigner reports for that range>
 # One line per signature block a device in that range verifies: v2 (Android 8.0-8.1), v3.0
 # (9-12L), v3.1 (13+, the block a key rotation uses) and v3.2 (17+, hybrid post-quantum).
-# Today they all hold the one release key; a rotation edits the lines it moves (and README.md's
-# "Signing certificate SHA-256", which users check their downloads against). From API 33 on,
-# apksigner also lists the v3.0 block's key, so after a v3.1 rotation the 33-36 line names both the
-# new key and the release key (measured with build-tools 37.0.0 on a throwaway rotation).
+# A rotation edits the lines it moves (and README.md's "Signing certificate SHA-256", which users
+# check their downloads against). From API 33 on, apksigner also lists the v3.0 block's key, so
+# since the v3.1 rotation the lines from 33 on name both the rotated key and the release key.
 EXPECTED=(
   "26 27 $RELEASE_KEY"
   "28 32 $RELEASE_KEY"
-  "33 36 $RELEASE_KEY"
-  "37 2147483647 $RELEASE_KEY"
+  "33 36 $ROTATED_KEY $RELEASE_KEY"
+  "37 2147483647 $ROTATED_KEY $RELEASE_KEY"
 )
 
 failed=0

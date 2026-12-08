@@ -573,7 +573,11 @@ rewritten to the new one, keeping its schedule.
   key among its past signatures), and a release-key one installed back over it; with the rollback
   right revoked in the lineage, the release-key one was refused (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
   An APK still carrying the old lineage was taken over the revoked one, and gave the old key its
-  rollback right back: the revoked lineage has to replace `signing/lineage-v31.bin`.
+  rollback right back: the revoked lineage has to replace `signing/lineage-v31.bin`. Then with
+  the real keys (the new one's SHA-256 `5f27e76c…4e7f`, also in the README), on the same
+  emulator: the published v1.55.4, a local 99.99.1 signed as releases now are over it (an update in
+  place, the release key its past signer, the app started), and a 99.99.2 signed by the release key
+  alone over that (the rollback right, granted).
 
 ## Testing
 
