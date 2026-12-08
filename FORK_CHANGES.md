@@ -577,7 +577,12 @@ rewritten to the new one, keeping its schedule.
   the real keys (the new one's SHA-256 `5f27e76c…4e7f`, also in the README), on the same
   emulator: the published v1.55.4, a local 99.99.1 signed as releases now are over it (an update in
   place, the release key its past signer, the app started), and a 99.99.2 signed by the release key
-  alone over that (the rollback right, granted).
+  alone over that (the rollback right, granted). First released in v1.55.5 (2026-12-08): the
+  release run's check and the downloaded APK agreed, and on the owner's phone (Android 17) Obtainium
+  installed it over v1.55.4 as an update (first install time kept, the new key its signer, the
+  release key its past signer). The script's runs also found `tools/canary.ps1`'s way to Git's bash
+  pointing at a file that isn't there when Git's `ucrt64\bin\git.exe` comes first on PATH: `$gitBash`
+  is now in `tools/emulator.ps1`, found from `git --exec-path`, for both.
 
 ## Testing
 
