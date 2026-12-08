@@ -1,11 +1,15 @@
-﻿# The Android SDK's adb and emulator, and the running emulator's serial: shared by the scripts in
-# tools/ (dot-source it). The SDK is ANDROID_HOME's, or local.properties' sdk.dir.
+﻿# The Android SDK's adb and emulator, the running emulator's serial, and Git's bash: shared by the
+# scripts in tools/ (dot-source it). The SDK is ANDROID_HOME's, or local.properties' sdk.dir.
 $sdk = $env:ANDROID_HOME
 if (-not $sdk) {
     $sdk = ((Get-Content "$PSScriptRoot\..\local.properties" | Select-String '^sdk.dir=') -replace '^sdk.dir=', '' -replace '\\:', ':').Trim()
 }
 $adb = Join-Path $sdk 'platform-tools\adb.exe'
 $emulatorExe = Join-Path $sdk 'emulator\emulator.exe'
+# Git's own bash, for the scripts in .github/scripts (a plain `bash` can be WSL's). Found from git's
+# exec path (<Git>/mingw64/libexec/git-core, or ucrt64): the git.exe first on PATH can be Git's
+# cmd\ one or its ucrt64\bin\ one.
+$gitBash = Join-Path (Split-Path (Split-Path (Split-Path (git --exec-path)))) 'bin\bash.exe'
 
 function Get-EmulatorSerial {
     (& $adb devices) -match '^emulator-\d+\s+device$' | ForEach-Object { ($_ -split '\s+')[0] } | Select-Object -First 1

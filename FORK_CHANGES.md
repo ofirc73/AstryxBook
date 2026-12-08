@@ -556,6 +556,24 @@ rewritten to the new one, keeping its schedule.
   script was tried with build-tools 37.0.0 on v1.55.4 (passes), on a copy re-signed with another
   key, on a rotated copy and on a corrupted one (each fails, naming the range); the workflow steps
   first run on the next release.
+- **Releases are signed by a second, stronger key for Android 13 and later** (issue 263, phase 1).
+  The release key (RSA 2048) is rotated to a new RSA 4096 key through a signed lineage
+  (`signing/lineage-v31.bin`, APK Signature Scheme v3.1): Android 13+ checks the new key, and the
+  lineage tells it the old one handed over, so every release still installs over the last, data and
+  Facebook login kept. Android 8.0 to 12L go on checking the release key, as they can't read v3.1.
+  The old key keeps its rollback right for now (a release signed by it alone still updates every
+  phone, should the rotation go wrong); after a few good releases that right is revoked, and from
+  then on only the new key can update phones on Android 13+. It's the classical half of the
+  post-quantum signing planned for 2027 (phase 2, a hybrid ML-DSA signature on Android 17+), which
+  extends the same lineage. The release job signs through `.github/scripts/sign-release.sh`, which
+  `tools/rotate-signing-key.ps1` (the owner's one run: the new key, the lineage, the two GitHub
+  secrets, test builds) uses too; the release check expects the new key for API 33 on, with the
+  release key's v3.0 signature listed beside it. Tried with throwaway keys on the API 34 emulator:
+  a rotated APK installed over a release-key one as an update (same first install time, the old
+  key among its past signatures), and a release-key one installed back over it; with the rollback
+  right revoked in the lineage, the release-key one was refused (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+  An APK still carrying the old lineage was taken over the revoked one, and gave the old key its
+  rollback right back: the revoked lineage has to replace `signing/lineage-v31.bin`.
 
 ## Testing
 

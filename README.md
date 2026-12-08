@@ -33,7 +33,7 @@ Key features include optimized **webview** navigation, real **picture-in-picture
 </p>
 
 <p align="middle">
-    Official releases are published only at <a href='https://github.com/ofirc73/AstryxBook/releases'>github.com/ofirc73/AstryxBook</a>, signed with the same key every time, so each one installs as an update over the last. <a href='https://github.com/ImranR98/Obtainium'>Obtainium</a> installs them from there and keeps the app up to date.
+    Official releases are published only at <a href='https://github.com/ofirc73/AstryxBook/releases'>github.com/ofirc73/AstryxBook</a>, signed by the same key every time (and, on Android 13 and later, by a stronger second key that key handed over to), so each one installs as an update over the last. <a href='https://github.com/ImranR98/Obtainium'>Obtainium</a> installs them from there and keeps the app up to date.
 </p>
 
 <p align="middle">

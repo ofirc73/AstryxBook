@@ -165,14 +165,22 @@ jobs:
         with:
           name: apk-artifact
 
-      - name: Set up Keystore
+      # Two keys (issue 263): the release key signs for Android 8.0-12L, the rotated key for 13 and
+      # later, with signing/lineage-v31.bin proving the release key handed over to it.
+      - name: Set up Keystores
+        env:
+          KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
+          ROTATED_KEYSTORE_FILE: ${{ secrets.ROTATED_KEYSTORE_FILE }}
         run: |
           mkdir -p $RUNNER_TEMP/keystores
-          echo "${{ secrets.KEYSTORE_FILE }}" | base64 --decode > $RUNNER_TEMP/keystores/keystore.jks
-          if [ ! -f $RUNNER_TEMP/keystores/keystore.jks ]; then
-            echo "Failed to decode keystore file"
-            exit 1
-          fi
+          for name in KEYSTORE_FILE ROTATED_KEYSTORE_FILE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The $name secret is empty or missing"
+              exit 1
+            fi
+          done
+          base64 --decode <<< "$KEYSTORE_FILE" > $RUNNER_TEMP/keystores/keystore.jks
+          base64 --decode <<< "$ROTATED_KEYSTORE_FILE" > $RUNNER_TEMP/keystores/rotated.p12
 
       # A fixed build-tools, not the newest on the runner: a new image's apksigner then can't change
       # how releases are signed, or what the check below reads, without a PR. 37.0.0 is the first
@@ -186,28 +194,20 @@ jobs:
           fi
           echo "APKSIGNER=$APKSIGNER" >> "$GITHUB_ENV"
 
-      # The passwords go through the environment (apksigner's env: form): on its command line any
-      # process on the runner could read them.
       - name: Sign and Rename APK
         env:
+          KEYSTORE: ${{ runner.temp }}/keystores/keystore.jks
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          ROTATED_KEYSTORE: ${{ runner.temp }}/keystores/rotated.p12
+          ROTATED_KEYSTORE_PASSWORD: ${{ secrets.ROTATED_KEYSTORE_PASSWORD }}
         run: |
           if [ ! -f app-release.apk ]; then
             echo "APK not found at app-release.apk"
             exit 1
           fi
-          "$APKSIGNER" sign \
-            --ks $RUNNER_TEMP/keystores/keystore.jks \
-            --ks-key-alias ${{ secrets.KEY_ALIAS }} \
-            --ks-pass env:KEYSTORE_PASSWORD \
-            --key-pass env:KEY_PASSWORD \
-            --out "Astryxbook-${{ steps.vars.outputs.version }}.apk" \
-            app-release.apk
-          if [ ! -f "Astryxbook-${{ steps.vars.outputs.version }}.apk" ]; then
-            echo "Failed to produce signed release APK"
-            exit 1
-          fi
+          bash .github/scripts/sign-release.sh "$APKSIGNER" app-release.apk "Astryxbook-${{ steps.vars.outputs.version }}.apk"
 
       # Nothing is published unless every Android version the app supports would accept the APK as
       # an update: signed by the expected key(s), checked per range of versions.
@@ -217,7 +217,7 @@ jobs:
       - name: Clean Up Keystore
         if: always()
         run: |
-          rm -f $RUNNER_TEMP/keystores/keystore.jks
+          rm -rf $RUNNER_TEMP/keystores
 
       - name: Create Release
         uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
