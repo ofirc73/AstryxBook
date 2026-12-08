@@ -261,9 +261,10 @@ class LiveFacebookCanaryTest {
     private fun openPublicPage() =
         openFromFeed(PUBLIC_PAGE_URL, "the public Page", "/^\\/(NASA|profile\\.php)/.test(location.pathname)")
 
-    // [url] opened as a link from the feed, drawn once [atPageJs] holds.
-    private fun openFromFeed(url: String, what: String, atPageJs: String) {
+    // [url] opened as a link from the feed ([onFeed] run there first), drawn once [atPageJs] holds.
+    private fun openFromFeed(url: String, what: String, atPageJs: String, onFeed: () -> Unit = {}) {
         openFeed()
+        onFeed()
         loadInMain(url)
         awaitPage("$what never loaded", "$atPageJs && $FEED_SHOWN_JS")
     }
@@ -2123,6 +2124,39 @@ class LiveFacebookCanaryTest {
     }
 
     @Test
+    fun aGroup_hasHomesTabBar_underItsTopBar_andItsTabsOpenTheirPages() {
+        // m.facebook.com draws a group with no tab bar; group_tab_bar.js keeps the tab bar from the
+        // pages that have one and draws it under the group's top bar (GroupTabBarJsTest). Every one of
+        // Home's tabs must be in it, in order: one whose page the script doesn't know is left out, so
+        // a tab Facebook adds or renames fails here. A real tap on its Friends opens Friends, and
+        // Back comes back to the group with the bar.
+        var homeTabs = ""
+        openFromFeed(TEST_GROUP_URL, "the test group", "location.pathname.indexOf('/groups/') === 0") {
+            homeTabs = eval(TAB_KEYS_JS)
+        }
+        val copy = "document.getElementById('astryx-group-tab-bar')"
+        val copyTabs = "[].map.call($copy.querySelectorAll('[data-astryx-tab]'), function (a) { return a.getAttribute('data-astryx-tab'); }).join(' ')"
+        assertTrue({ "no tab bar on the group (group_tab_bar.js; Home's tabs: $homeTabs) (${pageShape()})" }, app.waitFor(10_000) {
+            eval("!!$copy") == "true"
+        })
+        assertEquals("the group's tab bar isn't Home's", homeTabs, eval(copyTabs))
+        assertEquals("the tab bar isn't right under the group's top bar, with the group's list below it (${pageShape()})", "true", eval(
+            "(function (bar, top, list) { return !!top && !!list && Math.abs(bar.top - top.getBoundingClientRect().bottom) < 2 &&" +
+                " list.getBoundingClientRect().top + parseFloat(getComputedStyle(list).paddingTop) >= bar.bottom - 1; })(" +
+                "$copy.getBoundingClientRect(), window.__astryxPageTopBar(), document.querySelector('[data-astryx-tab-pad]'))"
+        ))
+        assertTrue("the tab bar's Friends couldn't be tapped",
+            app.tapOn(app.mainWebView(), "$copy.querySelector('[data-astryx-tab=friends]')", scroll = false))
+        assertTrue({ "the tab bar's Friends didn't open Friends (${pageShape()})" }, app.waitFor(30_000) {
+            eval("location.pathname.indexOf('/friends') === 0") == "true"
+        })
+        app.pressBack()
+        assertTrue({ "Back from Friends didn't bring the group back with its tab bar (${pageShape()})" }, app.waitFor(30_000) {
+            eval("location.pathname.indexOf('/groups/') === 0 && !!$copy") == "true"
+        })
+    }
+
+    @Test
     fun aPageOpenedAsALink_showsInTheApp() {
         // Facebook answers full loads of some pages with a redirect to its app (intent://); the app
         // opens the web fallback (intentFallbackUrl). A public Page opened as a link must show here,
@@ -2493,6 +2527,12 @@ class LiveFacebookCanaryTest {
 
         // Facebook's tab bar: "on <top>,<bottom>" while it's inside the window, "off ..." when it's
         // scrolled away, "none" without one.
+        // Facebook's tabs by their keys (the first word of each one's aria-label, as group_tab_bar.js
+        // reads it), in order.
+        private const val TAB_KEYS_JS =
+            "[].map.call(document.querySelectorAll('[role=tab][aria-label]'), function (t) {" +
+                " return t.getAttribute('aria-label').split(',')[0].toLowerCase().replace(/[^a-z_]/g, ''); }).join(' ')"
+
         private const val TAB_BAR_JS = """
             (function () {
               var bar = document.querySelector('[role="tablist"]');

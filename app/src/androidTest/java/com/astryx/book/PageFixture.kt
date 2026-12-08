@@ -1,11 +1,13 @@
 package com.astryx.book
 import com.astryx.book.utils.pageScript
 import android.content.Context
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.RawRes
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.assertTrue
+import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -17,14 +19,19 @@ const val FEED_AD_LABEL = "<div class='native-text rslh'><span class='f5' style=
  * fixed-page tests (`*JsTest`) share. Laid out at [width] x [height] (0 leaves it unlaid-out, like a
  * WebView not yet attached; named apart from the WebView's own width and height, which the setup
  * block below sees first); [interfaces] are added (name to object) before each load;
- * [domStorage] turns DOM storage (sessionStorage) on.
+ * [domStorage] turns DOM storage (sessionStorage) on; with [blockNavigations] the page's own
+ * navigations (a script's location.href) are kept in [navigations] instead of loaded.
  */
 class PageFixture(
     private val width: Int = 0,
     private val height: Int = 0,
     private val domStorage: Boolean = false,
     private val interfaces: Map<String, Any> = emptyMap(),
+    private val blockNavigations: Boolean = false,
 ) {
+    /** The addresses the page navigated to, with [blockNavigations]. */
+    val navigations: MutableList<String> = Collections.synchronizedList(mutableListOf())
+
     lateinit var webView: WebView
         private set
 
@@ -45,6 +52,12 @@ class PageFixture(
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String) {
                         latch.countDown()
+                    }
+
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                        if (!blockNavigations) return false
+                        navigations.add(request.url.toString())
+                        return true
                     }
                 }
                 loadDataWithBaseURL(url, html, "text/html", "UTF-8", null)
