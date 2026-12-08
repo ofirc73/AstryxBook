@@ -686,7 +686,9 @@ observer.observe(document.body, { childList: true, subtree: true });
     // Back points left, or right in a mirrored bar.
     const BACK_GLYPHS = ['\u{F30DF}', '\u{F30E1}'];
     // The bar: the nearest ancestor of Back whose first child holds Back, then the title, then
-    // the bar's buttons; the gear goes just before the buttons.
+    // the bar's buttons, in one box (a Page, Comments) or each its own item (a group: ⋯ and
+    // Search, where the gear never showed); the gear goes just before the first button.
+    const isOrHasButton = el => el.matches('[role="button"]') || !!el.querySelector('[role="button"]');
     const findPageBar = () => {
       const back = Array.from(document.querySelectorAll('span'))
         .find(s => BACK_GLYPHS.includes(s.textContent) && s.getBoundingClientRect().top < 160);
@@ -694,12 +696,18 @@ observer.observe(document.body, { childList: true, subtree: true });
       for (let i = 0; branch && i < 3; i++) {
         const bar = branch.parentNode;
         const items = bar ? Array.from(bar.children).filter(el => el.id !== PAGE_BUTTON_ID) : [];
-        if (items.length === 3 && items[0] === branch && items[2].querySelector('[role="button"]')) {
+        if (items.length >= 3 && items[0] === branch && items.slice(2).every(isOrHasButton)) {
           return { title: items[1], slot: items[2] };
         }
         branch = bar;
       }
       return null;
+    };
+    // The colour of the bar's own icons (white on a group's coloured bar), so the gear reads as
+    // one of them; the page's when the bar has no icon to read.
+    const pageBarFill = (slot) => {
+      const icon = Array.from(slot.querySelectorAll('span')).find(s => s.textContent.trim());
+      return icon ? getComputedStyle(icon).color : getFillColor();
     };
     const updatePageButton = () => {
       const existing = document.getElementById(PAGE_BUTTON_ID);
@@ -714,7 +722,7 @@ observer.observe(document.body, { childList: true, subtree: true });
         return;
       }
       if (existing && existing.nextSibling === slot) {
-        existing.querySelector('svg')?.setAttribute('fill', getFillColor());
+        existing.querySelector('svg')?.setAttribute('fill', pageBarFill(slot));
         return;
       }
       existing?.remove();
@@ -773,7 +781,7 @@ observer.observe(document.body, { childList: true, subtree: true });
         justify-content: center;
         pointer-events: auto;
       `);
-      btn.innerHTML = ICON_SVG.replace('%FILL%', getFillColor()).replace(/"28"/g, '"24"');
+      btn.innerHTML = ICON_SVG.replace('%FILL%', pageBarFill(slot)).replace(/"28"/g, '"24"');
       btn.onclick = () => window.AstryxPage
         ? window.AstryxPage.postMessage(JSON.stringify({ call: 'openSettings' }))
         : window.SettingsBridge?.onSettingsToggle?.();
