@@ -2787,3 +2787,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   friends, which it has none of). The highlight fix has no live check of its own: it depends on a
   post's description; the photo page and reel download checks cover the buttons still showing in
   the viewers.
+
+## Settings gear on group pages
+
+- **A group's page has the Settings gear again** (the user's screenshot, 2026-12-08: a group opened
+  from a notification, with no tab bar and no gear). m.facebook.com draws a group as a screen of its
+  own, with its own top bar (Back, the group's name, ⋯ and Search, in the group's colour) and no tab
+  bar, whether it's opened from a notification or as a link (read on the emulator: no
+  `role="tablist"` on the page at all). That's Facebook's; Back goes back to where the group was
+  opened from. The gear the app puts in such a bar was missing there: `scripts.js` looked for a bar
+  of exactly Back, the title and one box holding the bar's buttons, as on a Page or a post's
+  comments, and a group's ⋯ and Search are each an item of the bar. It now takes a bar with any
+  number of buttons after the title and puts the gear before the first, drawn in the colour of the
+  bar's own icons (white on a group's colour; it was black there).
+- Testing: `PageTitleJsTest` (a group's bar, its buttons separate items, white icons on a colour:
+  the gear between the title and ⋯, in white, Search left in place; the Page bar's case checks the
+  same place). Live: `aGroupsTopBar_hasTheSettingsGear_inItsIconsColour` (the test group opened
+  from the feed: the gear in its bar, between the title and the buttons, in the icons' colour).

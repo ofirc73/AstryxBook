@@ -258,10 +258,14 @@ class LiveFacebookCanaryTest {
     }
 
     // A public Page (NASA's) opened as a link from the feed.
-    private fun openPublicPage() {
+    private fun openPublicPage() =
+        openFromFeed(PUBLIC_PAGE_URL, "the public Page", "/^\\/(NASA|profile\\.php)/.test(location.pathname)")
+
+    // [url] opened as a link from the feed, drawn once [atPageJs] holds.
+    private fun openFromFeed(url: String, what: String, atPageJs: String) {
         openFeed()
-        loadInMain(PUBLIC_PAGE_URL)
-        awaitPage("the public Page never loaded", "/^\\/(NASA|profile\\.php)/.test(location.pathname) && $FEED_SHOWN_JS")
+        loadInMain(url)
+        awaitPage("$what never loaded", "$atPageJs && $FEED_SHOWN_JS")
     }
 
     // The public photo's page in the main view, opened from the feed or from the page already there.
@@ -2094,6 +2098,28 @@ class LiveFacebookCanaryTest {
         eval("[].forEach.call(document.querySelectorAll('video'), function (v) { v.pause(); }); 1")
         assertTrue({ "the screen stayed kept on with the reel paused (${eval(VIDEO_STATE_JS)})" },
             app.waitFor(15_000) { !keptOn() })
+    }
+
+    @Test
+    fun aGroupsTopBar_hasTheSettingsGear_inItsIconsColour() {
+        // Facebook draws a group without its tab bar (opened from a notification or a link alike), so
+        // the gear scripts.js puts in the group's own top bar is the page's only way to Settings. Its
+        // ⋯ and Search are items of the bar, not one box (findPageBar; PageTitleJsTest), and white
+        // on the group's colour.
+        openFromFeed(TEST_GROUP_URL, "the test group", "location.pathname.indexOf('/groups/') === 0")
+        val gear = "document.getElementById('custom-settings-btn-page')"
+        assertTrue({ "no Settings gear in the group's top bar (scripts.js findPageBar) (${pageShape()})" }, app.waitFor(10_000) {
+            eval("!!$gear && $gear.getClientRects().length > 0") == "true"
+        })
+        assertEquals("the gear isn't between the group's title and its buttons, in their row (${pageShape()})", "true", eval(
+            "(function (g, b, t) { return t.right <= g.left + 1 && g.right <= b.left + 1 && Math.abs(g.top - b.top) < 2; })(" +
+                "$gear.getBoundingClientRect(), $gear.nextElementSibling.getBoundingClientRect(), " +
+                "$gear.previousElementSibling.getBoundingClientRect())"
+        ))
+        assertEquals("the gear isn't drawn in the colour of the bar's icons", "true", eval(
+            "(function (icon) { return !!icon && getComputedStyle(icon).color === getComputedStyle($gear.querySelector('svg')).fill; })(" +
+                "[].filter.call($gear.nextElementSibling.querySelectorAll('span'), function (s) { return s.textContent.trim(); })[0])"
+        ))
     }
 
     @Test
