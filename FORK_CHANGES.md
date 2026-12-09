@@ -266,6 +266,12 @@ rewritten to the new one, keeping its schedule.
   by `OpenNewPostJsTest` (posts from a group or a friend's profile left to Facebook) and the live
   check `aPagesNewestPost_opensFromItsTime`; where a post lands isn't checked live (the checks
   never post).
+- ... in Facebook in Hebrew too. A post's time there is written between right-to-left marks, the
+  closing one doubled ("5 ימים"), where English has left-to-right ones ("5d"): `open_new_post.js`
+  found no post time and the profile stayed (read on the owner's phone, 2026-12-09, where the
+  loosened pattern opened his newest post). Covered by `OpenNewPostJsTest` (a profile's posts in
+  Hebrew). No live check: it would mean switching the test account's Facebook to Hebrew, which
+  every other check reads in English.
 - Back no longer does nothing while a page is loading. Back first asks the page (`scripts.js`
   `backHandlerNB`) whether it closes something of its own; a page whose scripts hadn't run yet
   gave no answer, and a busy page answered late or never, and Back was then ignored (found on
