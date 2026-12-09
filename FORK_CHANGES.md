@@ -934,7 +934,9 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   which `messages_tab.js` finds it by) opening Messages in the layer.
 - `keepScreenOnWhileVideo_keepsItOnWhileAReelPlays`: Keep screen on (while a video plays) keeping
   the screen on for a playing reel and letting it go once paused (`video_playing.js`; the unit test
-  `KeepScreenOnTest`).
+  `KeepScreenOnTest`). It pauses the reel once it has played 3 s: paused by a script in its first
+  seconds, Facebook's own player plays it again (its `play()`, 0.8 s on; the check failed 3 times in
+  4 on 2026-12-09, issue 277), where a reel paused later stays paused.
 - `aPageOpenedAsALink_showsInTheApp`: a public Page opened as a link showing in the app; a load
   Facebook sent to its app (`intent://`, `intentFallbackUrl`) is noted.
 - `aPagesNewestPost_opensFromItsTime`: a public Page's newest post found by its time, as

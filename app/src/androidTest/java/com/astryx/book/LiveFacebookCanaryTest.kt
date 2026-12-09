@@ -2096,6 +2096,12 @@ class LiveFacebookCanaryTest {
         }
         assertTrue({ "the screen isn't kept on while the reel plays (video_playing.js: ${eval(VIDEO_STATE_JS)})" },
             app.waitFor(15_000) { keptOn() })
+        // Paused by a script in its first seconds, the reel is played again by Facebook's own player
+        // (its play(), 0.8 s after the pause; read on the emulator, 2026-12-09): paused once it has
+        // played 3 s, it stays paused.
+        assertTrue({ "the reel never played 3 s (${eval(VIDEO_STATE_JS)})" }, app.waitFor(15_000) {
+            eval("(function (v) { return !!v && !v.paused && v.currentTime >= 3; })(document.querySelector('video'))") == "true"
+        })
         eval("[].forEach.call(document.querySelectorAll('video'), function (v) { v.pause(); }); 1")
         assertTrue({ "the screen stayed kept on with the reel paused (${eval(VIDEO_STATE_JS)})" },
             app.waitFor(15_000) { !keptOn() })
