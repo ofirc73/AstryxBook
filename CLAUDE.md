@@ -486,12 +486,14 @@ user-visible change.
   `data-markup-text-ref-key` (`….count`). Facebook's updater sets every badge's hidden state on each
   update but a number only when it changed, and empties Home's count on a tap on Home, so a badge
   can come back empty (a red blob): `empty_badges.js` hides a tab badge with no number.
-- m.facebook.com draws a group (`/groups/<id>/…`), a profile and a Page with their own top bar and
-  no tab bar at all (a profile and a Page have their sections' tab list, Posts/About, which is
+- m.facebook.com draws a group (`/groups/<id>/…`), a profile, a Page and a post opened by a tap
+  (`/story.php`) with their own top bar and no tab bar at all (a profile and a Page have their sections' tab list, Posts/About, which is
   `role="tablist"` too: Facebook's own is the one with a `feed` tab). `tab_bar_copy.js` keeps the
   tab bar from pages that have one (`localStorage` `astryxTabBar`: each tab's key, the first word of
   its aria-label, English in any language, and plain icon) and draws a copy under the screen's bar
-  (found through `scripts.js`'s `__astryxPageTopBar`; which screens: `wantsCopy`). Facebook's page
+  (found through `scripts.js`'s `__astryxPageTopBar`; which screens: `wantsCopy`), in the page's
+  theme colour and the icons' colour kept for that theme (Facebook's dark mode is its own menu's
+  setting, not the phone's; in Hebrew its tabs run right to left, kept in their screen order). Facebook's page
   handles every touch itself (cancels the click; its CSS takes `pointer-events` off links and spans
   and off the screen's box), so the copy takes its touches in window capture and opens the tab under
   the finger by a full load; it sits right after the screen's bar so Facebook's sheets cover it. A

@@ -2805,17 +2805,19 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   same place). Live: `aGroupsTopBar_hasTheSettingsGear_inItsIconsColour` (the test group opened
   from the feed: the gear in its bar, between the title and the buttons, in the icons' colour).
 
-## Facebook's tab bar on groups, profiles and Pages
+## Facebook's tab bar on groups, profiles, Pages and posts
 
-- **A group's, a profile's and a Page's screen have Facebook's tab bar** (Home, Friends, Messages,
-  Notifications…), under the screen's own top bar, as Home has it under its header. m.facebook.com
-  draws those screens with no tab bar at all (a profile and a Page have their sections' tabs, Posts,
+- **A group's, a profile's, a Page's and a post's screen have Facebook's tab bar** (Home, Friends,
+  Messages, Notifications…), under the screen's own top bar, as Home has it under its header.
+  m.facebook.com draws those screens with no tab bar at all (a profile and a Page have their sections' tabs, Posts,
   About, Photos, Reels, in its place), so the bar is the app's copy: `tab_bar_copy.js` (main view)
   keeps the tab bar from the pages that have one (each tab's key, the first word of its aria-label,
   English in any language; its icon, the plain one, as a selected tab shows a filled one; their
   order on the screen) and draws it on a group's screen (`/groups/<id>/…`) and on a profile's or a
   Page's (`/profile.php`, `/people/<name>/<id>/`, `/<name>/`, with its sections' tabs; not search
-  results), the screen's list moved down by its height. Facebook's tab bar is told from a profile's
+  results) and on a post's (`/story.php`, as a post opens from its time in the feed or on a Page,
+  `/permalink.php`, `/<name>/posts/<id>/`; a full load of a post shows it on Home, which has the
+  tab bar), the screen's list moved down by its height. Facebook's tab bar is told from a profile's
   sections by its Home tab, so the sections are never kept as it. Its tabs can't be Facebook's own
   (a tab's tap is an action of the screen it was drawn for): a tap loads the tab's page in full
   (Home `/`, Friends, Messages, Notifications, Marketplace, Menu, Video, Groups, your profile…), a
@@ -2823,6 +2825,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   goes where Facebook's own Messages tab goes (`messages_tab.js`'s address: the Messages layer with
   Messages in desktop mode). No badges (a copy's numbers would go stale). A tab whose page the
   script doesn't know is left out.
+- In Facebook's dark mode (its menu's Dark mode: Facebook picks it on its server, not from the
+  phone's) the copy takes the page's background and white icons, as Facebook's tab bar has there;
+  the icons' colour is kept for each theme, so one seen in light mode isn't used in dark mode. With
+  AMOLED black on, it goes black with the page. In a right-to-left language (Hebrew) Facebook's tabs
+  run right to left, Home on the right, and so do the copy's: it keeps them in their order on the
+  screen. All checked on the emulator with the test account's Facebook in dark mode and in Hebrew
+  (2026-12-09), on a group, a Page, a profile and a post, a tab's tap and Back included.
 - Found on the emulator while building it: the copy has to take its own touches. Facebook's screen
   box takes none (`pointer-events: none`, inherited), its stylesheet takes them off links and spans
   too, and its page handles every touch itself and cancels the browser's click; the copy takes its
@@ -2834,10 +2843,16 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   an unknown tab left out, a badge's number not taken for an icon; drawn under a group's bar at
   the tabs' height, not the list's, the list moved down; a tab's touch opens its page and Facebook's
   page never sees it; a sheet Facebook opens covers it; drawn on a profile and a Page at each of
-  their addresses, their sections' tabs not kept; none on a post's page or search results).
+  their addresses, their sections' tabs not kept; drawn on a post's page at each of its addresses;
+  none on search results or a photo's page; in dark mode Facebook's dark colours, then the ones kept
+  from a dark tab bar, black with AMOLED black, the light ones kept apart; in a right-to-left tab
+  bar the tabs' order on the screen, their labels between left-to-right marks).
   `PageFixture` can keep a page's navigations instead of loading them (`blockNavigations`), and the
   top bars the group and Page tests use are in `PageBars`. Live:
   `aGroup_hasHomesTabBar_underItsTopBar_andItsTabsOpenTheirPages` (Home's tabs, all of them in
   order, on the test group, under its bar; a real tap on its Friends opens Friends, and Back
-  brings the group back with the bar) and `aPageAndAProfile_haveHomesTabBar_underTheirTopBar`
-  (the same tabs under NASA's Page's bar and the test account's own profile's).
+  brings the group back with the bar) and `aPageItsPostAndAProfile_haveHomesTabBar_underTheirTopBar`
+  (the same tabs under NASA's Page's bar, its newest post's, opened from its time, and the test
+  account's own profile's). Dark mode and a right-to-left Facebook have no live check: each is a
+  setting of the test account's Facebook (its menu's Dark mode and Language), which every other
+  check reads in English and light; they were checked by hand on the emulator, as above.

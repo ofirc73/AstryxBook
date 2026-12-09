@@ -10,13 +10,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * tab_bar_copy.js: m.facebook.com draws a group, a profile and a Page without its tab bar
+ * tab_bar_copy.js: m.facebook.com draws a group, a profile, a Page and a post without its tab bar
  * (2026-12-08), so the script keeps the tab bar from the pages that have one and draws it under the
  * screen's top bar. The tab bar is built as read on the emulator: each tab's key the first word of
  * its aria-label, its badge under a "hidden" key before its icon, the list's box taller than its
  * tabs (Notifications); the screen as there: its fixed top bar ([PageBars]), its list padded down
  * by the bar's height, in a box that takes no touches; a profile's and a Page's with its sections'
- * tabs (Posts, About) in the list.
+ * tabs (Posts, About) in the list. Facebook's dark mode (its menu's) is its theme colour and white
+ * icons, as read there on 2026-12-09, and in Hebrew its tabs run right to left, each aria-label
+ * between left-to-right marks.
  */
 @RunWith(AndroidJUnit4::class)
 class TabBarCopyJsTest {
@@ -25,15 +27,15 @@ class TabBarCopyJsTest {
 
     // Home's tab bar (Home selected: its filled icon "h"), then Notifications' (its filled "N");
     // a tab whose page the script doesn't know ("shops") is left out.
-    private fun rememberTheTabBar() {
-        page.load("https://m.facebook.com/", tabBar(selected = "feed"))
+    private fun rememberTheTabBar(rtl: Boolean = false) {
+        page.load("https://m.facebook.com/", tabBar(selected = "feed", rtl = rtl))
         page.eval("localStorage.removeItem('astryxTabBar'); 1")
         page.run(R.raw.tab_bar_copy)
         assertTrue("Home's tab bar wasn't kept", page.waitFor { page.eval("localStorage.getItem('astryxTabBar') !== null") == "true" })
-        page.load("https://m.facebook.com/notifications/", tabBar(selected = "notifications"))
+        page.load("https://m.facebook.com/notifications/", tabBar(selected = "notifications", rtl = rtl))
         page.run(R.raw.tab_bar_copy)
         assertTrue("Notifications' tab bar wasn't kept", page.waitFor {
-            page.eval("JSON.parse(localStorage.getItem('astryxTabBar')).tabs[0].glyph") == "\"H\""
+            page.eval("JSON.parse(localStorage.getItem('astryxTabBar')).tabs.filter(function (t) { return t.key === 'feed'; })[0].glyph") == "\"H\""
         })
     }
 
@@ -44,6 +46,17 @@ class TabBarCopyJsTest {
     }
 
     private fun copyShown() = page.eval("!!document.getElementById('$BAR_ID')") == "true"
+
+    private fun copyKeys() = page.eval(
+        "[].map.call(document.querySelectorAll('#$BAR_ID [data-astryx-tab]'), function (a) {" +
+            " return a.getAttribute('data-astryx-tab'); }).join(' ')"
+    )
+
+    // The copy's background and its icons' colour.
+    private fun copyColours() = page.eval(
+        "(function (bar) { return getComputedStyle(bar).backgroundColor + ' ' + getComputedStyle(bar.querySelector('span')).color; })(" +
+            "document.getElementById('$BAR_ID'))"
+    )
 
     @Test
     fun aGroup_showsTheTabBarKept_underItsTopBar_withItsListMovedDown() {
@@ -112,19 +125,28 @@ class TabBarCopyJsTest {
         for (path in listOf("/profile.php?id=4", "/NASA/", "/people/Some-Name/100/")) {
             openScreen(path, PROFILE_SCREEN)
             assertTrue("no tab bar at $path", page.waitFor { copyShown() })
-            assertEquals("the tab bar at $path", "\"feed friends notifications\"", page.eval(
-                "[].map.call(document.querySelectorAll('#$BAR_ID [data-astryx-tab]'), function (a) {" +
-                    " return a.getAttribute('data-astryx-tab'); }).join(' ')"
-            ))
+            assertEquals("the tab bar at $path", "\"feed friends notifications\"", copyKeys())
             assertEquals("the sections' tabs were kept at $path", kept, page.eval("localStorage.getItem('astryxTabBar')"))
         }
     }
 
-    // A post's own page and search results have a top bar and tabs too, but aren't a profile.
+    // A post opened from the feed or a Page (by its time) is a screen of its own too, with no
+    // sections' tabs; a full load of it shows it on Home instead, which has the tab bar.
     @Test
-    fun aPostsPageOrSearchResults_getNoTabBar() {
+    fun aPostsOwnPage_showsTheTabBar() {
         rememberTheTabBar()
-        for (path in listOf("/NASA/posts/123/", "/search_results/?q=nasa")) {
+        for (path in listOf("/story.php?story_fbid=1&id=2", "/permalink.php?story_fbid=1&id=2", "/NASA/posts/123/")) {
+            openScreen(path, POST_SCREEN)
+            assertTrue("no tab bar at $path", page.waitFor { copyShown() })
+            assertEquals("the tab bar at $path", "\"feed friends notifications\"", copyKeys())
+        }
+    }
+
+    // Search results have a top bar and tabs too, but aren't a profile; nor is a post's photo.
+    @Test
+    fun searchResultsOrAPhoto_getNoTabBar() {
+        rememberTheTabBar()
+        for (path in listOf("/search_results/?q=nasa", "/NASA/photos/123/")) {
             openScreen(path, PROFILE_SCREEN)
             Thread.sleep(1000)
             assertEquals("a tab bar at $path", "false", page.eval("!!document.getElementById('$BAR_ID')"))
@@ -132,30 +154,84 @@ class TabBarCopyJsTest {
         }
     }
 
+    // Facebook's dark mode: the copy takes the page's background and the icons' colour kept from a
+    // tab bar in that theme, else Facebook's white on dark; each theme's colour is kept apart.
+    // AMOLED black (amoled_black.js) turns the theme colour black once the page is drawn.
+    @Test
+    fun inDarkMode_theTabBarIsDark_inEachThemesColours_andGoesBlackWithAmoledBlack() {
+        rememberTheTabBar()
+        openScreen("/groups/123/", screen(GROUP_BAR, "Group", theme = DARK))
+        assertTrue("no tab bar on the dark group", page.waitFor { copyShown() })
+        assertEquals("not Facebook's dark colours with none kept for dark mode",
+            "\"rgb(36, 37, 38) rgb(255, 255, 255)\"", copyColours())
+
+        page.load("https://m.facebook.com/?n=2", tabBar(selected = "feed", theme = DARK, color = DARK_ICONS))
+        page.run(R.raw.tab_bar_copy)
+        assertTrue("the dark tab bar's colour wasn't kept", page.waitFor {
+            page.eval("JSON.parse(localStorage.getItem('astryxTabBar')).colors['$DARK']") == "\"$DARK_ICONS\""
+        })
+        openScreen("/groups/123/?n=2", screen(GROUP_BAR, "Group", theme = DARK))
+        assertTrue(page.waitFor { copyShown() })
+        assertEquals("not the dark tab bar's colours", "\"rgb(36, 37, 38) $DARK_ICONS\"", copyColours())
+
+        page.eval("document.querySelector('meta[name=theme-color]').setAttribute('content', '#000000');" +
+            " document.body.appendChild(document.createElement('div')); 1")
+        assertTrue("the tab bar didn't go black with the page (${copyColours()})", page.waitFor {
+            copyColours() == "\"rgb(0, 0, 0) rgb(255, 255, 255)\""
+        })
+
+        openScreen("/groups/123/?n=3", GROUP_SCREEN)
+        assertTrue(page.waitFor { copyShown() })
+        assertEquals("the light colours weren't kept", "\"rgb(255, 255, 255) $LIGHT_ICONS\"", copyColours())
+    }
+
+    // Facebook in Hebrew lays its tabs out right to left (Home on the right): the copy keeps their
+    // order on the screen.
+    @Test
+    fun inARightToLeftLanguage_theTabBarRunsAsFacebooksDoes() {
+        rememberTheTabBar(rtl = true)
+        openScreen()
+        assertTrue("no tab bar on the group", page.waitFor { copyShown() })
+        assertEquals("\"notifications friends feed\"", copyKeys())
+        assertEquals("not each tab's plain icon", "\"n F H\"", page.eval(
+            "[].map.call(document.querySelectorAll('#$BAR_ID [data-astryx-tab]'), function (a) { return a.textContent; }).join(' ')"
+        ))
+    }
+
     private companion object {
         const val BAR_ID = "astryx-tab-bar-copy"
 
-        // One tab: its badge (a number under a "hidden" key) before its icon, [glyph].
-        fun tab(key: String, index: Int, glyph: String, selected: Boolean) =
-            "<div role='tab' aria-label='$key, $index of 4' aria-selected='$selected' style='width:100px;height:50px'>" +
+        const val DARK = "#242526"
+        const val LIGHT_ICONS = "rgb(101, 103, 107)"
+        const val DARK_ICONS = "rgb(228, 230, 235)"
+        // Around a tab's aria-label in a right-to-left language.
+        const val LRM = "\u200E"
+
+        // One tab: its badge (a number under a "hidden" key) before its icon, [glyph], in [color].
+        fun tab(key: String, index: Int, glyph: String, selected: Boolean, color: String, rtl: Boolean): String {
+            val label = if (rtl) "$LRM$key, $index of 4$LRM" else "$key, $index of 4"
+            return "<div role='tab' aria-label='$label' aria-selected='$selected' style='width:100px;height:50px'>" +
                 "<div data-hidden-ref-key='$key.pill.jewel.hidden'><span>9</span></div>" +
-                "<span style='font-size:24px;color:rgb(101, 103, 107)'>$glyph</span></div>"
+                "<span style='font-size:24px;color:$color'>$glyph</span></div>"
+        }
 
         // The tab bar with [selected]'s tab selected, its icon then the filled one (lower case for
-        // Home, upper case for Notifications, as each differs from the plain one).
-        fun tabBar(selected: String) =
-            "<html><head><meta name='viewport' content='width=device-width'></head><body style='margin:0'>" +
-                "<div role='tablist' style='display:flex;height:94px'>" +
-                tab("feed", 1, if (selected == "feed") "h" else "H", selected == "feed") +
-                tab("friends", 2, "F", false) +
-                tab("shops", 3, "S", false) +
-                tab("notifications", 4, if (selected == "notifications") "N" else "n", selected == "notifications") +
+        // Home, upper case for Notifications, as each differs from the plain one), in [theme];
+        // right to left with [rtl].
+        fun tabBar(selected: String, theme: String = "#ffffff", color: String = LIGHT_ICONS, rtl: Boolean = false) =
+            "<html><head><meta name='viewport' content='width=device-width'><meta name='theme-color' content='$theme'></head>" +
+                "<body style='margin:0'><div role='tablist' style='display:flex;height:94px;direction:${if (rtl) "rtl" else "ltr"}'>" +
+                tab("feed", 1, if (selected == "feed") "h" else "H", selected == "feed", color, rtl) +
+                tab("friends", 2, "F", false, color, rtl) +
+                tab("shops", 3, "S", false, color, rtl) +
+                tab("notifications", 4, if (selected == "notifications") "N" else "n", selected == "notifications", color, rtl) +
                 "</div></body></html>"
 
         // A screen of its own: its fixed top bar ([bar]), its list padded down by the bar's height
         // and starting with [content], in a box that takes no touches.
-        fun screen(bar: String, content: String) =
-            "<html><head><meta name='viewport' content='width=device-width'></head><body style='margin:0'>" +
+        fun screen(bar: String, content: String, theme: String = "#ffffff") =
+            "<html><head><meta name='viewport' content='width=device-width'><meta name='theme-color' content='$theme'></head>" +
+                "<body style='margin:0'>" +
                 "<div id='screen' style='pointer-events:none'>" +
                 "<div id='header' style='position:fixed;top:0;left:0;width:411px;height:45px;z-index:1;pointer-events:auto'>$bar</div>" +
                 "<div id='list' data-type='vscroller' style='position:relative;z-index:0;padding-top:45px'>" +
@@ -163,6 +239,9 @@ class TabBarCopyJsTest {
                 "</div></body></html>"
 
         val GROUP_SCREEN = screen(GROUP_BAR, "Group")
+
+        // A post's: the post, no sections' tabs.
+        val POST_SCREEN = screen(PAGE_BAR, "A post")
 
         // A profile's or a Page's: its sections' tabs (no "feed" among them) under its cover.
         val PROFILE_SCREEN = screen(
