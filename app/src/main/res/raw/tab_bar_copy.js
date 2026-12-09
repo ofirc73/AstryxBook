@@ -16,9 +16,10 @@
   var BAR_ID = 'astryx-tab-bar-copy';
   var PAD = 'data-astryx-tab-pad';
   // A tab's page by its key, the first word of its aria-label ("notifications, 3 new, 4 of 5"),
-  // English whatever Facebook's language. A tab whose key isn't here is left out of the copy.
+  // English whatever Facebook's language. A tab whose key isn't here is left out of the copy. Reels'
+  // tab opens a reel (/reel/<id>); /reels/ is Facebook's way into it by a load (read on a phone, 2026-12-09).
   var PAGES = {
-    feed: '/', friends: '/friends/', messages: '/messages/', notifications: '/notifications/',
+    feed: '/', friends: '/friends/', messages: '/messages/', reels: '/reels/', notifications: '/notifications/',
     marketplace: '/marketplace/', menu: '/bookmarks/', bookmarks: '/bookmarks/', video: '/watch/',
     watch: '/watch/', groups: '/groups/', profile: '/profile.php', dating: '/dating/', gaming: '/gaming/'
   };

@@ -27,12 +27,12 @@ class TabBarCopyJsTest {
 
     // Home's tab bar (Home selected: its filled icon "h"), then Notifications' (its filled "N");
     // a tab whose page the script doesn't know ("shops") is left out.
-    private fun rememberTheTabBar(rtl: Boolean = false) {
-        page.load("https://m.facebook.com/", tabBar(selected = "feed", rtl = rtl))
+    private fun rememberTheTabBar(rtl: Boolean = false, keys: List<String> = TABS) {
+        page.load("https://m.facebook.com/", tabBar(selected = "feed", rtl = rtl, keys = keys))
         page.eval("localStorage.removeItem('astryxTabBar'); 1")
         page.run(R.raw.tab_bar_copy)
         assertTrue("Home's tab bar wasn't kept", page.waitFor { page.eval("localStorage.getItem('astryxTabBar') !== null") == "true" })
-        page.load("https://m.facebook.com/notifications/", tabBar(selected = "notifications", rtl = rtl))
+        page.load("https://m.facebook.com/notifications/", tabBar(selected = "notifications", rtl = rtl, keys = keys))
         page.run(R.raw.tab_bar_copy)
         assertTrue("Notifications' tab bar wasn't kept", page.waitFor {
             page.eval("JSON.parse(localStorage.getItem('astryxTabBar')).tabs.filter(function (t) { return t.key === 'feed'; })[0].glyph") == "\"H\""
@@ -198,8 +198,23 @@ class TabBarCopyJsTest {
         ))
     }
 
+    // The six tabs of Home on the owner's phone (2026-12-09), Reels among them (the test account has
+    // no Reels tab, so the live checks never see one): each copied in its place, Reels opening it.
+    @Test
+    fun everyTabOfHome_reelsIncluded_isCopiedInItsPlace() {
+        rememberTheTabBar(keys = SIX_TABS)
+        openScreen()
+        assertTrue("no tab bar on the group", page.waitFor { copyShown() })
+        assertEquals("\"${SIX_TABS.joinToString(" ")}\"", copyKeys())
+        assertEquals("\"https://m.facebook.com/reels/\"", page.eval("document.querySelector('#$BAR_ID [data-astryx-tab=reels]').href"))
+    }
+
     private companion object {
         const val BAR_ID = "astryx-tab-bar-copy"
+
+        // Home's tabs: "shops", a tab the script doesn't know, is left out of the copy.
+        val TABS = listOf("feed", "friends", "shops", "notifications")
+        val SIX_TABS = listOf("feed", "friends", "messages", "reels", "notifications", "marketplace")
 
         const val DARK = "#242526"
         const val LIGHT_ICONS = "rgb(101, 103, 107)"
@@ -208,23 +223,26 @@ class TabBarCopyJsTest {
         const val LRM = "\u200E"
 
         // One tab: its badge (a number under a "hidden" key) before its icon, [glyph], in [color].
-        fun tab(key: String, index: Int, glyph: String, selected: Boolean, color: String, rtl: Boolean): String {
-            val label = if (rtl) "$LRM$key, $index of 4$LRM" else "$key, $index of 4"
+        fun tab(key: String, index: Int, count: Int, glyph: String, selected: Boolean, color: String, rtl: Boolean): String {
+            val label = if (rtl) "$LRM$key, $index of $count$LRM" else "$key, $index of $count"
             return "<div role='tab' aria-label='$label' aria-selected='$selected' style='width:100px;height:50px'>" +
                 "<div data-hidden-ref-key='$key.pill.jewel.hidden'><span>9</span></div>" +
                 "<span style='font-size:24px;color:$color'>$glyph</span></div>"
         }
 
-        // The tab bar with [selected]'s tab selected, its icon then the filled one (lower case for
-        // Home, upper case for Notifications, as each differs from the plain one), in [theme];
-        // right to left with [rtl].
-        fun tabBar(selected: String, theme: String = "#ffffff", color: String = LIGHT_ICONS, rtl: Boolean = false) =
+        // A tab's icon: Home's and Notifications' filled when selected (lower case for Home, upper
+        // case for Notifications, as each differs from the plain one), the others' key's initial.
+        fun glyph(key: String, selected: Boolean) = when (key) {
+            "feed" -> if (selected) "h" else "H"
+            "notifications" -> if (selected) "N" else "n"
+            else -> key.take(1).uppercase()
+        }
+
+        // The tab bar of [keys] with [selected]'s tab selected, in [theme]; right to left with [rtl].
+        fun tabBar(selected: String, theme: String = "#ffffff", color: String = LIGHT_ICONS, rtl: Boolean = false, keys: List<String> = TABS) =
             "<html><head><meta name='viewport' content='width=device-width'><meta name='theme-color' content='$theme'></head>" +
                 "<body style='margin:0'><div role='tablist' style='display:flex;height:94px;direction:${if (rtl) "rtl" else "ltr"}'>" +
-                tab("feed", 1, if (selected == "feed") "h" else "H", selected == "feed", color, rtl) +
-                tab("friends", 2, "F", false, color, rtl) +
-                tab("shops", 3, "S", false, color, rtl) +
-                tab("notifications", 4, if (selected == "notifications") "N" else "n", selected == "notifications", color, rtl) +
+                keys.mapIndexed { i, key -> tab(key, i + 1, keys.size, glyph(key, key == selected), key == selected, color, rtl) }.joinToString("") +
                 "</div></body></html>"
 
         // A screen of its own: its fixed top bar ([bar]), its list padded down by the bar's height
