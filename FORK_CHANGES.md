@@ -2841,6 +2841,11 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   run right to left, Home on the right, and so do the copy's: it keeps them in their order on the
   screen. All checked on the emulator with the test account's Facebook in dark mode and in Hebrew
   (2026-12-09), on a group, a Page, a profile and a post, a tab's tap and Back included.
+- A Reels tab is copied too. Facebook shows some accounts a sixth tab, Reels (the owner's phone:
+  Home, Friends, Messages, Reels, Notifications, Marketplace; the test account has none), which the
+  copy left out as a tab it didn't know. It opens Facebook's Reels by a load of `/reels/` (Facebook's
+  own tab opens a reel, `/reel/<id>`). Found on the phone with v1.58.1 (2026-12-09), where the copy
+  showed on a profile, a post, the groups list and a group, its Friends and Home opening.
 - Found on the emulator while building it: the copy has to take its own touches. Facebook's screen
   box takes none (`pointer-events: none`, inherited), its stylesheet takes them off links and spans
   too, and its page handles every touch itself and cancels the browser's click; the copy takes its
@@ -2855,7 +2860,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   their addresses, their sections' tabs not kept; drawn on a post's page at each of its addresses;
   none on search results or a photo's page; in dark mode Facebook's dark colours, then the ones kept
   from a dark tab bar, black with AMOLED black, the light ones kept apart; in a right-to-left tab
-  bar the tabs' order on the screen, their labels between left-to-right marks).
+  bar the tabs' order on the screen, their labels between left-to-right marks; a Home of six tabs,
+  Reels among them, copied whole, Reels opening `/reels/`). No live check for Reels: the test
+  account's Home has no Reels tab (a live check compares the copy with all of Home's tabs, so it
+  would see a tab left out there).
   `PageFixture` can keep a page's navigations instead of loading them (`blockNavigations`), and the
   top bars the group and Page tests use are in `PageBars`. Live:
   `aGroup_hasHomesTabBar_underItsTopBar_andItsTabsOpenTheirPages` (Home's tabs, all of them in
