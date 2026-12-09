@@ -2145,13 +2145,15 @@ class LiveFacebookCanaryTest {
     }
 
     @Test
-    fun aPageAndAProfile_haveHomesTabBar_underTheirTopBar() {
+    fun aPageItsPostAndAProfile_haveHomesTabBar_underTheirTopBar() {
         // A Page and a profile are drawn with no tab bar too, their sections' tabs (Posts, About)
         // in its place: tab_bar_copy.js draws Home's under their top bar, and never takes their
-        // sections for it.
+        // sections for it. So is a post opened from its time (at /story.php).
         var homeTabs = ""
         openPublicPage { homeTabs = eval(TAB_KEYS_JS) }
         assertHomesTabBarCopied("the Page", homeTabs)
+        openPagesNewestPost()
+        assertHomesTabBarCopied("the Page's post", homeTabs)
         loadInMain("https://m.facebook.com/profile.php")
         awaitPage("your profile never loaded", "location.pathname === '/profile.php' && $FEED_SHOWN_JS")
         assertHomesTabBarCopied("your profile", homeTabs)
@@ -2193,6 +2195,11 @@ class LiveFacebookCanaryTest {
         // post. Checked on a public Page's posts, laid out the same; the composer's snackbar after
         // posting can't be checked live (the checks never post).
         openPublicPage()
+        openPagesNewestPost()
+    }
+
+    // The newest post on the Page on screen, opened from its time (open_new_post.js finds it).
+    private fun openPagesNewestPost() {
         assertTrue({ "open_new_post.js finds no post's time on the Page (a time between left-to-right marks, then the " +
             "audience icon, in a data-action-id) (${pageShape()})" }, app.waitFor(30_000) {
             eval("!!(window.__astryxNewestPostTime && window.__astryxNewestPostTime())") == "true"
