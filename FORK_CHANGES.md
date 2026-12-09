@@ -1865,6 +1865,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   share. Now a share is taken once (`startRequest` in `IncomingIntents.kt`); an intent from Recents'
   history opens the start page, a link included. Covered by `IncomingIntentsTest`,
   `ShareIntoFacebookTest` (the app created again; a share marked as from history) and `LinksTest`.
+- A page left over from an earlier share no longer ends the next one. A share's page waits up to
+  20 s for Facebook's composer (45 s for the story creator) and then tells the app it gave up, which
+  ended whatever share was in progress: a new share made meanwhile lost its files, with "Couldn't
+  open Facebook's composer" said for the old one (found in CI, 2026-12-09: a feed share's page from a test
+  five before gave up during a story share, whose second photo never got its creator). Each page
+  message now carries its share's number (`ShareMediaQueue.id`), and the app ignores an earlier
+  share's (`ShareMediaBridge`). Covered by `ShareIntoFacebookTest` (an earlier share's failure, then
+  a file asked for and given). No live check: it's between the app and its own script, whatever
+  Facebook's page.
 
 ## Camera for a page's file request
 

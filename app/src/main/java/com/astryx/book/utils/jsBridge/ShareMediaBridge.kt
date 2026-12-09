@@ -53,7 +53,8 @@ internal object HomeComposer {
  * name, type) followed by its bytes, as an ArrayBuffer where WebView supports one, else as base64.
  * Without WebView's message listener (WebView older than 83) there's no way to share.
  *
- * Page messages (JSON), each with the share's target (ShareTarget.key): {call: "next"} (one
+ * Page messages (JSON), each with the share's target (ShareTarget.key) and number (share,
+ * [ShareMediaQueue.id]; an earlier share's are dropped, its "next" and "all" answered as done): {call: "next"} (one
  * file), {call: "all"} (every file left), {call: "finished"}, {call: "failed", reason}; and, while
  * a feed or group share's files wait, {call: "tap", x, y, width} (a real tap on Home's or the
  * group's composer box, at a point of the visual viewport, [width] CSS px wide; on an auto share, on
@@ -71,7 +72,16 @@ fun installShareMediaBridge(webView: WebView, context: Context) {
         if (!isMainFrame || !isFacebookWebUrl(origin.toString())) return@addWebMessageListener
         val msg = message.data?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return@addWebMessageListener
         val target = ShareTarget.ofKey(msg.optString("target"))
-        when (msg.optString("call")) {
+        val call = msg.optString("call")
+        // A run of an earlier share (share_media.js's share number), still waiting on a page for a
+        // composer that never came, has no say in the share in progress: its "failed" ended a story
+        // share whose next file was still to come (CI, 2026-12-09).
+        if (call != "music" && msg.optInt("share", ShareMediaQueue.id) != ShareMediaQueue.id) {
+            Log.d("Astryxbook", "Share: $call from an earlier share, ignored")
+            if (call == "next" || call == "all") reply.postMessage(DONE)
+            return@addWebMessageListener
+        }
+        when (call) {
             "next" -> {
                 val file = target?.let { ShareMediaQueue.take(it) }
                 if (file == null) reply.postMessage(DONE)
