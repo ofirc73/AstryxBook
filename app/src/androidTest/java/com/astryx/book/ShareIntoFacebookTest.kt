@@ -497,6 +497,29 @@ class ShareIntoFacebookTest {
         })
     }
 
+    // A page still running an earlier share, which gave up waiting for its composer, ends nothing of
+    // the share in progress: its "failed" took a story share's next file (CI, 2026-12-09).
+    @Test
+    fun anEarlierSharesFailure_leavesTheShareInProgress() {
+        share("ShareToStory", photo("one.png"), photo("two.png"))
+        assertOpens(ShareTarget.STORY, inLayer = true, path = "/stories/create")
+        val layer = app.layerWebView()!!
+        app.keepOffTheNetwork(layer)
+        app.loadPage(STORY_CREATE_URL, PAGE, layer)
+        val share = ShareMediaQueue.id
+        // The earlier share's failure, then this share's ask for a file: answered with one (a header).
+        app.eval(
+            "AstryxShare.addEventListener('message', function (e) { window.__answer = window.__answer || String(e.data); });" +
+                "AstryxShare.postMessage(JSON.stringify({ call: 'failed', reason: 'noComposer', target: 'story', share: ${share - 1} }));" +
+                "AstryxShare.postMessage(JSON.stringify({ call: 'next', target: 'story', share: $share })); 1",
+            layer,
+        )
+        assertTrue("the earlier share's failure ended this one", app.waitFor {
+            app.eval("window.__answer || ''", layer).contains("name")
+        })
+        assertTrue("the share's files were dropped", ShareMediaQueue.pending(ShareTarget.STORY))
+    }
+
     @Test
     fun aVideoToReels_opensTheReelCreatorInTheLayer() {
         share("ShareToReel", video("reel.mp4"), type = "video/mp4")

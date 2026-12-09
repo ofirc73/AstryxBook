@@ -75,6 +75,7 @@
   }
   function send(message) {
     message.target = target;
+    message.share = share;
     bridge.postMessage(JSON.stringify(message));
   }
 
