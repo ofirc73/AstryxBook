@@ -24,12 +24,14 @@
     } catch (e) { /* no storage: nothing to open on the next page */ }
   }
 
-  // A post's time in its header: the time between left-to-right marks, then the audience's icon
-  // (an icon-font glyph); the first one on a profile is its newest post.
+  // A post's time in its header: the time between direction marks, left-to-right ones in English
+  // ("5d"), right-to-left ones in Hebrew ("5 ימים", its closing mark doubled; read on a phone,
+  // 2026-12-09), then the audience's icon (an icon-font glyph); the first one on a profile is its
+  // newest post.
   function newestPostTime() {
     var texts = document.querySelectorAll('.native-text');
     for (var i = 0; i < texts.length; i++) {
-      if (!/^\u200e[^\u200e]{1,24}\u200e[\uDB80-\uDBBF]/.test(texts[i].textContent || '')) continue;
+      if (!/^[\u200e\u200f][^\u200e\u200f]{1,24}[\u200e\u200f]+[\uDB80-\uDBBF]/.test(texts[i].textContent || '')) continue;
       var action = texts[i].closest('[data-action-id]');
       if (!action) continue;
       var r = action.getBoundingClientRect();

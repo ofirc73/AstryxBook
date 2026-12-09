@@ -162,6 +162,16 @@ class OpenNewPostJsTest {
         assertEquals("null", h.eval("sessionStorage.getItem('astryxOpenNewPost')"))
     }
 
+    // Facebook in Hebrew writes a post's time between right-to-left marks ("5 ימים"): found all the
+    // same (it wasn't, 2026-12-09).
+    @Test
+    fun theProfileItOpened_inARightToLeftLanguage_opensItsNewestPost() {
+        val h = Harness()
+        h.loadTheProfile(2000, post("p1", "5 ימים", rtl = true) + post("p2", "30 בנובמבר", rtl = true))
+        assertTrue("the newest post's time was never tapped", h.waitFor("window.__clicked.length > 0"))
+        assertEquals("\"p1\"", h.eval("window.__clicked[0]"))
+    }
+
     @Test
     fun aProfileOpenedLater_isLeftAlone() {
         val h = Harness()
@@ -176,9 +186,11 @@ class OpenNewPostJsTest {
     }
 
     // A post's header on a profile: its author's name, then its time between left-to-right marks
-    // and the audience's icon (an icon-font glyph), tappable.
-    private fun post(id: String, time: String) =
+    // and the audience's icon (an icon-font glyph), tappable; with [rtl], as Facebook in Hebrew
+    // draws it: between right-to-left marks, the closing one doubled, and another before a second icon.
+    private fun post(id: String, time: String, rtl: Boolean = false) =
         "<div data-tracking-duration-id='$id'><div class='native-text'>Test User</div>" +
             "<div data-action-id='$id-time' id='$id' style='height:20px'>" +
-            "<div class='native-text'>\u200E$time\u200E\uDB80\uDD2D\uDB8C\uDE62</div></div></div>"
+            "<div class='native-text'>" + (if (rtl) "\u200F$time\u200F\u200F\uDB88\uDD2D\u200F\uDB8C\uDD6A"
+            else "\u200E$time\u200E\uDB80\uDD2D\uDB8C\uDE62") + "</div></div></div>"
 }
