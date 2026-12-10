@@ -603,6 +603,11 @@ user-visible change.
   Since v1.35.19 the app expires that host-only cookie when PiP ends and whenever it comes back out
   of PiP (`MainActivity.dropPipViewportCookie`; a PiP window entered and left within a moment can
   end with no PiP callback). By hand: `Network.deleteCookies` over DevTools.
+- m.facebook.com measures the window half a second after each resize, focus or blur (`ysb` in its
+  GWT code) and draws every screen again when the width changed, unmounting a reel's `<video>`
+  (seen 2026-12-10: PiP closed itself a second in). It skips that while the document is fullscreen
+  or its `Env.vpdlen`/`Env.cssr` is set: PiP holds `Env.vpdlen` (`PIP_HOLD_PAGE_WIDTH_JS`, with the
+  keep-playing guard) and gives the page its value back after.
 - Facebook's video viewer re-lays out only on a real fullscreen transition
   (`fullscreenchange`), not on `resize`/`orientationchange`, and writes its
   widths into inline styles. Chromium ends HTML5 fullscreen by itself when

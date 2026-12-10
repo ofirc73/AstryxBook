@@ -86,12 +86,14 @@ internal fun PipEffects(
         }
     }
 
-    // Keep-playing guard (see pipKeepPlayingActivateJs): active only while PiP is engaged.
+    // Keep-playing guard (see pipKeepPlayingActivateJs) and Facebook's page held at the width its
+    // screens were drawn for (PIP_HOLD_PAGE_WIDTH_JS, set as PiP engages, well inside the half
+    // second Facebook waits): active only while PiP is engaged.
     LaunchedEffect(isInPipMode, pipState.loadingState, pipPageStarts) {
         if (pipState.loadingState is LoadingState.Finished) {
             pipNavigator.evaluateJavaScript(
-                if (isInPipMode) pipKeepPlayingActivateJs(pipStartedWhilePlaying)
-                else PIP_KEEP_PLAYING_DISARM_JS
+                if (isInPipMode) pipKeepPlayingActivateJs(pipStartedWhilePlaying) + PIP_HOLD_PAGE_WIDTH_JS
+                else PIP_KEEP_PLAYING_DISARM_JS + PIP_RELEASE_PAGE_WIDTH_JS
             ) {}
         }
     }

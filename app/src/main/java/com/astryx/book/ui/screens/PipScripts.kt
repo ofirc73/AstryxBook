@@ -436,6 +436,31 @@ internal const val PIP_KEEP_PLAYING_DISARM_JS = """
 })();
 """
 
+// m.facebook.com measures the window again half a second after each resize, focus or blur, and
+// when its width changed it draws every screen again for the new width (since 2026-12-10 on the
+// emulator: the reel's screen was drawn again for the PiP window's 129 px, its <video> unmounted
+// and none put back, so the gone watch closed the PiP window). Its client skips that measuring
+// while its own `Env.vpdlen` is set (it then keeps the width its screens were drawn for), so PiP
+// sets it, keeping the page's old value to put back when PiP ends: by then the window has its
+// old width again, which Facebook finds unchanged. Only on a page that has the setting (the
+// mobile site's). Separate from focus mode on purpose (see CLAUDE.md).
+internal const val PIP_HOLD_PAGE_WIDTH_JS = """
+(function() {
+  var env = window.Env;
+  if (!env || !('vpdlen' in env)) return;
+  if (!('__astryxPipVpdlen' in window)) window.__astryxPipVpdlen = env.vpdlen;
+  env.vpdlen = true;
+})();
+"""
+
+internal const val PIP_RELEASE_PAGE_WIDTH_JS = """
+(function() {
+  if (!('__astryxPipVpdlen' in window)) return;
+  if (window.Env) window.Env.vpdlen = window.__astryxPipVpdlen;
+  delete window.__astryxPipVpdlen;
+})();
+"""
+
 // Second attempt at the black-pip-with-audio-playing bug (see
 // setLayerType(LAYER_TYPE_NONE/HARDWARE) below, the first attempt) - that one
 // operates on the Android View's own bitmap cache, which doesn't necessarily
