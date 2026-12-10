@@ -533,6 +533,30 @@ class AppHarness {
         assertTrue("never entered PiP", waitFor { isInPip() })
     }
 
+    /** The PiP window's bounds on the screen. */
+    fun pipWindow(): android.graphics.Rect = screenBox(onActivity { it.window.decorView })
+
+    /**
+     * In PiP [webView]'s page is as wide as it was on the full screen ([fullWidth], CSS px, as
+     * `innerWidth` gave it), drawn scaled down in the PiP window's shape (pipKeepsFullWidth), and
+     * focus mode's video covers all of it.
+     */
+    fun assertKeepsFullWidthInPip(fullWidth: String, webView: WebView = mainWebView()) {
+        val boxJs = "(function(v) { var r = v.getBoundingClientRect();" +
+            " return [innerWidth, innerHeight, Math.round(r.width), Math.round(r.height)].join('x'); })" +
+            "(document.querySelector('[data-astryx-pip-video]'))"
+        val box = { eval(boxJs, webView).removeSurrounding("\"").split('x') }
+        assertTrue({ "the page isn't in the PiP window's shape (${box()}; window ${pipWindow()})" }, waitFor(5000) {
+            val (width, height) = box().map { it.toFloat() }
+            val window = pipWindow()
+            kotlin.math.abs(height / width - window.height().toFloat() / window.width()) < 0.1f
+        })
+        val (width, height, videoWidth, videoHeight) = box()
+        org.junit.Assert.assertEquals("the page took the PiP window's width", fullWidth, width)
+        org.junit.Assert.assertEquals("the PiP video isn't as wide as the page", width, videoWidth)
+        org.junit.Assert.assertEquals("the PiP video isn't as tall as the page (part of the window black)", height, videoHeight)
+    }
+
     fun pressHome() {
         shell("input keyevent KEYCODE_HOME")
     }

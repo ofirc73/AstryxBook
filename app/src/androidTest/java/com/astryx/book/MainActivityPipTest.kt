@@ -85,6 +85,21 @@ class MainActivityPipTest {
     }
 
     @Test
+    fun aPageInPip_keepsTheFullScreensWidth_andItsVideoFillsTheWindow() {
+        // Facebook draws its screens again when the window's width changes, which took a reel's
+        // video off the page a second into PiP (2026-12-10): the page keeps its width, scaled down.
+        loadReelPage()
+        val fullWidth = eval("innerWidth")
+        app.enterPip()
+        assertTrue(app.waitFor { pipActive() })
+        app.assertKeepsFullWidthInPip(fullWidth)
+        app.leavePip()
+        assertTrue({ "the page didn't get the full window back (${eval("innerWidth")} of $fullWidth)" }, app.waitFor {
+            !pipActive() && eval("innerWidth") == fullWidth
+        })
+    }
+
+    @Test
     fun comingBackToTheApp_dropsTheViewportCookiePipLeft() {
         // In PiP Facebook can write the PiP window's size into a host-only "vpd" cookie on
         // m.facebook.com, beside its own .facebook.com one, and later pages were laid out PiP-narrow.
@@ -216,20 +231,20 @@ class MainActivityPipTest {
         Thread.sleep(1000)
         // In the video's shape once Android's PiP animation is done: on CI's emulator it was still
         // the other way 2 s after PiP began (2026-11-11), with the app asking 16/9 all along.
-        assertTrue({ "the window doesn't have the video's shape (${pipWindow()})" }, app.waitFor(5000) {
-            pipWindow().let { (it.width() > it.height()) == (videoWidth > videoHeight) }
+        assertTrue({ "the window doesn't have the video's shape (${app.pipWindow()})" }, app.waitFor(5000) {
+            app.pipWindow().let { (it.width() > it.height()) == (videoWidth > videoHeight) }
         })
-        val entered = pipWindow()
+        val entered = app.pipWindow()
 
         resizePipWindow(entered)
         Thread.sleep(1000)
-        val pinched = pipWindow()
+        val pinched = app.pipWindow()
 
         reportVideo(false, 0, 0)
         Thread.sleep(800)
         reportVideo(true, videoWidth, videoHeight)
         Thread.sleep(2000)
-        val after = pipWindow()
+        val after = app.pipWindow()
         assertEquals("the window lost the size it was pinched to", pinched.width(), after.width())
         assertEquals("the window lost the size it was pinched to", pinched.height(), after.height())
         app.leavePip()
@@ -270,7 +285,7 @@ class MainActivityPipTest {
         instrumentation.runOnMainSync { webView.zoomBy(2f) }
         assertTrue("the page never zoomed in PiP", app.waitFor { eval("visualViewport.scale").toFloat() > 1.5f })
 
-        resizePipWindow(pipWindow())
+        resizePipWindow(app.pipWindow())
         assertTrue("the resized PiP window still shows the page zoomed in", app.waitFor(3000) {
             eval("window.innerWidth / visualViewport.width").toFloat() < 1.05f
         })
@@ -285,16 +300,13 @@ class MainActivityPipTest {
         Thread.sleep(300)
     }
 
-    // The PiP window's bounds on the screen.
-    private fun pipWindow(): android.graphics.Rect = app.screenBox(app.onActivity { it.window.decorView })
-
     // Pinches the PiP window smaller, or bigger when it's already as small as it gets (Android keeps
     // the size the last test left). Leaves PiP and skips the test when the window doesn't resize.
     private fun resizePipWindow(window: android.graphics.Rect) {
         app.pinch(window, 0.6f)
-        if (app.waitFor(3000) { pipWindow().width() < window.width() * 0.9 }) return
+        if (app.waitFor(3000) { app.pipWindow().width() < window.width() * 0.9 }) return
         app.pinch(window, 1.6f)
-        if (app.waitFor(3000) { pipWindow().width() > window.width() * 1.1 }) return
+        if (app.waitFor(3000) { app.pipWindow().width() > window.width() * 1.1 }) return
         app.leavePip()
         assumeTrue("this Android's PiP doesn't resize on an injected pinch", false)
     }
@@ -423,10 +435,12 @@ class MainActivityPipTest {
         loadReelPage()
         val layer = app.openStoryCreator()
         loadReelPage(layer, LAYER_URL)
+        val fullWidth = eval("innerWidth", layer)
 
         app.enterPip()
         assertTrue("focus mode never ran in the layer", app.waitFor { pipActive(layer) })
         assertFalse("focus mode ran in the main view under the layer", pipActive())
+        app.assertKeepsFullWidthInPip(fullWidth, layer)
         app.leavePip()
         assertTrue("focus mode was never restored in the layer", app.waitFor { !pipActive(layer) })
     }

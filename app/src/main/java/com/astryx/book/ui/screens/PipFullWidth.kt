@@ -9,29 +9,34 @@ import androidx.compose.ui.unit.Constraints
 import kotlin.math.roundToInt
 
 /**
- * SPIKE (2026-12-10): in PiP the page keeps the width it had on the full screen. The WebView is
- * measured at that width, and at the height that gives the PiP window's shape, then drawn scaled
- * down into the window. Facebook's page then never sees the PiP window's width, which it answers
- * by drawing its screens again (the reel's video unmounted, PIP_HOLD_PAGE_WIDTH_JS), writing it
- * into its vpd cookie, or keeping a zoom after PiP. A PiP window takes no touches into the page, so
- * nothing needs mapping back.
+ * In PiP a WebView keeps the width it had on the full screen: it's measured at that width and at
+ * the height that gives the PiP window's shape, then drawn scaled down into the window. Facebook's
+ * page never sees the PiP window's width, which it answered by drawing its screens again (a reel's
+ * video unmounted and PiP closed, 2026-12-10, see PIP_HOLD_PAGE_WIDTH_JS), by writing it into its
+ * `vpd` cookie, and by keeping a zoom after PiP. A PiP window passes no touches to the app, so none
+ * need mapping back. Chromium caps the page's visual viewport at the window's own height: focus
+ * mode sizes the video to the layout viewport then (`__astryxPipFit`).
+ *
+ * A WebView first laid out in PiP (one that replaced a lost renderer there) has no full width to
+ * keep and gets the window's, as before.
  */
 fun Modifier.pipKeepsFullWidth(inPip: Boolean): Modifier = composed {
-    // The width outside PiP, kept as a plain value: a state written during layout would lay out again.
+    // The width outside PiP. Kept as a plain value: a state written during layout would lay out again.
     val fullWidth = remember { IntArray(1) }
     layout { measurable, constraints ->
         val width = constraints.maxWidth
-        val height = constraints.maxHeight
         val keep = inPip && constraints.hasBoundedWidth && constraints.hasBoundedHeight &&
-            fullWidth[0] > width && width > 0
+            width in 1 until fullWidth[0]
         if (!keep) {
             if (!inPip && constraints.hasBoundedWidth) fullWidth[0] = width
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
         } else {
             val scale = width.toFloat() / fullWidth[0]
-            val placeable = measurable.measure(Constraints.fixed(fullWidth[0], (height / scale).roundToInt()))
-            layout(width, height) {
+            val placeable = measurable.measure(
+                Constraints.fixed(fullWidth[0], (constraints.maxHeight / scale).roundToInt())
+            )
+            layout(width, constraints.maxHeight) {
                 placeable.placeWithLayer(0, 0) {
                     scaleX = scale
                     scaleY = scale

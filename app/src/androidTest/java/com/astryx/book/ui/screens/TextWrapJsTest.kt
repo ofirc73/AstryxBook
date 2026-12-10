@@ -54,13 +54,8 @@ class TextWrapJsTest {
             eval("document.getElementById('server').textContent = ${JSONObject.quote(SERVER_TEXT)};")
             page.run(R.raw.server_lines)
             page.run(R.raw.text_wrap)
-            eval(
-                """
-                window.__z = { scale: 1, width: 300, height: 600, offsetTop: 0, offsetLeft: 0, pageTop: 0 };
-                Object.keys(window.__z).forEach(function(k) {
-                  Object.defineProperty(visualViewport, k, { configurable: true, get: function() { return window.__z[k]; } });
-                });
-                """.trimIndent()
+            page.fakeVisualViewport(
+                mapOf("scale" to 1, "width" to 300, "height" to 600, "offsetTop" to 0, "offsetLeft" to 0, "pageTop" to 0)
             )
         }
 

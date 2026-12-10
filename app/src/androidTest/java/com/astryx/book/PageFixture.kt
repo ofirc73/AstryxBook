@@ -118,6 +118,18 @@ class PageFixture(
     )
 
     /**
+     * Makes `visualViewport` report [values] (its `scale`, `width`, `height`…) instead of its own: a
+     * test WebView can't be pinched or put in a PiP window. They're kept in `window.__z`, which the
+     * test can change later (then dispatch the viewport's `resize` itself).
+     */
+    fun fakeVisualViewport(values: Map<String, Number>): String = eval(
+        "window.__z = ${org.json.JSONObject(values)};" +
+            "Object.keys(window.__z).forEach(function(k) {" +
+            "  Object.defineProperty(visualViewport, k, { configurable: true, get: function() { return window.__z[k]; } });" +
+            "}); 1"
+    )
+
+    /**
      * The app's AstryxPage listener (installPageBridges) as a stub: each call the page posts is
      * kept, parsed, in `window.__pageCalls`.
      */

@@ -1107,6 +1107,7 @@ fun MaterialbookWebView(
                 onPrimaryColor = onPrimaryColor,
                 onClose = { messagesLayer.onClosed() },
                 pipEnabled = pipEnabled,
+                isInPipMode = isInPipMode,
                 hidden = messagesLayer.hidden,
                 onPipTarget = { layerPipTarget = it },
                 onVideoPlayingChanged = onVideoPlayingChanged,
