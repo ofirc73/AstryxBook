@@ -1852,6 +1852,7 @@ class LiveFacebookCanaryTest {
         val clipboard = app.context.getSystemService(ClipboardManager::class.java)
         fun clip() = app.onActivity { clipboard.primaryClip?.getItemAt(0)?.text?.toString() }
         fun markClipboard() = app.onActivity { clipboard.setPrimaryClip(ClipData.newPlainText("canary", CLIP_MARK)) }
+        fun evalText(js: String) = org.json.JSONArray("[${eval(js)}]").getString(0)
         markClipboard()
         // A post's body by copy_post_text.js's own rule, and the name above it: its post's first text.
         // Scrolled down a screen at a time meanwhile: Home drew only its top, a video and no post text,
@@ -1863,9 +1864,13 @@ class LiveFacebookCanaryTest {
         })
         // The first post whose body has a name above it (its post's first text): some posts on the feed
         // have none (the first one, now and then, 2026-11-12). Marked again if the page was replaced
-        // meanwhile (Facebook reloads Home a moment after the app starts).
+        // meanwhile (Facebook reloads Home a moment after the app starts). One cut short at its "See
+        // more" button first, where there's one: its label mustn't be copied, and the button, selectable,
+        // took the page's first long press (copy_post_text.js).
         fun markPost() = eval(
             "(function () { var bodies = [].filter.call(document.querySelectorAll('[data-mcomponent=\"TextArea\"]'), __astryxCopyPostText.isPostBody);" +
+                " function cut(b) { return b.querySelector('$SEE_MORE_BUTTON') ? 1 : 0; }" +
+                " bodies.sort(function (a, b) { return cut(b) - cut(a); });" +
                 " for (var i = 0; i < bodies.length; i++) { var b = bodies[i], row = b;" +
                 " while (row.parentElement.getAttribute('data-type') !== 'vscroller') row = row.parentElement;" +
                 " var name = [].filter.call(row.querySelectorAll('[data-mcomponent=\"TextArea\"]'), function (t) { return /\\S/.test(t.textContent); })[0];" +
@@ -1883,12 +1888,13 @@ class LiveFacebookCanaryTest {
             " __canaryCopies.push(d.text.slice(0, 30)); } catch (e) {} return post(m); }; 1")
         fun holdBody(): Boolean {
             if (eval("document.contains(window.__canaryBody)") != "true") markPost()
-            val start = org.json.JSONArray("[${eval("window.__canaryStart")}]").getString(0)
+            val start = evalText("window.__canaryStart")
             app.tapOn(app.mainWebView(), "window.__canaryBody", holdMs = LONG_PRESS_MS)
             return app.waitFor(10_000) { clip()?.replace(Regex("\\s+"), " ")?.startsWith(start) == true }
         }
         // Held once more where the first hold copied nothing (once in the daily check, 2026-11-11;
-        // passed when run again): a second miss is the script's.
+        // passed when run again): a second miss is the script's. Every run from 2026-11-27 to 12-10
+        // needed it: "See more" took the first hold (copy_post_text.js).
         var copied = holdBody()
         if (!copied) {
             copied = holdBody()
@@ -1896,6 +1902,10 @@ class LiveFacebookCanaryTest {
         }
         assertTrue({ "holding a post's text didn't copy it (copy_post_text.js; the page asked to copy " +
             "${eval("JSON.stringify(window.__canaryCopies)")}, the clipboard has \"${clip()}\"; ${pageShape()})" }, copied)
+        val seeMore = evalText("(function () { var b = window.__canaryBody.querySelector('$SEE_MORE_BUTTON'); return b ? b.textContent : ''; })()")
+        if (seeMore.isBlank()) gap("copy-see-more", "no post on the feed was cut short at a \"See more\" button: its label left out of a copy wasn't checked")
+        else assertTrue({ "a post's copied text ends with its \"$seeMore\" button's label (copy_post_text.js): \"${clip()}\"" },
+            clip()?.trimEnd()?.endsWith(seeMore.trim()) == false)
         // The name last: held, a Page's name opens Facebook's own card of the Page over the lower half
         // of the screen, and a hold after it landed on the card (2026-11-13, a BBC News post).
         markClipboard()
@@ -2366,6 +2376,8 @@ class LiveFacebookCanaryTest {
 
         // On the clipboard before a long press that shouldn't copy anything.
         private const val CLIP_MARK = "astryx canary clipboard mark"
+        // Facebook's "See more" on a post cut short by CSS (copy_post_text.js).
+        private const val SEE_MORE_BUTTON = "[data-truncatable-text-affordance]"
 
         // A public post of NASA's with three photos, and its second photo (tiles count from 0).
         private const val PUBLIC_POST = "1658876782274358"

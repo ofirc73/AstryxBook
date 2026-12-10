@@ -888,7 +888,10 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   photos), so Facebook moving its posts' text fails it (`CopyPostTextJsTest`). The name is held
   last: a Page's name held opens Facebook's own card of the Page over the lower half of the screen,
   where a hold after it landed (2026-11-13). Home is scrolled while no body shows (it once drew only
-  its top). The comment menu winning over it and "See more" opened first were tried on the
+  its top). A post cut short at its "See more" button is held first where the feed has one, and its
+  copy must not end with the button's label (a `copy-see-more` gap when none is). The first hold is
+  the page's first long press: the one the selectable button took (2026-11-27 to 12-10, a note every
+  run). The comment menu winning over it and "See more" opened first were tried on the
   emulator by hand (2026-11-10).
 - `pageZoom_laysTheFeedOutForTheZoomedWidth`: Page zoom at 130% giving the zoomed viewport, a `vpd`
   cookie with the zoomed width and a feed laid out to fit it (`page_zoom.js`, `PageZoomJsTest`). A
@@ -1432,7 +1435,10 @@ leaving the app while a Facebook video or Reel is playing.
 - **Copy a post's text:** hold a finger on a post's text to copy it, as in the Facebook app (with a
   buzz; Android 13 and later show what was copied, older ones a "Text copied" note). The mobile site
   doesn't let its text be selected. Only the post's own text is copied, whole, its lines as the
-  author wrote them; a post cut short at "See more" is opened first. Holding a name, a link card
+  author wrote them; a post cut short at "See more" is opened first, or, where Facebook only clamps
+  it (its whole text already in the page), copied whole without the "See more". Facebook's "See more"
+  button is made unselectable: since late November a page's first hold on a post selected its word
+  and cancelled the touch, so the first hold copied nothing. Holding a name, a link card
   or a comment does what it did before (a comment's own menu has Copy). `copy_post_text.js` (main
   view), its lines joined by `server_lines.js`, shared with *Wrap text when zoomed*. Covered by
   `CopyPostTextJsTest` and `PageBridgeTest`.
