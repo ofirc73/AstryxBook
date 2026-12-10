@@ -784,7 +784,9 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
 2026-11-13). What each live check guards:
 - `aReel_keepsPlayingInPip`: a reel going to PiP from Home and playing there with a visible video
   (`pip_video_detector.js`, the keep-playing guard, focus mode; `PipKeepPlayingJsTest`,
-  `PipVideoDetectorJsTest`, `PipFocusModeJsTest`), and no PiP-narrow `vpd` cookie left once it
+  `PipVideoDetectorJsTest`, `PipFocusModeJsTest`), still there after Facebook's measuring of the
+  narrowed page (`PIP_HOLD_PAGE_WIDTH_JS`, `PipPageWidthJsTest`: without it the page drew the reel
+  again with no video, 2026-12-10), and no PiP-narrow `vpd` cookie left once it
   ends (`MainActivity.dropPipViewportCookie`, `comingBackToTheApp_dropsTheViewportCookiePipLeft`).
 - `aReelsComments_keepItsSoundPlaying_andBackPicksTheReelUpThere`: a real tap on a playing reel's
   comment button (which must still carry the icon `reel_comments_audio.js` finds it by in other
@@ -1248,6 +1250,12 @@ leaving the app while a Facebook video or Reel is playing.
   page are respected. It's switched on from `onPictureInPictureModeChanged`,
   because Android 12+ doesn't call `onUserLeaveHint` when PiP auto-enters.
   Verified on emulators running Android 16, 14, 11 and 8.0 (`PipKeepPlayingJsTest`).
+- A reel stays in PiP: m.facebook.com now measures the window again half a second after a resize,
+  and when its width changed it draws its screens again for the new width. Entering PiP narrows
+  the page to the window's 129 px, so the reel's screen was drawn again without its video, and the
+  PiP window closed by itself a second in (the daily check, 2026-12-10). While in PiP the app sets
+  Facebook's own `Env.vpdlen`, under which its client keeps the width it drew for, and puts the
+  page's value back when PiP ends (`PIP_HOLD_PAGE_WIDTH_JS`; `PipPageWidthJsTest`).
 - A video buffering for a moment still goes to PiP: the PiP detector counted a reel that
   stalled for data (not paused, `readyState` 2) as stopped, so Home during a brief buffering
   stall on a slow network opened no PiP (seen in the daily live check, issues #59, #61 and #66).
