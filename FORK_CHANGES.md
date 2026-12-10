@@ -2269,6 +2269,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-Repeated` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check runs at 4:00, so its result is in by morning.** The task
+  (`tools/schedule-canary.ps1`, default `-At 04:00`) and `canary.ps1 -Daily` (`-NotBefore 04:00`)
+  start the run at 4:00 instead of 11:30, with the PC asleep as it usually is then (Modern Standby
+  keeps the network; see below), and no longer in the middle of the day's work on the emulator. A PC switched off at
+  4:00 still runs it at the next logon. The time is set once, `$DailyAt` in `tools/canary-run.ps1`,
+  with the other values the two scripts each wrote out (the task's name, the check's worktree and
+  log folder); the GitHub repository and the debug app's package, written out in four `tools/`
+  scripts, are `$ghRepo` and `$debugApp` in `tools/emulator.ps1`. No live check: it's the PC's
+  tooling.
 - **The daily check runs at 11:30 with the PC locked or asleep, as it did in November.** Waiting
   for an unlock (below) skipped any day the user was away from the PC, and the failures that had
   pointed at Modern Standby weren't standby's: the 2026-12-04 to -07 runs failed because the debug app

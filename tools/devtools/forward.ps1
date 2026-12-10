@@ -12,13 +12,14 @@
 #>
 param(
     [int]$Port = 9333,
-    [string]$Package = 'com.astryx.book.test',
+    [string]$Package = '', # the debug app ($debugApp) when not given
     [string]$Serial = 'emulator-5554',
     [switch]$NewProcess,
     [int]$TimeoutSeconds = 30
 )
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\..\emulator.ps1" # $adb
+. "$PSScriptRoot\..\emulator.ps1" # $adb, $debugApp
+if (-not $Package) { $Package = $debugApp }
 
 function Get-AppPid { "$(& $adb -s $Serial shell pidof $Package 2>$null)".Trim() }
 

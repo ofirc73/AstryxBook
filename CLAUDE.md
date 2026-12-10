@@ -124,8 +124,10 @@ user-visible change.
   (`aPostThenAReelFromAChat_backEndsOnTheFeed_withNothingLeftBehind`) catches one flow breaking the
   next (v1.35.16 shipped a reel that replayed on every Back that way). The daily check runs on the
   owner's PC since 2026-11-01: a Windows scheduled task (`tools/schedule-canary.ps1`, registers it;
-  `-Remove`) runs `tools/canary.ps1 -FromMain -Daily -Chat … -Pin …` once a day: started at 11:30
-  and at every logon and unlock, a run goes only from 11:30 on, once a day, locked or asleep alike
+  `-Remove`) runs `tools/canary.ps1 -FromMain -Daily -Chat … -Pin …` once a day: started at 4:00
+  (since 2026-12-10, so the result is in by morning; 11:30 before; `$DailyAt` in
+  `tools/canary-run.ps1`, with the check's other shared values) and at every logon and unlock, a
+  run goes only from 4:00 on, once a day, locked or asleep alike
   (`Get-DailySkipReason`: this laptop's Modern Standby keeps the network and ran a whole run, all
   passing, in 13 minutes, 2026-12-08; waiting for an unlock, 12-07, skipped the days the user was away)
   from the check's worktree `../astryx-canary`: `-FromMain` moves it to the newest `origin/main` and
@@ -135,7 +137,9 @@ user-visible change.
   on the emulator's own login, the Messages layer checks included. It shares the emulator with the
   work on the app: an install or force-stop during its run killed it ("Process crashed", issue 147).
   While it runs it holds `%LOCALAPPDATA%\Astryxbook\canary\running.lock` (its PowerShell process's
-  id first, then its time): before installing on, force-stopping or testing on the emulator, check
+  id first, then its time; the Claude desktop app's shells see their own copy of any file a session
+  wrote there, in `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Local\Astryxbook\canary`, over the
+  task's: a stale `last-daily-run.txt` there showed 12-08 on 2026-12-10, when the task's said 12-10): before installing on, force-stopping or testing on the emulator, check
   the lock, and while it's there with that process running, wait; a lock older than 2 h 15 min, or
   whose process started after it was written (Windows reuses ids), is stale (`Get-LockHolder`,
   `tools/canary-run.ps1`, which also names a hung run's check, `Get-HungCheck`; try them by

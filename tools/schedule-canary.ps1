@@ -17,37 +17,36 @@
   stops it after (an emulator already running is used and left running).
 
 .PARAMETER At
-  The time of day, local, the run may start from (default 11:30).
+  The time of day, local, the run may start from (default: $DailyAt in canary-run.ps1).
 .PARAMETER Chat
   The test account's chat for the Messages layer checks (canary.ps1 -Chat).
 .PARAMETER Pin
-  The emulator's screen lock PIN (canary.ps1 -Pin).
+  The emulator's screen lock PIN (canary.ps1 -Pin; without it, canary.ps1 reads
+  $env:ASTRYX_EMULATOR_PIN when it runs).
 .PARAMETER Remove
   Takes the task off.
 #>
 param(
-    [string]$At = '11:30',
+    [string]$At = '', # $DailyAt when not given
     [string]$Chat = '',
-    [string]$Pin = $env:ASTRYX_EMULATOR_PIN,
+    [string]$Pin = '',
     [switch]$Remove
 )
 
 $ErrorActionPreference = 'Stop'
-$name = 'Astryxbook daily Facebook check'
+. "$PSScriptRoot\canary-run.ps1" # $DailyAt, $CanaryTask, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Update-CanaryWorktree
+if (-not $At) { $At = $DailyAt }
 
 if ($Remove) {
-    Unregister-ScheduledTask -TaskName $name -Confirm:$false
-    Write-Host "Removed the task '$name'"
+    Unregister-ScheduledTask -TaskName $CanaryTask -Confirm:$false
+    Write-Host "Removed the task '$CanaryTask'"
     return
 }
 
 # Run from the check's own worktree, on main whatever branch this checkout is on, moved to the
 # newest main by -FromMain before each run (Update-CanaryWorktree).
-. "$PSScriptRoot\canary-run.ps1"
-$repo = (Resolve-Path "$PSScriptRoot\..").Path
-$worktree = Join-Path (Split-Path $repo -Parent) 'astryx-canary'
-Write-Host "Moving $worktree to main: $(Update-CanaryWorktree $repo $worktree)"
-$canary = Join-Path $worktree 'tools\canary.ps1'
+Write-Host "Moving $CanaryWorktree to main: $(Update-CanaryWorktree $CanaryRepo $CanaryWorktree)"
+$canary = Join-Path $CanaryWorktree 'tools\canary.ps1'
 $arguments = "-NoProfile -WindowStyle Hidden -File `"$canary`" -FromMain -Daily -NotBefore $At" +
     $(if ($Chat) { " -Chat `"$Chat`"" } else { '' }) +
     $(if ($Pin) { " -Pin `"$Pin`"" } else { '' })
@@ -63,7 +62,7 @@ $triggers = @(
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
-Register-ScheduledTask -TaskName $name -Action $action -Trigger $triggers -Settings $settings -Principal $principal `
+Register-ScheduledTask -TaskName $CanaryTask -Action $action -Trigger $triggers -Settings $settings -Principal $principal `
     -Description 'Runs Astryxbook''s live checks against Facebook on the emulator and reports to GitHub (tools/canary.ps1).' -Force | Out-Null
-Write-Host "Registered '$name': daily from $At, locked or asleep alike. Logs: $env:LOCALAPPDATA\Astryxbook\canary"
-Write-Host "Run it now: Start-ScheduledTask -TaskName '$name'"
+Write-Host "Registered '$CanaryTask': daily from $At, locked or asleep alike. Logs: $CanaryLogDir"
+Write-Host "Run it now: Start-ScheduledTask -TaskName '$CanaryTask'"

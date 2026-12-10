@@ -1,5 +1,17 @@
 # What tools/canary.ps1 decides about a run, apart from the emulator, so it can be tried alone
-# (dot-source this file and call the functions).
+# (dot-source this file and call the functions), and the daily check's settings it shares with
+# tools/schedule-canary.ps1.
+
+# The time of day the daily run may start from (11:30 until 2026-12-10: 4:00 has the result in by
+# morning). The scheduled task starts at it, and canary.ps1 -Daily runs no earlier.
+$DailyAt = '04:00'
+$CanaryTask = 'Astryxbook daily Facebook check' # the scheduled task's name
+# This checkout, and the check's own worktree next to it (Update-CanaryWorktree), where the app is
+# built and the scheduled task runs the script from. In that worktree's copy they're the same folder.
+$CanaryRepo = (Resolve-Path "$PSScriptRoot\..").Path
+$CanaryWorktree = Join-Path (Split-Path $CanaryRepo -Parent) 'astryx-canary'
+# The runs' logs, their gaps and notes, the lock and the last daily run's day.
+$CanaryLogDir = Join-Path $env:LOCALAPPDATA 'Astryxbook\canary'
 
 # The daily check's scheduled task ends a run at 2 hours; a lock older than that (with a margin)
 # was left by a run Windows ended, or by a shutdown mid-run.

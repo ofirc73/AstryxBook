@@ -54,7 +54,7 @@
   The scheduled task's run: started at its time and at every logon and unlock, it goes once a day,
   from -NotBefore on (Get-DailySkipReason); otherwise it ends at once.
 .PARAMETER NotBefore
-  The time of day a -Daily run may start from (11:30).
+  The time of day a -Daily run may start from ($DailyAt in canary-run.ps1).
 .PARAMETER ChecksMinutes
   How long the checks may run before they're stopped as hung (60: with the build, the boot and a
   busy emulator's half hour, inside the scheduled task's 2 hours).
@@ -68,37 +68,35 @@ param(
     [switch]$NoIssue,
     [switch]$FromMain,
     [switch]$Daily,
-    [string]$NotBefore = '11:30'
+    [string]$NotBefore = '' # $DailyAt when not given
 )
 
 $ErrorActionPreference = 'Stop'
-$repo = (Resolve-Path "$PSScriptRoot\..").Path
-$worktree = Join-Path (Split-Path $repo -Parent) 'astryx-canary'
-$env:GH_REPO = 'ofirc73/AstryxBook'
 $issueTitle = 'Daily Facebook check failed'
-. "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
+. "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, $ghRepo, $debugApp, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
+. "$PSScriptRoot\canary-run.ps1" # $DailyAt, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
+$env:GH_REPO = $ghRepo
+if (-not $NotBefore) { $NotBefore = $DailyAt }
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
 # this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
 # this process's). A failed fetch runs the copy that's there; its own fetch then reports the run.
 if ($FromMain) {
-    try { Update-CanaryWorktree $repo $worktree | Out-Null } catch { Write-Host "Couldn't move $worktree to main: $($_.Exception.Message)" }
+    try { Update-CanaryWorktree $CanaryRepo $CanaryWorktree | Out-Null } catch { Write-Host "Couldn't move $CanaryWorktree to main: $($_.Exception.Message)" }
     $own = @{} + $PSBoundParameters
     $own.Remove('FromMain')
-    & (Join-Path $worktree 'tools\canary.ps1') @own
+    & (Join-Path $CanaryWorktree 'tools\canary.ps1') @own
     exit $LASTEXITCODE
 }
-$logDir = Join-Path $env:LOCALAPPDATA 'Astryxbook\canary'
 # What the checks report "[key] message" for, each run's kept in its folder: a key in this run and
 # the Runs-1 before it opens (or rewrites) the issue Title, closed once no key repeats. Gaps: parts
 # with nothing to check. Notes: workarounds a check needed to pass, which a repeat shows to be a
 # regression hidden by the workaround (the copy check's second hold, 2026-11-27 to 12-10).
 $repeats = @(
-    @{ Prefix = 'CANARY GAP: '; Dir = (Join-Path $logDir 'gaps'); Runs = 7
+    @{ Prefix = 'CANARY GAP: '; Dir = (Join-Path $CanaryLogDir 'gaps'); Runs = 7
        Title = 'Daily Facebook check: parts unchecked for 7 runs'
        What = 'not checked'; So = 'these parts may be broken without a check failing' }
-    @{ Prefix = 'CANARY NOTE: '; Dir = (Join-Path $logDir 'notes'); Runs = 3
+    @{ Prefix = 'CANARY NOTE: '; Dir = (Join-Path $CanaryLogDir 'notes'); Runs = 3
        Title = 'Daily Facebook check: workarounds needed 3 runs in a row'
        What = 'worked around'; So = 'these checks pass only by working around something that may be broken' }
 )
@@ -107,21 +105,21 @@ foreach ($r in $repeats) { New-Item -ItemType Directory -Force $r.Dir | Out-Null
 # The scheduled task's run, started at its time and at every logon and unlock: once a day, from
 # -NotBefore, locked or asleep alike (Get-DailySkipReason). A start it skips ends here, its
 # reason kept in last-daily-skip.txt (the task starts many times a day; no log for each).
-$lastDailyRun = Join-Path $logDir 'last-daily-run.txt'
+$lastDailyRun = Join-Path $CanaryLogDir 'last-daily-run.txt'
 if ($Daily) {
     $ranOn = if (Test-Path $lastDailyRun) { (Get-Content $lastDailyRun -Raw).Trim() } else { '' }
     $why = Get-DailySkipReason (Get-Date) $NotBefore $ranOn
     if ($why) {
-        Set-Content -Path (Join-Path $logDir 'last-daily-skip.txt') -Value "$(Get-Date -Format o) skipped: $why"
+        Set-Content -Path (Join-Path $CanaryLogDir 'last-daily-skip.txt') -Value "$(Get-Date -Format o) skipped: $why"
         exit 0
     }
 }
 $stamp = Get-Date -Format 'yyyy-MM-dd_HHmm'
-$log = Join-Path $logDir "$stamp.log"
+$log = Join-Path $CanaryLogDir "$stamp.log"
 Start-Transcript -Path $log | Out-Null
 
 # This run holds the lock until it's done; a stale one (a run that was stopped) is taken over.
-$lock = Join-Path $logDir 'running.lock'
+$lock = Join-Path $CanaryLogDir 'running.lock'
 $holder = Get-LockHolder -Path $lock -Self $PID
 if ($holder) {
     Write-Host "Another daily check is running (process $($holder.Id)): skipped"
@@ -138,7 +136,7 @@ $runStart = Get-Date
 $env:ISSUE_LABEL = 'daily-facebook-check'
 # A failed report (gh logged out, no network) throws: it ended unseen, the issue saying nothing.
 function Update-Issue([string]$action, [string]$title, [string]$text) {
-    $said = & $gitBash "$repo/.github/scripts/canary-issue.sh" $action $title $text 2>&1
+    $said = & $gitBash "$CanaryRepo/.github/scripts/canary-issue.sh" $action $title $text 2>&1
     if ($LASTEXITCODE -ne 0) { throw "canary-issue.sh $action failed (exit $LASTEXITCODE): $($said -join ' ')" }
 }
 
@@ -200,9 +198,9 @@ try {
 
     # 3. The app and its tests, from origin/main.
     if (-not $NoBuild) {
-        $commit = Update-CanaryWorktree $repo $worktree
+        $commit = Update-CanaryWorktree $CanaryRepo $CanaryWorktree
         Write-Host "Building $commit"
-        Push-Location $worktree
+        Push-Location $CanaryWorktree
         try {
             & .\gradlew.bat installDebug installDebugAndroidTest -q
             if ($LASTEXITCODE -ne 0) { throw "The build failed (exit $LASTEXITCODE)" }
@@ -211,14 +209,14 @@ try {
 
     # 4. The checks.
     $chatArgs = if ($Chat) { @('-e', 'fbChat', $Chat) } else { @() }
-    $checks = Join-Path $logDir "$stamp.checks.txt"
+    $checks = Join-Path $CanaryLogDir "$stamp.checks.txt"
     # A bigger log buffer for the run (16 MB; the default rolled over a hung run's lines), so a
     # hung run's last "started:" line is still there to name the check.
     & $adb logcat -G 16M 2>$null
     & $adb logcat -c
     $run = Start-Process -FilePath $adb -PassThru -WindowStyle Hidden -RedirectStandardOutput $checks -RedirectStandardError "$checks.err" `
         -ArgumentList (@('shell', 'am', 'instrument', '-w', '-e', 'canary', 'true') + $chatArgs + @('-e', 'class',
-            'com.astryx.book.LiveFacebookCanaryTest', 'com.astryx.book.test.test/androidx.test.runner.AndroidJUnitRunner'))
+            'com.astryx.book.LiveFacebookCanaryTest', "$debugApp.test/androidx.test.runner.AndroidJUnitRunner"))
     # Timed by the clock, not by one long wait: a wait's timeout can leave out time the PC spent in
     # standby (11-30: asleep from 9:12, the run was still waiting when Windows ended it at 11:09).
     $checksUntil = (Get-Date).AddMinutes($ChecksMinutes)
@@ -228,7 +226,7 @@ try {
         # Stopped first: the test run left going keeps the emulator busy, and the next day's run
         # waits half an hour for it, then skips. Not on an emulator that's gone (its logcat waits).
         if (Test-Emulator $serial) {
-            & $adb shell am force-stop com.astryx.book.test
+            & $adb shell am force-stop $debugApp
             $hung = Get-HungCheck (& $adb logcat -d -s TestRunner:I)
             $failure = "The checks didn't finish in $ChecksMinutes minutes: stopped in $hung"
         }
@@ -250,8 +248,8 @@ try {
     $deviceLog = $null
     if ($failure -and (Test-Emulator $env:ANDROID_SERIAL)) {
         $env:ADB = $adb -replace '\\', '/'
-        $deviceLog = Join-Path $logDir "$stamp.device.txt"
-        & $gitBash "$repo/.github/scripts/device-log.sh" ($deviceLog -replace '\\', '/') 2>$null
+        $deviceLog = Join-Path $CanaryLogDir "$stamp.device.txt"
+        & $gitBash "$CanaryRepo/.github/scripts/device-log.sh" ($deviceLog -replace '\\', '/') 2>$null
         if ($LASTEXITCODE -ne 0) { $deviceLog = $null }
     }
     if ($startedEmulator) { Stop-Emulator $startedEmulator.Serial $startedEmulator.Ids $startedEmulator.Before }
@@ -311,7 +309,7 @@ if ($skipped) { Write-Host "Skipped: $skipped"; if ($Daily) { Remove-Item $lastD
 elseif ($failure) { Write-Host "FAILED:`n$failure" } else { Write-Host 'All live checks passed' }
 Stop-Transcript | Out-Null
 # Keep a month of logs, gaps and notes.
-Get-ChildItem (@($logDir) + @($repeats | ForEach-Object { $_.Dir })) -File | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item -Force
+Get-ChildItem (@($CanaryLogDir) + @($repeats | ForEach-Object { $_.Dir })) -File | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item -Force
 # Shown as the scheduled task's Last Run Result: nothing on GitHub says this run happened.
 if ($reportFailed) { exit 2 }
 exit ([int][bool]$failure)
