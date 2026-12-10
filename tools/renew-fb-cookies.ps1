@@ -5,7 +5,7 @@
 
 .DESCRIPTION
   When the "Daily Facebook check failed" issue says "Facebook session expired":
-    1. log in to the Facebook TEST account in the debug app (com.astryx.book.test) on the
+    1. log in to the Facebook TEST account in the debug app ($debugApp, emulator.ps1) on the
        emulator, if it isn't already (never a personal account),
     2. run this script.
   It copies the app's WebView cookie store off the emulator (adb run-as), reads c_user, xs, datr
@@ -27,9 +27,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\emulator.ps1" # $adb, Get-EmulatorSerial
-$ghRepo = 'ofirc73/AstryxBook'
-$package = 'com.astryx.book.test'
+. "$PSScriptRoot\emulator.ps1" # $adb, $ghRepo, $debugApp, Get-EmulatorSerial
 
 $serial = Get-EmulatorSerial
 if (-not $serial) { throw 'No emulator running: start it and log in to the test account in the debug app' }
@@ -43,8 +41,8 @@ New-Item -ItemType Directory $dir | Out-Null
 try {
     $db = Join-Path $dir 'Cookies'
     # Through cmd: PowerShell's redirection would re-encode the binary file.
-    cmd /c "`"$adb`" -s $serial exec-out run-as $package cat app_webview/Default/Cookies > `"$db`""
-    if ($LASTEXITCODE -ne 0 -or (Get-Item $db).Length -eq 0) { throw "Couldn't read the debug app's cookies ($package installed?)" }
+    cmd /c "`"$adb`" -s $serial exec-out run-as $debugApp cat app_webview/Default/Cookies > `"$db`""
+    if ($LASTEXITCODE -ne 0 -or (Get-Item $db).Length -eq 0) { throw "Couldn't read the debug app's cookies ($debugApp installed?)" }
 
     # The four cookies as "c_user=...; xs=...; datr=...; sb=..." on the first line, and when xs
     # expires on the second; nothing at all when one is missing. Chrome's times count microseconds

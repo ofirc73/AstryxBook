@@ -1,5 +1,8 @@
-﻿# The Android SDK's adb and emulator, the running emulator's serial, and Git's bash: shared by the
-# scripts in tools/ (dot-source it). The SDK is ANDROID_HOME's, or local.properties' sdk.dir.
+﻿# The Android SDK's adb and emulator, the running emulator's serial, Git's bash, the GitHub repository
+# and the debug app's package: shared by the scripts in tools/ (dot-source it). The SDK is
+# ANDROID_HOME's, or local.properties' sdk.dir.
+$ghRepo = 'ofirc73/AstryxBook'
+$debugApp = 'com.astryx.book.test' # the debug build, the one the tests and live checks run
 $sdk = $env:ANDROID_HOME
 if (-not $sdk) {
     $sdk = ((Get-Content "$PSScriptRoot\..\local.properties" | Select-String '^sdk.dir=') -replace '^sdk.dir=', '' -replace '\\:', ':').Trim()

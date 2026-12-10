@@ -44,8 +44,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\emulator.ps1" # $sdk, $gitBash
-$ghRepo = 'ofirc73/AstryxBook'
+. "$PSScriptRoot\emulator.ps1" # $sdk, $gitBash, $ghRepo
 $repo = Split-Path $PSScriptRoot
 $releaseKs = Join-Path $repo 'astryxbook-release.jks'
 $rotatedKs = Join-Path $repo 'astryxbook-rotated.p12'
