@@ -404,8 +404,8 @@ user-visible change.
   whole fragmented MP4, which `decodeAudioData` and ExoPlayer read). The reel comments sound and the
   lock-screen hand-off play that (`reel_comments_audio.js` `soundUrl`).
 - A reel's comments (mobile site) are a screen of their own at "/" (pushState; a reel is at `/reel/<id>`,
-  or at its Page's `/<page>/videos/<title>/<id>/`: on 2026-12-10 the phone's Reels tab opened most
-  reels at `/reel/<id>`, through `/watch/`, as on the emulator, and a Page's video at that one): Facebook removes the
+  or at its Page's `/<page>/videos/<title>/<id>/`, as a Page's reel opens from the feed on the phone; the
+  phone's Reels tab opens reels at `/reel/<id>`, through `/watch/`, as on the emulator, 2026-12-10): Facebook removes the
   reel's `<video>` (about a second after the tap, set back to 0 on the way out), and Back draws it again from 0, passing through `/watch/` (the new
   reel's `play` fires there, its `playing` at the reel's path, the query comes back later; since
   2026-11-11 on the emulator, straight to the reel's path, its `<video>` emptied there unpaused, at ready 0,
@@ -604,7 +604,7 @@ user-visible change.
   `adb emu event send` with `ABS_MT_*` codes pinches too (positions 0-32767).
 - A zoom the page takes in PiP outlives it: Chromium keeps the width the window showed when the
   window grows back. Leaving PiP resets the zoom (`PipEffects`, `pipExitZoomBy`). Facebook's
-  `/videos/` pages (a Page's videos, from the phone's Reels tab) showed zoomed out in PiP; the
+  `/videos/` pages (a Page's reel opened from the feed on the phone) showed zoomed out in PiP; the
   emulator account's open as `/reel/` and don't, so that case was only seen on the phone. Since the
   PiP window no longer narrows the page (`pipKeepsFullWidth`), both show unzoomed in PiP, the reel
   filling the window (read on the phone 2026-12-10, v1.58.6: 384x671 CSS px at scale 1, a Page's
