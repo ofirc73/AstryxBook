@@ -2154,8 +2154,12 @@ class LiveFacebookCanaryTest {
         assertTrue({ "the tab bar's Friends didn't open Friends (${pageShape()})" }, app.waitFor(30_000) {
             eval("location.pathname.indexOf('/friends') === 0") == "true"
         })
+        // The history with it: in the daily check of 2026-12-10 and three runs after it, Back went from
+        // the 4th page of 4 to Home (one page more than usual, and not known which), then not again.
+        val before = mainHistory()
         app.pressBack()
-        assertTrue({ "Back from Friends didn't bring the group back with its tab bar (${pageShape()})" }, app.waitFor(30_000) {
+        assertTrue({ "Back from Friends didn't bring the group back with its tab bar (${pageShape()}; main view: " +
+            "$before before Back, ${mainHistory()} after)" }, app.waitFor(30_000) {
             eval("location.pathname.indexOf('/groups/') === 0 && !!$TAB_BAR_COPY_JS") == "true"
         })
     }
