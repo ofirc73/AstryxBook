@@ -92,7 +92,8 @@ internal fun PipEffects(
     LaunchedEffect(isInPipMode, pipState.loadingState, pipPageStarts) {
         if (pipState.loadingState is LoadingState.Finished) {
             pipNavigator.evaluateJavaScript(
-                if (isInPipMode) pipKeepPlayingActivateJs(pipStartedWhilePlaying) + PIP_HOLD_PAGE_WIDTH_JS
+                // SPIKE: the hold off, to see whether the full-width layout alone keeps the reel.
+                if (isInPipMode) pipKeepPlayingActivateJs(pipStartedWhilePlaying)
                 else PIP_KEEP_PLAYING_DISARM_JS + PIP_RELEASE_PAGE_WIDTH_JS
             ) {}
         }

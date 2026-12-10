@@ -194,7 +194,9 @@ internal const val PIP_FOCUS_MODE_JS = PIP_STYLE_FNS_JS + """
       if (window.__astryxPipFit === fit) window.__astryxPipFit = null;
       return;
     }
-    var vv = window.visualViewport;
+    // SPIKE: the page keeps its full width in PiP (PipFullWidth.kt) and isn't zoomed, but Chromium
+    // caps the visual viewport at the window's height: the layout viewport is the whole window.
+    var vv = null;
     best.style.setProperty('width', (vv ? vv.width : window.innerWidth) + 'px', 'important');
     best.style.setProperty('height', (vv ? vv.height : window.innerHeight) + 'px', 'important');
   };
