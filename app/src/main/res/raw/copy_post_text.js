@@ -9,7 +9,13 @@
 // clipboard. Facebook's own long presses win: a comment's opens its menu (Reply, Copy...) on the
 // touch's end, which Facebook prevents, and then nothing is copied. A post cut short ("... See
 // more", in any language: the last bit of text starts with the dots) is first opened in place by a
-// tap on it, as Facebook does, and copied once its whole text shows.
+// tap on it, as Facebook does, and copied once its whole text shows. Since about 2026-11-26
+// Facebook mostly cuts a post short with CSS instead (the block `truncatable-text-collapsed`, the
+// whole text in it, clamped): its "See more" is a button in the block
+// (`data-truncatable-text-affordance`), left out of the copy, and made unselectable here: it comes
+// with `user-select: text`, and a page's first long press on the post selected its word "See", which
+// cancelled the touch (touchcancel, no touchend), so the first hold copied nothing (read on the
+// emulator 2026-12-10).
 // Main view only (the Messages layer's desktop pages can be selected). ES5-style, like the PiP scripts.
 (function () {
   if (window.__astryxCopyPostText || window.__astryxMessagesLayer || !window.__astryxServerLines) return;
@@ -17,6 +23,11 @@
   var MEDIA_WIDTH = 0.5;                              // a photo or video's (avatars and icons are smaller)
   var EXPAND_MS = window.__astryxCopyExpandMs || 4000; // tests shorten it
   var held = null;                                    // the block held down, until the touch ends
+  var SEE_MORE_BUTTON = '[data-truncatable-text-affordance]';
+
+  var unselectable = document.createElement('style');
+  unselectable.textContent = SEE_MORE_BUTTON + ' { -webkit-user-select: none !important; user-select: none !important; }';
+  (document.head || document.documentElement).appendChild(unselectable);
 
   function textBlock(el) {
     for (; el && el !== document.body; el = el.parentElement) {
@@ -59,13 +70,14 @@
   }
 
   // The block's text as the user reads it: lines joined, without the app's icon-font glyphs
-  // (private use characters) Facebook draws some icons with, nor a "... See more".
+  // (private use characters) Facebook draws some icons with, nor a "... See more" or its button.
   function textOf(block) {
     var text = '';
     var parts = window.__astryxServerLines.join(block);
     var more = seeMore(block);
     for (var i = 0; i < parts.length; i++) {
-      if (!more || !more.contains(parts[i].node)) text += parts[i].text;
+      var node = parts[i].node;
+      if ((!more || !more.contains(node)) && !node.parentElement.closest(SEE_MORE_BUTTON)) text += parts[i].text;
     }
     return text.replace(/[\uE000-\uF8FF]|[\uDB80-\uDBFF][\uDC00-\uDFFF]/g, '').replace(/^\s+|\s+$/g, '');
   }

@@ -79,6 +79,17 @@ class CopyPostTextJsTest {
     }
 
     @Test
+    fun aPostClampedAtSeeMore_isCopiedWhole_withoutTheButtonsLabel_andTheButtonCantBeSelected() {
+        open()
+        holdDown("clamped")
+        assertTrue("nothing was copied", page.waitFor { copied().isNotEmpty() })
+        assertEquals(listOf("All of a long post, three lines of it shown."), copied())
+        // Selectable, the button took a page's first long press: Chromium selected its word and
+        // cancelled the touch, so nothing was copied.
+        assertEquals("none", page.eval("getComputedStyle(document.querySelector('#clamped button')).userSelect").trim('"'))
+    }
+
+    @Test
     fun aLongPressFacebookAnswersItself_copiesNothing() {
         open()
         // A comment's long press opens Facebook's own menu, and Facebook prevents the touch's end.
@@ -105,6 +116,9 @@ class CopyPostTextJsTest {
               </div>
               <div style="width:320px">
                 <div id="cut" data-mcomponent="TextArea" data-action-id="1" style="width:300px"><span>The start of a long post</span><span>... See more</span></div>
+              </div>
+              <div style="width:320px">
+                <div id="clamped" data-mcomponent="TextArea" data-action-id="2" class="m truncatable-text-collapsed" style="width:300px"><span style="display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">All of a long post, three lines of it shown.</span><button type="button" data-truncatable-text-affordance="true" aria-label="See more" aria-expanded="false" style="position:absolute;user-select:text">See more</button></div>
               </div>
               <div style="width:320px">
                 <div id="short" data-mcomponent="TextArea" style="width:200px"><span>A short line, not a body</span></div>
