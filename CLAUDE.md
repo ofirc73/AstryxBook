@@ -616,6 +616,13 @@ user-visible change.
   (seen 2026-12-10: PiP closed itself a second in). It skips that while the document is fullscreen
   or its `Env.vpdlen`/`Env.cssr` is set: PiP holds `Env.vpdlen` (`PIP_HOLD_PAGE_WIDTH_JS`, with the
   keep-playing guard) and gives the page its value back after.
+- In PiP both WebViews keep their full-screen width (`pipKeepsFullWidth`, `ui/screens/PipFullWidth.kt`):
+  measured at that width and the PiP window's shape, drawn scaled down into the window, so Facebook's
+  page never sees the PiP window's width (its redraw above, the `vpd` cookie and the zoom below came
+  from that width; their fixes stay as second guards). Chromium caps the page's visual viewport at
+  the window's own height then (227 of 720 CSS px): focus mode's fit takes the layout viewport when
+  the visual one is as wide. A WebView first laid out in PiP (a renderer replaced there) has no full
+  width to keep and gets the window's.
 - Facebook's video viewer re-lays out only on a real fullscreen transition
   (`fullscreenchange`), not on `resize`/`orientationchange`, and writes its
   widths into inline styles. Chromium ends HTML5 fullscreen by itself when

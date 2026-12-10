@@ -629,7 +629,10 @@ than live Facebook):
 - Restore cleanup — all PiP-mode DOM markers actually removed on exit.
 - The video sized to the visual viewport (wide ancestors left untouched),
   re-fitted on viewport resize, and the resize listener removing itself
-  after restore.
+  after restore; sized to the layout viewport when the visual one is as wide
+  but shorter (a page kept at its full width in PiP), still to the visual one
+  when it's narrower or wider (a faked `visualViewport`,
+  `PageFixture.fakeVisualViewport`, which `TextWrapJsTest` shares).
 - The screen pin: values held from pin time, idempotent, native getters
   restored on unpin with a single `resize` fired.
 - Holding `fullscreenchange` back during PiP and replaying exactly one
@@ -681,7 +684,10 @@ on their own can't:
   pause), also while the reel buffers for a moment; focus mode
   applied and restored; the keep-playing guard only in PiP; leaving PiP keeps the page; a
   wrapper Facebook adds in PiP kept visible (the v1.32.6 black PiP); a pinch-zoomed page shown
-  whole in PiP and zoomed back after; PiP from the Messages layer acting on the layer; PiP on the
+  whole in PiP and zoomed back after; the page keeping its full-screen width in PiP, in the window's
+  shape, with the video covering it, and its own width back after (`AppHarness.assertKeepsFullWidthInPip`,
+  also in the live check `aReel_keepsPlayingInPip`); PiP from the Messages layer acting on the layer,
+  which keeps its width too; PiP on the
   WebView that replaces a crashed renderer; lock and unlock in PiP keeping the window, the page
   and the sound; the PiP window closing when its video leaves the page, a new page loads or the app starts again
   inside it. The harness leaves PiP as the window's expand does, once the app has been told it's in
@@ -786,7 +792,8 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   (`pip_video_detector.js`, the keep-playing guard, focus mode; `PipKeepPlayingJsTest`,
   `PipVideoDetectorJsTest`, `PipFocusModeJsTest`), still there after Facebook's measuring of the
   narrowed page (`PIP_HOLD_PAGE_WIDTH_JS`, `PipPageWidthJsTest`: without it the page drew the reel
-  again with no video, 2026-12-10), and no PiP-narrow `vpd` cookie left once it
+  again with no video, 2026-12-10), the page at its full-screen width in the PiP window's shape with
+  the reel covering it (`pipKeepsFullWidth`, focus mode's fit), and no PiP-narrow `vpd` cookie left once it
   ends (`MainActivity.dropPipViewportCookie`, `comingBackToTheApp_dropsTheViewportCookiePipLeft`).
 - `aReelsComments_keepItsSoundPlaying_andBackPicksTheReelUpThere`: a real tap on a playing reel's
   comment button (which must still carry the icon `reel_comments_audio.js` finds it by in other
@@ -1256,6 +1263,13 @@ leaving the app while a Facebook video or Reel is playing.
   PiP window closed by itself a second in (the daily check, 2026-12-10). While in PiP the app sets
   Facebook's own `Env.vpdlen`, under which its client keeps the width it drew for, and puts the
   page's value back when PiP ends (`PIP_HOLD_PAGE_WIDTH_JS`; `PipPageWidthJsTest`).
+- In PiP the page keeps the width it has on the full screen: the WebView (the main view's and the
+  Messages layer's) is laid out at that width in the PiP window's shape and drawn scaled down into
+  the window, so Facebook's page lays out as on the screen and never sees the window's width, which
+  is what made it draw a reel's screen again without its video, write the window's size into its
+  `vpd` cookie and keep a zoom after PiP (`pipKeepsFullWidth`). The fixes for those stay as second
+  guards. The reel fills the window: Chromium gives such a page a visual viewport only as tall as the
+  window, and focus mode sizes the video to the whole page then.
 - A video buffering for a moment still goes to PiP: the PiP detector counted a reel that
   stalled for data (not paused, `readyState` 2) as stopped, so Home during a brief buffering
   stall on a slow network opened no PiP (seen in the daily live check, issues #59, #61 and #66).

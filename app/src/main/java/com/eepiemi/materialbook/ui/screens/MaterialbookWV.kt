@@ -124,6 +124,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.astryx.book.ui.screens.AppLeaveEffects
 import com.astryx.book.ui.screens.askPageForBack
+import com.astryx.book.ui.screens.pipKeepsFullWidth
 import com.astryx.book.ui.screens.MAX_ZOOM_OUT_STEPS
 import com.astryx.book.ui.screens.MainPlace
 import com.astryx.book.ui.screens.MainViewShareEffects
@@ -947,7 +948,7 @@ fun MaterialbookWebView(
 
     key(webViewGeneration) {
         WebView(
-            modifier = pageModifier,
+            modifier = pageModifier.pipKeepsFullWidth(isInPipMode),
             state = state,
             navigator = navigator,
             platformWebViewParams = appWebViewParams(fullscreen, mainPageStarts, onRendererGone = { dead ->
@@ -1106,6 +1107,7 @@ fun MaterialbookWebView(
                 onPrimaryColor = onPrimaryColor,
                 onClose = { messagesLayer.onClosed() },
                 pipEnabled = pipEnabled,
+                isInPipMode = isInPipMode,
                 hidden = messagesLayer.hidden,
                 onPipTarget = { layerPipTarget = it },
                 onVideoPlayingChanged = onVideoPlayingChanged,

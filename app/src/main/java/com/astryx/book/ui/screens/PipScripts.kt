@@ -194,7 +194,13 @@ internal const val PIP_FOCUS_MODE_JS = PIP_STYLE_FNS_JS + """
       if (window.__astryxPipFit === fit) window.__astryxPipFit = null;
       return;
     }
+    // A page drawn whole into the PiP window, at its full-screen width and scaled down
+    // (pipKeepsFullWidth, PipFullWidth.kt), has a visual viewport as wide as its layout one, but
+    // Chromium caps its height at the window's own (227 of 720 CSS px on the emulator, 2026-12-10):
+    // the video covered the window's top third. The layout viewport is what the window shows then.
+    // The cases above have a visual viewport of another width.
     var vv = window.visualViewport;
+    if (vv && Math.abs(vv.width - window.innerWidth) < 1) vv = null;
     best.style.setProperty('width', (vv ? vv.width : window.innerWidth) + 'px', 'important');
     best.style.setProperty('height', (vv ? vv.height : window.innerHeight) + 'px', 'important');
   };

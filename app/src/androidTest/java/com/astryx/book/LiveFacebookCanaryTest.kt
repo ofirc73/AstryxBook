@@ -385,6 +385,7 @@ class LiveFacebookCanaryTest {
                 "was never pressed (${eval(VIDEO_STATE_JS)}; the app's PiP log: ${pipLog()})")
         }
 
+        val fullWidth = eval("innerWidth")
         // Home, as the user leaves the app: Android 12+ enters PiP by itself (auto-enter). The reel
         // can still stop in the instant before Home, or buffer past the detector's 2 s (issue 66):
         // the app then turns auto-enter off and rightly opens no PiP, and gets one more try, noted in
@@ -414,6 +415,9 @@ class LiveFacebookCanaryTest {
             "the PiP video has no size (a black PiP window)", "true",
             eval("(function () { var r = document.querySelector('[data-astryx-pip-video]').getBoundingClientRect(); return r.width > 0 && r.height > 0; })()")
         )
+        // Facebook draws its screens again when the window's width changes (the reel's video taken
+        // off the page): the page keeps its width in PiP, and the reel fills the window.
+        app.assertKeepsFullWidthInPip(fullWidth)
         assertTrue("the reel stopped playing in PiP", app.waitFor(5_000) {
             eval(PLAYING_JS.replace("document.querySelector('video')", "document.querySelector('[data-astryx-pip-video]')")) == "true"
         })

@@ -119,6 +119,7 @@ fun MessagesLayer(
     onClose: () -> Unit,
     onExternalUrl: (String) -> Unit,
     pipEnabled: Boolean = false,
+    isInPipMode: Boolean = false,
     hidden: Boolean = false,
     onPipTarget: (PipTarget?) -> Unit = {},
     onVideoPlayingChanged: (Boolean, Int, Int) -> Unit = { _, _, _ -> },
@@ -431,7 +432,7 @@ fun MessagesLayer(
     // its WebView invisible, it would take them.
     Box(modifier = modifier.zIndex(if (hidden) -1F else 1F).background(if (hidden) Color.Transparent else background)) {
         WebView(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().pipKeepsFullWidth(isInPipMode),
             state = state,
             navigator = navigator,
             // The WebView can't be used once its renderer is gone (see RendererGoneClient):

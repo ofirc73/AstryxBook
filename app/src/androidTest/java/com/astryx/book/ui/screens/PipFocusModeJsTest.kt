@@ -27,7 +27,7 @@ class PipFocusModeJsTest {
     private fun String.unquoted() = removeSurrounding("\"")
 
     /** Drives a fresh WebView synchronously from the test thread. */
-    private class Harness {
+    private class Harness(width: Int = 0, height: Int = 0) {
         // Mirrors PipBridge.logPipAnomaly's shape so PIP_FOCUS_MODE_JS's real
         // sanity-check scan can be exercised end-to-end without needing the
         // production PipBridge/Log.w wiring in this test.
@@ -41,11 +41,13 @@ class PipFocusModeJsTest {
             }
         }
 
-        private val page = PageFixture(interfaces = mapOf("PipBridge" to FakePipBridge()))
+        private val page = PageFixture(width, height, interfaces = mapOf("PipBridge" to FakePipBridge()))
 
         fun loadHtml(html: String) = page.load("https://example.com/", html)
 
         fun eval(js: String) = page.eval(js)
+
+        fun fakeVisualViewport(values: Map<String, Number>) = page.fakeVisualViewport(values)
     }
 
     // ── Nested-DOM chrome leak (yesterday's "toolbar visible in PiP" bug) ────
@@ -184,6 +186,33 @@ class PipFocusModeJsTest {
             "2000px",
             h.eval("getComputedStyle(document.getElementById('wrapper')).width").unquoted()
         )
+    }
+
+    // A page drawn whole into the PiP window at its full-screen width (pipKeepsFullWidth): Chromium
+    // gives it a visual viewport as wide as the layout one and unzoomed, but only as tall as the
+    // window, and the video covered the window's top third (emulator, 2026-12-10).
+    @Test
+    fun focusMode_sizesVideoToTheLayoutViewport_whenTheVisualOneIsOnlyShorter() {
+        val h = Harness(400, 800)
+        h.loadHtml("<html><body><video id=\"myVideo\" muted></video></body></html>")
+        h.eval("window.__astryxLastActiveVideo = document.getElementById('myVideo');")
+        h.eval(PIP_FOCUS_MODE_JS)
+        // Read once focus mode ran: the fixture's page is laid out at its size only by then.
+        val (width, height) = h.eval("innerWidth + 'x' + innerHeight").unquoted().split('x').map { it.toInt() }
+        h.fakeVisualViewport(mapOf("scale" to 1, "width" to width, "height" to height / 3))
+        h.eval("visualViewport.dispatchEvent(new Event('resize'));")
+
+        val sizes = "(function(v) { return v.style.width + 'x' + v.style.height; })(document.getElementById('myVideo'))"
+        val viewports = { h.eval("innerWidth + 'x' + innerHeight + ', visual ' + visualViewport.width + 'x' + visualViewport.height") }
+        assertEquals("viewports ${viewports()}", "${width}pxx${height}px", h.eval(sizes).unquoted())
+
+        // Of another width, the visual viewport is still what the window shows: narrower than the
+        // page (a feed video's PiP, the page at the window's width), or wider (the Reels tab zoomed
+        // out to its full-screen wrappers).
+        for (other in listOf(width / 3, width * 3)) {
+            h.eval("window.__z.width = $other; visualViewport.dispatchEvent(new Event('resize'));")
+            assertEquals("viewports ${viewports()}", "${other}pxx${height / 3}px", h.eval(sizes).unquoted())
+        }
     }
 
     @Test
