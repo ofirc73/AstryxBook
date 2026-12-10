@@ -13,7 +13,8 @@ private fun String.unquoted() = removeSurrounding("\"")
 /**
  * story_music.js, the native music picker's side in Facebook's story creator, on a fake creator as
  * read on the emulator (2026-11-18): the Add music tool, its panel (search box, rows with Play), a
- * chosen song's card (lyrics styles, Done) and clip bar (Pause / Play, the scrolling strip, Done).
+ * chosen song's card (lyrics styles, Done) and clip bar (Pause / Play, the scrolling strip, Done);
+ * and its Alternative text tool, whose panel asks Facebook for the photo's caption (2026-12-10).
  * Facebook's GraphQL answers come through a stubbed XMLHttpRequest, which the script wraps.
  */
 @RunWith(AndroidJUnit4::class)
@@ -31,12 +32,18 @@ class StoryMusicJsTest {
     private fun eval(js: String) = page.eval(js)
     private fun waitFor(js: String) = page.waitFor { eval(js) == "true" }
 
+    // [js] of the last request sent ([r]: method, url, headers, body), its fields by name ([f]) and
+    // its variables read back ([v]).
+    private fun sent(js: String) = eval("(function (r) { var f = {}; r.body.split('&').forEach(function (p) { var i = p.indexOf('=');" +
+        " f[p.slice(0, i)] = decodeURIComponent(p.slice(i + 1)); }); var v = JSON.parse(f.variables); return $js; })" +
+        "(window.__sent[window.__sent.length - 1])").unquoted()
+
     // Facebook's panel asking for songs ([search]: its search text), answered with [answer].
     private fun answer(search: String, answer: String) = eval(
         "window.__answer = ${org.json.JSONObject.quote(answer)};" +
-            " var x = new XMLHttpRequest(); x.open('POST', '/api/graphql/');" +
-            " x.send('fb_api_req_friendly_name=StoriesCreateMusicSelectorMainPageQuery&variables=' +" +
-            " encodeURIComponent(JSON.stringify({ params: { first: 20, search_text: ${org.json.JSONObject.quote(search)} } }))); 1"
+            " var x = new XMLHttpRequest(); x.open('POST', '/api/graphql/'); x.setRequestHeader('X-FB-LSD', 'lsd1');" +
+            " x.send('fb_dtsg=d1&fb_api_req_friendly_name=StoriesCreateMusicSelectorMainPageQuery&variables=' +" +
+            " encodeURIComponent(JSON.stringify({ params: { first: 20, search_text: ${org.json.JSONObject.quote(search)} } })) + '&doc_id=5'); 1"
     )
 
     @Test
@@ -127,11 +134,108 @@ class StoryMusicJsTest {
         assertEquals("the card's Done and the bar's weren't both pressed", "\"card,bar\"", eval("window.__done.join()"))
     }
 
+    @Test
+    fun hasRow_isWhetherThePanelShowsTheSong_andAnEmptySearch_showsForYouAgain() {
+        open()
+        answer("", ANSWER)
+        assertTrue(waitFor("window.__music.length === 1"))
+        eval("window.__astryxStoryMusic.open(); 1")
+        assertTrue(waitFor("window.__astryxStoryMusic.state().rows === 2"))
+        assertEquals("true", eval("window.__astryxStoryMusic.hasRow('2')"))
+        assertEquals("false", eval("window.__astryxStoryMusic.hasRow('9')"))
+        eval("document.getElementById('box').value = 'sun'; 1")
+        assertEquals("\"searching\"", eval("window.__astryxStoryMusic.search('')"))
+        assertEquals("the box wasn't emptied and searched", "\"\"", eval("window.__searched"))
+    }
+
+    // The caption: the Alternative text tool opened, Facebook's answer read, its panel closed by its
+    // Done (the generated alt text left chosen); asked once the tool is usable, never with the music
+    // panel open (the tool does nothing then).
+    @Test
+    fun caption_opensTheAltTextPanel_readsFacebooksCaption_andClosesIt() {
+        open(CREATOR.replace("aria-disabled='false'", "aria-disabled='true'"))
+        assertEquals("\"notReady\"", eval("window.__astryxStoryMusic.caption().state"))
+        assertEquals("\"noRequest\"", eval("window.__astryxStoryMusic.captionAgain()"))
+        open()
+        eval("window.__answer = ${org.json.JSONObject.quote(CAPTION)}; 1")
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.caption().state"))
+        assertTrue({ "no caption: ${eval("JSON.stringify(window.__astryxStoryMusic.caption())")}" },
+            waitFor("window.__astryxStoryMusic.caption().caption === 'May be an image of 2 people, beach and ocean'"))
+        assertEquals("the panel wasn't closed by its Done", "1", eval("window.__altDone"))
+        assertEquals("false", eval("!!document.querySelector('input[name=CUSTOM]')"))
+        // Asked again: Facebook's own request sent again, as it was, without the panel.
+        val sent = eval("window.__sent.length").toInt()
+        eval("window.__answer = window.__answer.replace('2 people, beach and ocean', 'dog'); 1")
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.captionAgain()"))
+        assertTrue(waitFor("window.__astryxStoryMusic.caption().caption === 'May be an image of dog'"))
+        assertEquals("true", eval("window.__sent.length === $sent + 1 && window.__sent[$sent].body === window.__sent[$sent - 1].body"))
+        assertEquals("1", eval("window.__altDone"))
+        // With the music panel open.
+        open()
+        eval("window.__astryxStoryMusic.open(); 1")
+        assertTrue(waitFor("window.__astryxStoryMusic.state().panel"))
+        assertEquals("\"busy\"", eval("window.__astryxStoryMusic.caption().state"))
+    }
+
+    // A tag's songs: the panel's own request sent again (its address, headers and fields) with the
+    // tag as its constraint; the answer reported as the tag's list, even empty.
+    @Test
+    fun askTag_sendsThePanelsRequestAgain_withTheTag() {
+        open()
+        assertEquals("\"noTemplate\"", eval("window.__astryxStoryMusic.askTag('42')"))
+        answer("", ANSWER)
+        assertTrue(waitFor("window.__music.length === 1"))
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.askTag('42')"))
+        assertTrue(waitFor("window.__music.length === 2"))
+        assertEquals("\"#42 2\"", eval("window.__music[1].query + ' ' + window.__music[1].songs.length"))
+        assertEquals("POST /api/graphql/ X-FB-LSD: lsd1", sent("r.method + ' ' + r.url + ' ' + r.headers.join()"))
+        assertEquals("d1 5 StoriesCreateMusicSelectorMainPageQuery", sent("f.fb_dtsg + ' ' + f.doc_id + ' ' + f.fb_api_req_friendly_name"))
+        assertEquals("42 TAG 20 FB_CAMERA", sent("v.params.constraint.id + ' ' + v.params.constraint.type + ' ' + v.params.first + ' ' + v.product"))
+        // A tag Facebook gives nothing for.
+        eval("window.__answer = '{}'; window.__astryxStoryMusic.askTag('43'); 1")
+        assertTrue(waitFor("window.__music.length === 3 && window.__music[2].query === '#43' && window.__music[2].songs.length === 0"))
+        // The panel's own lists aren't touched by the tags'.
+        assertEquals("2", eval("window.__astryxStoryMusic.songs('').length"))
+    }
+
+    // A tag's songs shown in the panel: the search emptied and left (Browse is a tab out of search
+    // mode), Browse opened, its next category's request given the tag (its songs reported as the
+    // tag's); a search first goes back to the panel's first page.
+    @Test
+    fun showTag_opensBrowsesNextCategory_withTheTag_andASearchGoesBackFirst() {
+        open()
+        eval("window.__astryxStoryMusic.open(); 1")
+        assertTrue(waitFor("window.__astryxStoryMusic.state().panel"))
+        eval("window.__answer = ${org.json.JSONObject.quote(ANSWER)}; 1")
+        eval("window.__astryxStoryMusic.search('love'); 1")
+        assertTrue(waitFor("window.__searched === 'love'"))
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.showTag('42')"))
+        assertTrue({ "no tag songs: ${eval("JSON.stringify(window.__music)")}" }, waitFor("window.__music.some(function (m) { return m.query === '#42'; })"))
+        assertEquals("42 TAG", sent("v.params.constraint.id + ' ' + v.params.constraint.type"))
+        // The rows are the shown page's: the tag's.
+        assertTrue(waitFor("window.__astryxStoryMusic.hasRow('1')"))
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.showTag('43')"))
+        assertTrue(waitFor("window.__music.some(function (m) { return m.query === '#43'; })"))
+        assertEquals("the second tag didn't take the next category", "\"0,1\"", eval("window.__categories.join()"))
+        assertEquals("\"noCategory\"", eval("window.__astryxStoryMusic.showTag('44')"))
+        eval("window.__astryxStoryMusic.search('sun'); 1")
+        assertTrue(waitFor("window.__searched === 'sun'"))
+        assertEquals("a page was left over the search box", "1", eval("document.getElementById('popup').children.length"))
+    }
+
     companion object {
-        // XMLHttpRequest answering every request with window.__answer, a moment later.
-        private const val FAKE_XHR = "XMLHttpRequest.prototype.send = function () { var x = this;" +
+        // XMLHttpRequest answering every request with window.__answer, a moment later; what was sent
+        // (method, address, headers, body) kept in window.__sent.
+        private const val FAKE_XHR = "window.__sent = [];" +
+            " XMLHttpRequest.prototype.open = function (m, u) { this.__r = { method: m, url: u, headers: [] }; };" +
+            " XMLHttpRequest.prototype.setRequestHeader = function (k, v) { this.__r.headers.push(k + ': ' + v); };" +
+            " XMLHttpRequest.prototype.send = function (b) { var x = this; x.__r.body = String(b); window.__sent.push(x.__r);" +
             " Object.defineProperty(x, 'responseText', { get: function () { return window.__answer; } });" +
             " setTimeout(function () { x.dispatchEvent(new Event('load')); }, 10); }; 1"
+
+        // Facebook's answer to the Alternative text panel: the photo's caption.
+        private const val CAPTION = "{\"data\":{\"photo\":{\"automatic_accessibility_caption\":\"May be an image of 2 people, beach and ocean\"," +
+            "\"accessibility_details\":{\"alt_text_pending\":false},\"id\":\"1\"}}}"
 
         // Facebook's answer: its songs as AudioAssets inside the music picker's connection.
         private const val ANSWER = "{\"data\":{\"xfb_music_picker_connection_container\":{\"items\":{\"edges\":[" +
@@ -148,14 +252,37 @@ class StoryMusicJsTest {
             "<div data-astryx-story='main'><img width='100' height='100'></div>" +
                 "<div role='button' data-astryx-story='tool'>Add text</div>" +
                 "<div role='button' data-astryx-story='tool' id='music-tool'>Add music</div>" +
+                "<div role='button' data-astryx-story='tool' id='alt-tool' aria-disabled='false'>Alternative text</div><div id='alt'></div>" +
                 "<div id='popup'></div><div id='card'></div><audio></audio>" +
                 "<script>window.__done = []; window.__replayed = [];" +
+                // The Alternative text tool: its panel (generated or custom alt text, a box, Done), which
+                // asks for the photo's caption; Done closes it. Nothing while the music panel is open.
+                "document.getElementById('alt-tool').addEventListener('click', function () {" +
+                "  if (document.querySelector('[data-astryx-story-popup]')) return;" +
+                "  var p = document.getElementById('alt');" +
+                "  p.innerHTML = \"<div><input type='radio' name='GENERATED' checked><input type='radio' name='CUSTOM'><textarea></textarea>\" +" +
+                "    \"<div role='button' id='alt-done'>Done</div></div>\";" +
+                "  document.getElementById('alt-done').addEventListener('click', function () { window.__altDone = (window.__altDone || 0) + 1; p.innerHTML = ''; });" +
+                "  var x = new XMLHttpRequest(); x.open('POST', '/api/graphql/');" +
+                "  x.send('fb_api_req_friendly_name=CometPhotoEditorAltTextAutoGeneratedTextContainerQuery&variables=%7B%7D'); });" +
                 "document.getElementById('music-tool').addEventListener('click', function () {" +
                 "  var p = document.getElementById('popup'); p.setAttribute('data-astryx-story-popup', '');" +
-                "  p.innerHTML = \"<input aria-label='Search music' id='box'>\" +" +
+                "  p.innerHTML = \"<div><input aria-label='Search music' id='box'><div id='tabs'><div role='tab'>Saved</div><div role='tab' id='browse'>Browse</div></div>\" +" +
+                "    \"<div id='mode' aria-hidden='true'><div role='button' aria-label='Back' id='leave'>&lt;</div></div>\" +" +
                 "    \"<div role='button' id='r1' style='height:48px'><div>Sunshine on My Shoulders</div><div>John Denver</div><div role='button' aria-label='Play'>&gt;</div></div>\" +" +
-                "    \"<div role='button' id='r2' style='height:48px'><div>Sunflower</div><div>Post Malone, Swae Lee</div><div role='button' aria-label='Play'>&gt;</div></div>\";" +
+                "    \"<div role='button' id='r2' style='height:48px'><div>Sunflower</div><div>Post Malone, Swae Lee</div><div role='button' aria-label='Play'>&gt;</div></div></div>\";" +
+                // Browse: a page of categories, each asking for its tag's songs (a page of their rows).
+                "  document.getElementById('browse').addEventListener('click', function () {" +
+                "    var page = __push(\"<div role='button' style='height:44px'>Christmas</div><div role='button' style='height:44px'>Birthday</div>\");" +
+                "    [].forEach.call(page.querySelectorAll('[style]'), function (c, i) { c.addEventListener('click', function () {" +
+                "      window.__categories = (window.__categories || []).concat(i); var x = new XMLHttpRequest(); x.open('POST', '/api/graphql/');" +
+                "      x.send('fb_api_req_friendly_name=StoriesCreateMusicSelectorMainPageQuery&variables=' +" +
+                "        encodeURIComponent(JSON.stringify({ params: { constraint: { id: 'c' + i, type: 'TAG' }, first: 20 }, product: 'FB_CAMERA' })));" +
+                "      __push(\"<div role='button' style='height:48px'><div>Sunshine on My Shoulders</div><div>John Denver</div><div role='button' aria-label='Play'>&gt;</div></div>\"); }); }); });" +
                 "  document.getElementById('box').addEventListener('keydown', function (e) { if (e.key === 'Enter') window.__searched = e.target.value; });" +
+                // Search mode while the box is in use: a Back in place of the tabs, which leaves it.
+                "  document.getElementById('box').addEventListener('focus', function () { __mode(true); });" +
+                "  document.getElementById('leave').addEventListener('click', function () { __mode(false); });" +
                 "  ['r1', 'r2'].forEach(function (id) { var row = document.getElementById(id);" +
                 "    row.querySelector('[aria-label=Play]').addEventListener('click', function (e) { e.stopPropagation(); window.__played = row.innerText.split('\\n')[0];" +
                 "      this.setAttribute('aria-label', 'Pause');" +
@@ -163,6 +290,13 @@ class StoryMusicJsTest {
                 "      var a = new Audio(); Object.defineProperty(a, 'paused', { get: function () { return false; } });" +
                 "      Object.defineProperty(a, 'currentTime', { get: function () { return 12; } }); a.play().catch(function () {}); });" +
                 "    row.addEventListener('click', __choose); }); });" +
+                // A page pushed over the panel's others (hidden), with a Back that takes it off.
+                "function __mode(on) { document.getElementById('tabs').setAttribute('aria-hidden', String(on)); document.getElementById('mode').setAttribute('aria-hidden', String(!on)); }" +
+                "function __push(html) { var p = document.getElementById('popup');" +
+                "  [].forEach.call(p.children, function (c) { c.setAttribute('aria-hidden', 'true'); });" +
+                "  var page = document.createElement('div'); page.innerHTML = \"<div role='button' aria-label='Back'>&lt;</div>\" + html; p.appendChild(page);" +
+                "  page.firstChild.addEventListener('click', function () { page.remove(); var last = p.lastElementChild; if (last) last.removeAttribute('aria-hidden'); });" +
+                "  return page; }" +
                 "function __choose() { document.getElementById('popup').innerHTML = '';" +
                 "  var c = document.getElementById('card');" +
                 "  c.innerHTML = \"<div><div role='button' aria-label='Large lyrics style'></div><div role='button' aria-label='Light Lyrics style'></div>\" +" +

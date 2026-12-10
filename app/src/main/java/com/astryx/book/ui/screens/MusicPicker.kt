@@ -159,21 +159,37 @@ private fun Songs(playback: Playback?, actions: MusicActions) {
         ),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("musicSearch"),
     )
-    // Read through StoryMusic.version: the songs come from the page as its answers arrive.
-    val songs = StoryMusic.version.let { StoryMusic.songs(searched) }
-    if (searched.isEmpty()) {
-        Text(stringResource(R.string.native_share_music_for_you), color = Color.White, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+    // Read through StoryMusic.version: the songs come from the page as its answers arrive. Before a
+    // search, the photo's songs (when its caption gave some) above For you.
+    val (songs, forPhoto) = StoryMusic.version.let {
+        StoryMusic.songs(searched) to if (searched.isEmpty()) StoryMusic.songs(StoryMusic.PHOTO).orEmpty() else emptyList()
     }
     when {
-        songs == null -> Waiting(stringResource(R.string.native_share_music_loading))
-        songs.isEmpty() -> Waiting(stringResource(R.string.native_share_music_none), spinner = false)
+        songs == null && forPhoto.isEmpty() -> Waiting(stringResource(R.string.native_share_music_loading))
+        songs.isNullOrEmpty() && forPhoto.isEmpty() -> Waiting(stringResource(R.string.native_share_music_none), spinner = false)
         else -> LazyColumn(Modifier.fillMaxSize().testTag("musicSongs")) {
-            items(songs, key = { it.id }) { song ->
+            // A song can be in both lists: each row keyed by its list too.
+            fun section(list: List<Song>, key: String) = items(list, key = { "$key${it.id}" }) { song ->
                 SongRow(song, playback?.takeIf { it.songId == song.id && !it.paused }?.ms, actions)
             }
+            // The first title keeps its key when the photo's songs come in under it: a list keeps
+            // its first row in place, so a new row above it would stay out of sight.
+            if (searched.isEmpty()) item(key = "title") {
+                if (forPhoto.isEmpty()) SectionTitle(stringResource(R.string.native_share_music_for_you))
+                else SectionTitle(stringResource(R.string.native_share_music_for_photo), Modifier.testTag("musicForPhoto"))
+            }
+            if (forPhoto.isNotEmpty()) {
+                section(forPhoto, "photo:")
+                item(key = "forYouTitle") { SectionTitle(stringResource(R.string.native_share_music_for_you)) }
+            }
+            section(songs.orEmpty(), "list:")
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 }
 
 // A song: a tap chooses it, its button previews it. Previewing ([playingMs], where the preview is),

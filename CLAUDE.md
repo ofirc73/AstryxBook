@@ -366,7 +366,8 @@ user-visible change.
   `tools/devtools/` does it: `forward.ps1` (`-NewProcess` for a check that starts the app), then
   `cdp.js eval|attach|history` with a recorder from `recorders/` (`input-events.js`: touches,
   selections, the page's calls to the app; `removals.js`: who removes an element, with the stack of
-  Facebook's code, and resizes and history). `attach` runs one in a live check's page as it loads.
+  Facebook's code, and resizes and history; `graphql.js`: the desktop site's GraphQL queries, their
+  variables and answers). `attach` runs one in a live check's page as it loads.
   Start there before writing a new probe; a new recorder goes in `recorders/`.
 
 - Facebook's desktop player pauses videos less than 50% inside the viewport (an
@@ -554,7 +555,15 @@ user-visible change.
   (`NativeShare.musics`; a thumbnail row shows every photo and its song, and Share asks when some
   have none, `photosWithoutSong`), the editor loaded again for the photo on screen; on Share `share_media.js`
   asks for each story's song (`storySong`, AstryxShare `song`) and `StoryMusic.apply` puts it in
-  (For you, else a search by title; chosen; its start; Done) before that story's Share.
+  (For you, else a search by title; chosen; its start; Done) before that story's Share. Songs for the
+  photo ("For this photo", `PhotoTags`): Facebook's description of it (the editor's Alternative text
+  panel's answer, opened and closed before the music panel; written a while after the upload, so its
+  request is sent again, `captionAgain`) read as music tags; each tag's songs asked for with the
+  panel's own request (`askTag`) and shown in the panel for their rows through Browse's next category
+  given the tag (`showTag`: Facebook's search doesn't find them; a category once a page). The panel
+  keeps the pages it pushes, hiding all but the top one by `aria-hidden`: rows come from the shown
+  page, and a search goes back first (`home()`); its first page in search mode has a Back in place
+  of the Saved/Browse tabs. `tool(kind)` and `altTextPanel()` are shared with `share_media.js`.
   Feed, group and profile picture: a mobile button's click on its hidden file input is answered with
   the files. A Feed share with Home showing opens the composer from Home's box instead of loading
   `/composer/` (which has the server draw Home's whole feed first: 9 s at 1 Mbps), and a group share

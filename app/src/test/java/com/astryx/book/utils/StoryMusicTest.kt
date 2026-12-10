@@ -3,6 +3,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -15,9 +16,10 @@ import kotlin.math.abs
 /**
  * StoryMusic.setStart: the chosen song's clip start, set by finger drags on Facebook's clip strip
  * (the only input that moves it), then Facebook's preview played again from it; and StoryMusic.apply,
- * a photo's song put into its story's editor (found, chosen, its start, Done). Against a simulated strip as measured on the emulator (2026-11-18): the whole song (its
- * scroll over its content's width is the start's share of the song), a finger drag moves it by its
- * own length, one shorter than a finger's slop not at all.
+ * a photo's song put into its story's editor (found, chosen, its start, Done); and the songs for the
+ * photo (its caption, its tags' songs). Against a simulated strip as measured on the emulator
+ * (2026-11-18): the whole song (its scroll over its content's width is the start's share of the
+ * song), a finger drag moves it by its own length, one shorter than a finger's slop not at all.
  */
 @RunWith(RobolectricTestRunner::class)
 class StoryMusicTest {
@@ -31,12 +33,28 @@ class StoryMusicTest {
     }
 
     // Facebook's music panel: the song ids in its For you list, those a search finds (by its text),
-    // and what was searched for, chosen and kept (Done).
-    private class Panel(val forYou: List<String> = emptyList(), val found: Map<String, List<String>> = emptyMap()) {
+    // the search it shows ([showing]; "": For you), and what was searched for, chosen and kept (Done).
+    // Its editor's caption of the photo (after [captionAsks] asks; [later] once asked for again), and
+    // each tag's songs.
+    private class Panel(
+        val forYou: List<String> = emptyList(),
+        val found: Map<String, List<String>> = emptyMap(),
+        var showing: String = "",
+        var caption: String? = null,
+        val later: String? = null,
+        val captionAsks: Int = 1,
+        val tagged: Map<String, List<String>> = emptyMap(),
+    ) {
         val searched = mutableListOf<String>()
         var chosen: String? = null
         var done = 0
-        fun songs(query: String): List<String> = if (query.isEmpty()) forYou else if (query in searched) found[query].orEmpty() else emptyList()
+        var asks = 0
+        fun songs(query: String): List<String> = when {
+            query.isEmpty() -> forYou
+            query.startsWith("#") -> tagged[query.drop(1)].orEmpty()
+            query in searched -> found[query].orEmpty()
+            else -> emptyList()
+        }
     }
 
     // The first quoted argument of a page call in [script].
@@ -50,7 +68,17 @@ class StoryMusicTest {
                     when {
                         ".open(" in command.script -> "\"open\""
                         ".songs(" in command.script -> panel.songs(argument(command.script)).joinToString(",", "[", "]") { "{\"id\":\"$it\"}" }
-                        ".search(" in command.script -> { panel.searched += argument(command.script); "\"searching\"" }
+                        ".search(" in command.script -> argument(command.script).let { panel.searched += it; panel.showing = it; "\"searching\"" }
+                        ".showTag(" in command.script -> { panel.showing = "#" + argument(command.script); "\"asking\"" }
+                        ".hasRow(" in command.script -> (argument(command.script) in panel.songs(panel.showing)).toString()
+                        ".caption(" in command.script -> if (panel.caption != null && ++panel.asks >= panel.captionAsks)
+                            JSONObject(mapOf("state" to "done", "caption" to panel.caption)).toString() else "{\"state\":\"asking\"}"
+                        ".captionAgain(" in command.script -> { panel.caption = panel.later ?: panel.caption; panel.asks = 0; "\"asking\"" }
+                        // The tag's songs come as the page reports them.
+                        ".askTag(" in command.script -> argument(command.script).let { id ->
+                            StoryMusic.onSongs("#$id", JSONArray(panel.tagged[id].orEmpty().map { JSONObject(mapOf("id" to it, "title" to "Song $it")) }))
+                            "\"asking\""
+                        }
                         ".choose(" in command.script -> { panel.chosen = argument(command.script); "\"ok\"" }
                         ".done(" in command.script -> { panel.done++; "\"ok\"" }
                         ".strip(" in command.script -> strip.range?.let {
@@ -138,6 +166,88 @@ class StoryMusicTest {
         assertEquals(listOf("Sunshine"), panel.searched)
         assertEquals("7", panel.chosen)
         assertEquals("the clip was moved though Facebook's start was the one chosen", 0, strip.drags)
+    }
+
+    // A For you song while the panel shows a search: its For you shown again, not a search by title.
+    @Test
+    fun aForYouSong_whileThePanelShowsASearch_isChosenFromForYouAgain() = runBlocking {
+        val panel = Panel(forYou = listOf("7"), found = mapOf("love" to listOf("3")), showing = "love").apply { searched += "love" }
+        val page = page(Strip(3821.0, 0.0), panel)
+        val chosen = StoryMusic.choose(SONG)
+        page.cancel()
+        assertTrue(chosen)
+        assertEquals(listOf("love", ""), panel.searched)
+        assertEquals("7", panel.chosen)
+    }
+
+    // The photo's songs: its caption read (asked until Facebook gave it), its tags' songs (a beach's
+    // first) taken in turn, each once, under PHOTO.
+    @Test
+    fun aPhotosSongs_comeFromItsCaptionsTags_inTurn() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(
+            caption = "May be an image of 2 people, beach and ocean", captionAsks = 3,
+            tagged = mapOf(PhotoTags.BEACH.id to listOf("b1", "b2"), PhotoTags.SUMMER.id to listOf("s1", "b2"), PhotoTags.CHILL.id to listOf("c1")),
+        )
+        val page = page(Strip(3821.0, 0.0), panel)
+        val caption = StoryMusic.caption()
+        val songs = StoryMusic.photoSongs(caption!!)
+        page.cancel()
+        assertEquals("May be an image of 2 people, beach and ocean", caption)
+        assertEquals(listOf("b1", "s1", "c1", "b2"), songs.map { it.id })
+        assertEquals(songs, StoryMusic.songs(StoryMusic.PHOTO))
+    }
+
+    // A song for the photo: its tag's list shown in the panel (Facebook's search doesn't find it).
+    @Test
+    fun aSongForThePhoto_isChosenFromItsTagsList_notSearchedFor() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(forYou = listOf("1"), tagged = mapOf(PhotoTags.TRAVEL.id to listOf("t1", "7")))
+        val page = page(Strip(3821.0, 0.0), panel)
+        StoryMusic.tagSongs(listOf(PhotoTags.TRAVEL))
+        val chosen = StoryMusic.choose(SONG)
+        page.cancel()
+        assertTrue(chosen)
+        assertEquals("7", panel.chosen)
+        assertEquals("searched though the song's tag list showed it", emptyList<String>(), panel.searched)
+    }
+
+    // A story of several photos: the first photo's song, from a tag's list, put in on Share after the
+    // second photo went into the editor (its own songs then): found through the tag's list again.
+    @Test
+    fun anEarlierPhotosTagSong_isPutInOnShare_throughItsTagsList() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(tagged = mapOf(PhotoTags.TRAVEL.id to listOf("7")))
+        val page = page(Strip(3821.0, 0.0), panel)
+        StoryMusic.tagSongs(listOf(PhotoTags.TRAVEL))
+        StoryMusic.clearPhoto()
+        val applied = StoryMusic.apply(SongStart(SONG, 0))
+        page.cancel()
+        assertTrue(applied)
+        assertEquals("7", panel.chosen)
+        assertEquals(emptyList<String>(), panel.searched)
+    }
+
+    // A caption Facebook hasn't written yet: asked for again until it has.
+    @Test
+    fun aCaptionNotWrittenYet_isAskedForAgain() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(caption = "No photo description available.", later = "May be an image of dog and suitcase",
+            tagged = mapOf(PhotoTags.TRAVEL.id to listOf("t1"), PhotoTags.FUN.id to listOf("f1")))
+        val page = page(Strip(3821.0, 0.0), panel)
+        StoryMusic.songsForPhoto(StoryMusic.caption()!!) { true }
+        page.cancel()
+        assertEquals(listOf("t1", "f1"), StoryMusic.songs(StoryMusic.PHOTO)?.map { it.id })
+    }
+
+    // A caption naming nothing a tag is for (a drawing): no songs for the photo, nothing asked.
+    @Test
+    fun aCaptionNamingNoScene_givesNoSongs() = runBlocking {
+        StoryMusic.clear()
+        val page = page(Strip(3821.0, 0.0), Panel(caption = "May be an illustration"))
+        val songs = StoryMusic.photoSongs(StoryMusic.caption()!!)
+        page.cancel()
+        assertEquals(emptyList<Song>(), songs)
     }
 
     // A strip that ignores its first drag (Facebook's, right after the song was chosen): dragged again.

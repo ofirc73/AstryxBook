@@ -151,7 +151,8 @@ internal class NativeShareController(
      * The music picker (♪) on page [page]'s photo: Facebook adds music only to a story in its editor,
      * so the photo (its texts drawn on) goes there out of sight first, then its music panel is opened
      * (StoryMusic). Another photo there already (a story of several): the editor is loaded again for
-     * this one, and a song this photo has is put in again.
+     * this one, and a song this photo has is put in again. Songs for the photo come after the panel
+     * opens (StoryMusic.songsForPhoto), from its caption, read before it opens (StoryMusic.caption).
      */
     fun onMusic(page: Int) {
         val share = share ?: return
@@ -167,22 +168,25 @@ internal class NativeShareController(
                 share.musicReady = null
                 return@launch
             }
+            StoryMusic.clearPhoto()
             share.staged = file.name
             share.stagedPage = page
             ShareMediaQueue.start(share.target, listOf(file), keepFiles = true)
             request(share.target, if (again) ShareOpen.NEW else ShareOpen.STAGE)
+            val caption = StoryMusic.caption()
             // Not opened: the picker says music isn't available now (Edit in Facebook is the way).
             val ready = StoryMusic.open() && (share.music?.let { StoryMusic.apply(it.songStart()) } ?: true)
             if (share.stagedPage == page) share.musicReady = if (ready) true else null
+            if (ready && caption != null) StoryMusic.songsForPhoto(caption) { this@NativeShareController.share === share && share.stagedPage == page }
         }
     }
 
     fun onSearch(text: String) = music { StoryMusic.search(text.trim()) }
-    fun onPlay(song: Song) = music { StoryMusic.play(song.id) }
+    fun onPlay(song: Song) = music { StoryMusic.play(song) }
 
     // Chosen, the song's clip starts where Facebook put it (not always its beginning), read once its clip bar shows.
     fun onChoose(song: Song) = music { share ->
-        if (!StoryMusic.choose(song.id)) return@music
+        if (!StoryMusic.choose(song)) return@music
         share.music = MusicChoice(song, startMs = null)
         val startMs = StoryMusic.start(song.durationMs) ?: 0
         share.music?.takeIf { it.song == song && it.startMs == null }?.let { share.music = it.copy(targetMs = startMs, startMs = startMs) }

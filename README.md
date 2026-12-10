@@ -101,6 +101,7 @@ Off by default (opt-in):
 Always on:
 *  Shares links from other apps to Facebook, and the page you're on to other apps (the share button in Settings), without tracking parameters
 *  Shares photos and videos from other apps into Facebook, with the Facebook app's own entries under Astryxbook in the share sheet: *Your story*, *Feed*, *Set as profile picture*, *Your groups* and *Reels*. You caption and post in Facebook's own composer
+*  Gives a shared photo's story a song on the share screen: Facebook's *For you* songs, a search, and songs for the photo (*For this photo*, chosen from Facebook's own description of the photo, with Facebook in English), each with a preview and a choice of the 15-second clip
 *  Adapts Facebook's Story creator for phones: *Create story* on the feed and *Add story* from a Story open the creator in Astryxbook; the music sticker stays hidden while the song remains attached; Facebook's AI-label control and disclosure stay hidden if moved outside the sidebar while posting
 *  Takes a photo or records a video with the camera where Facebook asks for a file (the Photo button, a comment, a chat), next to picking one from the phone
 *  Without a connection, offers *Try again* and loads the page again by itself when you are back online

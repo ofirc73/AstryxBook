@@ -36,9 +36,13 @@ class ShareMediaJsTest {
                 files.joinToString(",") { (n, t, s) -> "{name:'$n',type:'$t',bytes:$s}" } + "];"
         )
 
-        /** share_media.js for [target], after [setup] (the flags the app sets, ShareEffects). */
+        /**
+         * share_media.js for [target], after [setup] (the flags the app sets, ShareEffects). A story's
+         * after story_music.js, as in the Messages layer (it finds the editor's tools for both).
+         */
         fun run(target: String, setup: String = "") {
-            eval("window.__astryxShareFindMs = 1500; window.__astryxShareTarget = '$target'; $setup\n${page.script(R.raw.viewport_meta)}\n${page.script(R.raw.share_media)}")
+            val music = if (target == "story") page.script(R.raw.story_music) + "\n" else ""
+            eval("window.__astryxShareFindMs = 1500; window.__astryxShareTarget = '$target'; $setup\n$music${page.script(R.raw.viewport_meta)}\n${page.script(R.raw.share_media)}")
         }
 
         fun eval(js: String) = page.eval(js)

@@ -695,40 +695,25 @@
       // Clicked again every few seconds until its panel opens.
       var clicked = 0;
       waitFor(function () {
-        var radio = document.querySelector('input[type="radio"][name="CUSTOM"]');
-        if (!radio && clicked++ % 15 === 0) tool.click();
-        return radio;
-      }, EXTRAS_MS, function (custom) {
-        // The panel: the radio's nearest ancestor that also holds the text box and a button (Done).
-        var panel = custom;
-        while (panel && !(panel.querySelector('textarea') && panel.querySelector('[role="button"]'))) panel = panel.parentElement;
-        var box = panel && panel.querySelector('textarea');
-        if (!box) { done(); return; }
-        box.focus();
-        setFieldValue(box, alt);
-        if (!custom.checked) custom.click();
-        var buttons = panel.querySelectorAll('[role="button"]');
-        buttons[buttons.length - 1].click();
+        var panel = altTextPanel();
+        if (!panel && clicked++ % 15 === 0) tool.click();
+        return panel;
+      }, EXTRAS_MS, function (panel) {
+        if (!panel || !panel.box) { done(); return; }
+        panel.box.focus();
+        setFieldValue(panel.box, alt);
+        if (!panel.custom.checked) panel.custom.click();
+        panel.done.click();
         result.altText = true;
         done();
       });
     });
   }
 
-  // The editor's Alternative text tool (story_layout.js marks the tools): by its English label,
-  // else the last tool (Add text, Add music, Alternative text, in that order). Only once the story
-  // is in the editor and the tool usable: Facebook shows it greyed out while the photo is processed,
-  // and a click then opened nothing (the emulator, 2026-11-18).
-  function altTextTool() {
-    var main = document.querySelector('[data-astryx-story="main"]');
-    if (!main || !main.querySelector('img, video, canvas')) return null;
-    var tools = document.querySelectorAll('[data-astryx-story="tool"]');
-    if (!tools.length) return null;
-    var tool = tools[tools.length - 1];
-    for (var i = 0; i < tools.length; i++) if (/alternative text|alt text/i.test(tools[i].innerText || '')) tool = tools[i];
-    if (tool.getAttribute('aria-disabled') === 'true' || tool.getAttribute('tabindex') === '-1') return null;
-    return tool;
-  }
+  // The story editor's Alternative text tool (usable) and its panel, as story_music.js (a
+  // document-start script in the Messages layer, where the story creator is) finds them.
+  function altTextTool() { return window.__astryxStoryMusic ? window.__astryxStoryMusic.tool('altText', true) : null; }
+  function altTextPanel() { return window.__astryxStoryMusic ? window.__astryxStoryMusic.altTextPanel() : null; }
 
   // The story editor's Share to story, ready to press: the last of the bottom row's buttons
   // (story_layout.js marks the row; Discard comes first), labelled, not greyed out or busy, with the
