@@ -50,13 +50,34 @@ function Get-HungCheck([string[]]$Lines) {
     if ($last) { $last.Matches[0].Groups[1].Value.Trim() } else { 'an unknown check' }
 }
 
-# This run's gaps ($Gaps, "[key] message") that every earlier run had too ($Earlier: each run's
-# gaps file as text, "" for a run with none). An empty file's text is $null, and its .Contains threw
-# (2026-12-01: the first run with a gap after runs with none failed its GitHub report).
-function Get-LongGaps([string[]]$Gaps, [string[]]$Earlier) {
-    $Gaps | Where-Object {
+# This run's gaps or notes ($Items, "[key] message") whose key every earlier run had too ($Earlier:
+# each run's file of them as text, "" for a run with none). An empty file's text is $null, and its
+# .Contains threw (2026-12-01: the first run with a gap after runs with none failed its GitHub report).
+function Get-Repeated([string[]]$Items, [string[]]$Earlier) {
+    $Items | Where-Object {
         $key = ($_ -split '\]')[0] + ']'
         @($Earlier | Where-Object { "$_".Contains($key) }).Count -eq @($Earlier).Count
+    }
+}
+
+# Each kind of "[key] message" line the checks print ($Repeats: Prefix, Dir), this run's ($Lines,
+# the output's lines) as its Items, kept in its Dir as <Stamp>.txt for the runs after it: only for a
+# run where the checks ran ($Ran; a run that broke before them says nothing about them).
+function Save-RunItems($Repeats, [string[]]$Lines, [string]$Stamp, [bool]$Ran) {
+    foreach ($r in $Repeats) {
+        $r.Items = @($Lines | Where-Object { $_.StartsWith($r.Prefix) } | ForEach-Object { $_.Substring($r.Prefix.Length) })
+        if ($Ran) { Set-Content -Path (Join-Path $r.Dir "$Stamp.txt") -Value $r.Items }
+    }
+}
+
+# For each kind with Runs-1 runs kept before this one (<Stamp>.txt): its Items every one of them had
+# too, as Long (empty: none repeats, its issue closes). A kind with fewer runs kept says nothing yet.
+function Get-RepeatedReports($Repeats, [string]$Stamp) {
+    foreach ($r in $Repeats) {
+        $earlier = @(Get-ChildItem $r.Dir -Filter *.txt | Where-Object Name -ne "$Stamp.txt" |
+            Sort-Object Name -Descending | Select-Object -First ($r.Runs - 1))
+        if ($earlier.Count -lt $r.Runs - 1) { continue }
+        @{ Repeat = $r; Long = @(Get-Repeated $r.Items @($earlier | ForEach-Object { "$(Get-Content $_.FullName -Raw)" })) }
     }
 }
 

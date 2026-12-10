@@ -14,13 +14,15 @@
     4. runs the live checks with `am instrument` (keeps the debug app's Facebook login),
     5. reports as facebook-canary.yml did (.github/scripts/canary-issue.sh): failures in one "Daily
        Facebook check failed" issue, closed when the checks pass again; a part unchecked in this
-       run and the 6 before it (LiveFacebookCanaryTest's gap()) in a "parts unchecked" issue.
+       run and the 6 before it (LiveFacebookCanaryTest's gap()) in a "parts unchecked" issue, and a
+       workaround needed in this run and the 2 before it (its note()) in a "workarounds" issue.
   The debug app must be logged in to Facebook on the emulator (log in by hand once). It runs here
   rather than on GitHub: GitHub's emulators replayed this login's cookies from a new data-centre
   machine each run, and Facebook ended the session every few days. Nothing is posted: the checks
   stop at open editors and leave drafts unsent.
 
-  Logs: %LOCALAPPDATA%\Astryxbook\canary\<date>.log; each run's gaps in its gaps\ folder.
+  Logs: %LOCALAPPDATA%\Astryxbook\canary\<date>.log; each run's gaps and notes in its gaps\ and notes\
+  folders.
 
   The emulator is shared with the work on the app: a run killed by another session's install or
   force-stop said "Process crashed" (issue 147, 2026-11-03). So a run holds
@@ -74,10 +76,8 @@ $repo = (Resolve-Path "$PSScriptRoot\..").Path
 $worktree = Join-Path (Split-Path $repo -Parent) 'astryx-canary'
 $env:GH_REPO = 'ofirc73/AstryxBook'
 $issueTitle = 'Daily Facebook check failed'
-$gapsTitle = 'Daily Facebook check: parts unchecked for 7 runs'
-$gapRuns = 7
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason
+. "$PSScriptRoot\canary-run.ps1" # Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
 # this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
@@ -90,8 +90,19 @@ if ($FromMain) {
     exit $LASTEXITCODE
 }
 $logDir = Join-Path $env:LOCALAPPDATA 'Astryxbook\canary'
-$gapsDir = Join-Path $logDir 'gaps'
-New-Item -ItemType Directory -Force $gapsDir | Out-Null
+# What the checks report "[key] message" for, each run's kept in its folder: a key in this run and
+# the Runs-1 before it opens (or rewrites) the issue Title, closed once no key repeats. Gaps: parts
+# with nothing to check. Notes: workarounds a check needed to pass, which a repeat shows to be a
+# regression hidden by the workaround (the copy check's second hold, 2026-11-27 to 12-10).
+$repeats = @(
+    @{ Prefix = 'CANARY GAP: '; Dir = (Join-Path $logDir 'gaps'); Runs = 7
+       Title = 'Daily Facebook check: parts unchecked for 7 runs'
+       What = 'not checked'; So = 'these parts may be broken without a check failing' }
+    @{ Prefix = 'CANARY NOTE: '; Dir = (Join-Path $logDir 'notes'); Runs = 3
+       Title = 'Daily Facebook check: workarounds needed 3 runs in a row'
+       What = 'worked around'; So = 'these checks pass only by working around something that may be broken' }
+)
+foreach ($r in $repeats) { New-Item -ItemType Directory -Force $r.Dir | Out-Null }
 
 # The scheduled task's run, started at its time and at every logon and unlock: once a day, from
 # -NotBefore, locked or asleep alike (Get-DailySkipReason). A start it skips ends here, its
@@ -251,7 +262,6 @@ try {
 $date = Get-Date -Format 'yyyy-MM-dd HH:mm'
 $at = if ($commit) { ", main at $commit" } else { '' }
 $lines = $output -split "`r?`n"
-$notes = ($lines | Select-String '^CANARY NOTE: (.*)' | ForEach-Object { $_.Matches[0].Groups[1].Value }) -join "`n"
 # Time the PC spent in Modern Standby during the run, said with a failure (a fact for reading it:
 # a whole run in standby passed in 13 minutes, 2026-12-08).
 $runEnd = Get-Date
@@ -262,11 +272,10 @@ $standby = if ($slept) {
     "The PC was in Modern Standby for $slept of the run's $([int]($runEnd - $runStart).TotalMinutes) minutes."
 } else { '' }
 if ($standby -and $failure) { Write-Host $standby }
-# The parts with nothing to check this run ("[key] message"), kept for the runs after it; only for
-# a run where the checks ran (a run that broke before them says nothing about them).
+# This run's gaps and notes ("[key] message"), kept for the runs after it.
 $ran = $output -match 'Tests run:|OK \(\d+ tests?\)'
-$gaps = @($lines | Select-String '^CANARY GAP: (.*)' | ForEach-Object { $_.Matches[0].Groups[1].Value })
-if ($ran) { Set-Content -Path (Join-Path $gapsDir "$stamp.txt") -Value $gaps }
+Save-RunItems $repeats $lines $stamp $ran
+$notes = @($repeats | Where-Object { $_.Prefix -eq 'CANARY NOTE: ' })[0].Items -join "`n"
 if (-not $NoIssue -and -not $skipped) {
     try {
         if ($failure) {
@@ -279,17 +288,15 @@ if (-not $NoIssue -and -not $skipped) {
         } else {
             Update-Issue close $issueTitle "Passing again on $date$at."
         }
-        # A part unchecked in this run and the runs before it: one issue, its text rewritten; closed
-        # once every such part was checked again.
-        $earlier = @(Get-ChildItem $gapsDir -Filter *.txt | Where-Object Name -ne "$stamp.txt" |
-            Sort-Object Name -Descending | Select-Object -First ($gapRuns - 1))
-        if ($ran -and $earlier.Count -ge $gapRuns - 1) {
-            $long = @(Get-LongGaps $gaps @($earlier | ForEach-Object { "$(Get-Content $_.FullName -Raw)" }))
-            if ($long.Count) {
-                Update-Issue edit $gapsTitle ("**$date**${at}: not checked in this run nor the $($gapRuns - 1) before it, so " +
-                    "these parts may be broken without a check failing:`n```````n$($long -join "`n")`n``````")
+        # A gap or note in this run and the runs before it: one issue each, its text rewritten;
+        # closed once none repeats.
+        foreach ($report in $(if ($ran) { Get-RepeatedReports $repeats $stamp })) {
+            $r = $report.Repeat
+            if ($report.Long.Count) {
+                Update-Issue edit $r.Title ("**$date**${at}: $($r.What) in this run and the $($r.Runs - 1) before it, so " +
+                    "$($r.So):`n```````n$($report.Long -join "`n")`n``````")
             } else {
-                Update-Issue close $gapsTitle "Checked again on $date$at."
+                Update-Issue close $r.Title "Not repeated on $date$at."
             }
         }
     } catch {
@@ -303,8 +310,8 @@ if ($notes) { Write-Host "Notes:`n$notes" }
 if ($skipped) { Write-Host "Skipped: $skipped"; if ($Daily) { Remove-Item $lastDailyRun -ErrorAction SilentlyContinue } }
 elseif ($failure) { Write-Host "FAILED:`n$failure" } else { Write-Host 'All live checks passed' }
 Stop-Transcript | Out-Null
-# Keep a month of logs and gaps.
-Get-ChildItem $logDir, $gapsDir -File | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item -Force
+# Keep a month of logs, gaps and notes.
+Get-ChildItem (@($logDir) + @($repeats | ForEach-Object { $_.Dir })) -File | Where-Object LastWriteTime -lt (Get-Date).AddDays(-30) | Remove-Item -Force
 # Shown as the scheduled task's Last Run Result: nothing on GitHub says this run happened.
 if ($reportFailed) { exit 2 }
 exit ([int][bool]$failure)

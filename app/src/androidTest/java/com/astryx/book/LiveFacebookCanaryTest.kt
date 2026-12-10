@@ -91,7 +91,7 @@ class LiveFacebookCanaryTest {
         val manager = CookieManager.getInstance()
         val vpds = manager.getCookie("https://m.facebook.com").orEmpty().split(';').count { it.trim().startsWith("vpd=") }
         if (vpds < 2) return
-        note("a second (host-only) vpd cookie was on m.facebook.com, as PiP leaves: removed before the checks")
+        note("pip-vpd-cookie-left", "a second (host-only) vpd cookie was on m.facebook.com, as PiP leaves: removed before the checks")
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             manager.setCookie("https://m.facebook.com", "vpd=; Max-Age=0; Path=/")
             manager.flush()
@@ -126,8 +126,10 @@ class LiveFacebookCanaryTest {
 
     // A note in the run's output for a check that passed only after working around something: am
     // instrument prints a status's stream text (the workflow turns these into warnings), and logcat
-    // has it under AstryxbookCanary.
-    private fun note(message: String) = report(NOTE_PREFIX, message)
+    // has it under AstryxbookCanary. The daily check opens an issue when the same [key] is noted
+    // several runs in a row (tools/canary.ps1): a workaround needed every run hides a regression
+    // (the copy check's second hold, every run for two weeks, 2026-11-27 to 12-10).
+    private fun note(key: String, message: String) = report(NOTE_PREFIX, "[$key] $message")
 
     // A part no run can check (FORK_CHANGES' Testing): Facebook never shows it to the test account,
     // or it needs what GitHub's run lacks. Only in the run's output, not a warning: the same words
@@ -135,9 +137,9 @@ class LiveFacebookCanaryTest {
     private fun untestable(message: String) = report(UNTESTABLE_PREFIX, message)
 
     // A part of a check that had nothing to check this run, though Facebook usually gives it
-    // something (no ad came, say): a warning on the run like a note, and facebook-canary.yml opens
-    // an issue when the same [key] goes unchecked several runs in a row. Never for a page that no
-    // longer looks as the app expects: that fails.
+    // something (no ad came, say): a warning on the run like a note, and the daily check and
+    // facebook-canary.yml open an issue when the same [key] goes unchecked several runs in a row.
+    // Never for a page that no longer looks as the app expects: that fails.
     private fun gap(key: String, message: String) = report(GAP_PREFIX, "[$key] $message")
 
     private fun report(prefix: String, message: String) {
@@ -192,7 +194,7 @@ class LiveFacebookCanaryTest {
 
     private fun awaitPage(message: String, js: String) {
         if (app.waitFor(30_000) { eval(js) == "true" }) return
-        note("$message within 30 s (${pageShape()}): reloaded once")
+        note("page-reload", "$message within 30 s (${pageShape()}): reloaded once")
         eval("location.reload(); 1")
         Thread.sleep(2000)
         assertTrue({ "$message, even after a reload (${pageShape()})" }, app.waitFor(30_000) { eval(js) == "true" })
@@ -390,7 +392,7 @@ class LiveFacebookCanaryTest {
         app.pressHome()
         var inPip = app.waitFor { app.isInPip() }
         if (!inPip && lastAutoEnter() == false) {
-            note("Home needed a retry: the app had turned PiP's auto-enter off just before Home (the reel " +
+            note("pip-home-retry", "Home needed a retry: the app had turned PiP's auto-enter off just before Home (the reel " +
                 "stopped or buffered). The app's PiP log: ${pipLog()}")
             app.start()
             eval(PLAY_DETECTED_JS)
@@ -460,7 +462,7 @@ class LiveFacebookCanaryTest {
             fetchIndex(2)
             assertTrue({ "the reel's audio track never came, fetched twice (the first: $first; the second: " +
                 "${eval("window.__canaryGot")})" }, indexCame())
-            note("the reel's audio track came only when fetched again (the first fetch: $first)")
+            note("reel-audio-refetch", "the reel's audio track came only when fetched again (the first fetch: $first)")
         }
         val index = eval("window.__canaryIndex").removeSurrounding("\"")
         assertTrue("the reel's audio track has no index of its fragments (sidx): reel_comments_audio.js then decodes a long " +
@@ -504,7 +506,7 @@ class LiveFacebookCanaryTest {
         assertTrue("no comment button on the reel on screen", app.tapOn(app.mainWebView(), REEL_COMMENT_BUTTON_JS, scroll = false))
         // A tap soon after Back was missed now and then (the comments never opened, either script).
         if (!app.waitFor(8_000) { eval("location.pathname !== '$reelPath'") == "true" }) {
-            note("the reel's comment button needed a second tap")
+            note("reel-comment-second-tap", "the reel's comment button needed a second tap")
             assertTrue("no comment button on the reel on screen", app.tapOn(app.mainWebView(), REEL_COMMENT_BUTTON_JS, scroll = false))
         }
         assertTrue({ "the comments opened without the reel's sound (${eval(VIDEO_STATE_JS)}; ${pageShape()})" }, app.waitFor(20_000) {
@@ -666,7 +668,7 @@ class LiveFacebookCanaryTest {
                     "${pageShape()})",
                 shareFromHome()
             )
-            note("the composer was loaded the first time ($reason), opened from Home's box the second")
+            note("composer-loaded", "the composer was loaded the first time ($reason), opened from Home's box the second")
         }
         // feed_posting.js wraps Facebook's WebSocket, which carries the photo up: it keeps a post
         // still uploading after Post going (Post itself isn't pressed: the checks never post).
@@ -1226,7 +1228,7 @@ class LiveFacebookCanaryTest {
         val main = app.mainWebView()
         loadInMain(PUBLIC_REEL_URL)
         awaitPage("the public reel never showed its video", "!!document.querySelector('video')")
-        if (loadedFromIntentFallback()) note("Facebook sent the public reel's page to its app (intent://): the app opened its web fallback")
+        if (loadedFromIntentFallback()) note("reel-intent-fallback", "Facebook sent the public reel's page to its app (intent://): the app opened its web fallback")
         loadInMain("https://m.facebook.com/notifications/")
         awaitPage("Notifications never loaded", "location.pathname.indexOf('/notifications') === 0 && $FEED_SHOWN_JS")
 
@@ -1237,7 +1239,7 @@ class LiveFacebookCanaryTest {
             app.url(main).startsWith(PUBLIC_REEL_URL) && app.onActivity { main.progress } == 100
         })
         val bouncedOnBack = loadedFromIntentFallback()
-        if (bouncedOnBack) note("Facebook sent the reel's page to its app when Back loaded it again (intent://)")
+        if (bouncedOnBack) note("reel-intent-on-back", "Facebook sent the reel's page to its app when Back loaded it again (intent://)")
         Thread.sleep(2000)
         app.pressBack()
         assertTrue({ "Back on the reel didn't go back to Home (main view at ${app.url(main).substringBefore('?')}; " +
@@ -1653,7 +1655,7 @@ class LiveFacebookCanaryTest {
         }
         // About 0.4 s on the emulator (2026-10-28; 4 s before the page watched for the box).
         val took = System.currentTimeMillis() - tappedAt
-        if (placed && took > 2000) note("the post's link took ${took / 1000.0} s to reach the chat's message box")
+        if (placed && took > 2000) note("chat-link-slow", "the post's link took ${took / 1000.0} s to reach the chat's message box")
         // Never sent: emptied whatever happened.
         emptyMessageBox()
         assertTrue("the chat's message box never got the post's link (put_link_in_chat.js; box: " +
@@ -1830,7 +1832,7 @@ class LiveFacebookCanaryTest {
             )
             // A host-only vpd that PiP left on m.facebook.com shadows the app's (CLAUDE.md).
             vpdWidths.filter { w -> w.toDoubleOrNull()?.let { it < expected * 0.6 } == true }.takeIf { it.isNotEmpty() }?.let {
-                note("a PiP-narrow vpd cookie (${it.joinToString()} px wide) sits beside the zoomed one")
+                note("pip-vpd-beside-zoom", "a PiP-narrow vpd cookie (${it.joinToString()} px wide) sits beside the zoomed one")
             }
             assertTrue(
                 "m.facebook.com laid the feed out ${laidOut.toInt()} px wide in a ${inner.toInt()} px viewport: its " +
@@ -1898,7 +1900,7 @@ class LiveFacebookCanaryTest {
         var copied = holdBody()
         if (!copied) {
             copied = holdBody()
-            if (copied) note("holding a post's text copied it only the second time")
+            if (copied) note("copy-second-hold", "holding a post's text copied it only the second time")
         }
         assertTrue({ "holding a post's text didn't copy it (copy_post_text.js; the page asked to copy " +
             "${eval("JSON.stringify(window.__canaryCopies)")}, the clipboard has \"${clip()}\"; ${pageShape()})" }, copied)
@@ -2205,7 +2207,7 @@ class LiveFacebookCanaryTest {
         // opens the web fallback (intentFallbackUrl). A public Page opened as a link must show here,
         // not "Not supported" or nothing.
         openPublicPage()
-        if (loadedFromIntentFallback()) note("Facebook sent the public Page's load to its app (intent://): its web fallback opened")
+        if (loadedFromIntentFallback()) note("page-intent-fallback", "Facebook sent the public Page's load to its app (intent://): its web fallback opened")
     }
 
     @Test
@@ -2343,7 +2345,7 @@ class LiveFacebookCanaryTest {
         var asked = tapAsks()
         if (!asked) {
             asked = tapAsks()
-            if (asked) note("Home's Photo button asked for a file only on the second tap")
+            if (asked) note("photo-second-tap", "Home's Photo button asked for a file only on the second tap")
         }
         assertTrue({ "Home's Photo button didn't ask where the photo comes from: its request no longer takes a camera's " +
             "photo, or it opens no file request (captureKinds, FileRequestEffects; ${pageShape()})" }, asked)
