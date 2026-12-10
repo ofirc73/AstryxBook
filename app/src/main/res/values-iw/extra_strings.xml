@@ -177,6 +177,7 @@
     <string name="native_share_music_unavailable">המוזיקה של פייסבוק לא זמינה כרגע. אפשר להוסיף אותה ב‑\"עריכה בפייסבוק\".</string>
     <string name="native_share_music_search">חיפוש מוזיקה</string>
     <string name="native_share_music_for_you">בשבילך</string>
+    <string name="native_share_music_for_photo">לתמונה הזו</string>
     <string name="native_share_music_loading">טוען שירים…</string>
     <string name="native_share_music_none">לא נמצאו שירים</string>
     <string name="native_share_music_play">נגן את %1$s</string>

@@ -22,6 +22,7 @@ import com.astryx.book.notifications.Posting
 import com.astryx.book.utils.AdsHidden
 import com.astryx.book.utils.KeepScreenOn
 import com.astryx.book.utils.OWN_PROFILE_URL
+import com.astryx.book.utils.PhotoTags
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.ShareTarget
 import com.astryx.book.utils.StoryBackgrounds
@@ -1375,7 +1376,9 @@ class LiveFacebookCanaryTest {
     }
 
     // The share screen's music picker against Facebook's real story creator (nothing posted): the
-    // photo goes to the creator, Facebook's For you songs are read from its own answer (story_music.js),
+    // photo goes to the creator, its caption is read (for the songs for the photo, whose every tag is
+    // asked for, and a tag's song previewed from its list), Facebook's For you songs are read from its
+    // own answer (story_music.js),
     // a search finds songs, one is chosen, its clip start is moved by real drags and taken by
     // Facebook (its preview played from there), Done keeps it (Facebook's Add music greyed out) with
     // its sticker hidden on the story (story_layout.js: so it's off the posted story too), and Share
@@ -1392,6 +1395,23 @@ class LiveFacebookCanaryTest {
             val forYou = StoryMusic.songs("")!!
             assertTrue("For you songs without a title, an artist, a cover or a length: ${forYou.take(3)}",
                 forYou.all { it.title.isNotBlank() && it.artist.isNotBlank() && it.cover.startsWith("https://") && it.durationMs > 0 })
+            // Songs for the photo: Facebook's caption of it read before the panel opened (its
+            // Alternative text panel's answer), and each tag a caption can give still giving songs
+            // when asked for as the panel asks (PhotoTags' ids, story_music.js askTag).
+            assertTrue({ "no caption read for the photo (story_music.js caption: the Alternative text panel's answer, " +
+                "automatic_accessibility_caption; ${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" },
+                !StoryMusic.lastCaption.isNullOrBlank())
+            val tagged = runBlocking { StoryMusic.tagSongs(PhotoTags.ALL) }
+            val silent = PhotoTags.ALL.filterIndexed { i, _ -> tagged[i].isEmpty() }
+            assertTrue("Facebook gave no songs for these tags (PhotoTags; story_music.js askTag): $silent", silent.isEmpty())
+            // A tag's song (one For you hasn't) plays from its tag's list in the panel (story_music.js
+            // showTag: Browse's next category, asked for the tag; Facebook's search doesn't find such
+            // songs); the search after it goes back to the panel's first page first.
+            val tagSong = tagged.flatten().first { song -> forYou.none { it.id == song.id } }
+            app.onActivity { it.nativeShare.onPlay(tagSong) }
+            assertTrue({ "a tag's song didn't play from its list in the panel (story_music.js showTag: Browse, a category given " +
+                "the tag; ${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" },
+                app.waitFor(45_000) { runBlocking { StoryMusic.playback() }?.let { it.songId == tagSong.id && !it.paused } == true })
             app.onActivity { it.nativeShare.onSearch("love") }
             assertTrue({ "a search found no songs (story_music.js search: typed into Facebook's box, Enter; " +
                 "${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" },

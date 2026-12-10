@@ -177,6 +177,7 @@
     <string name="native_share_music_unavailable">Facebook\'s music isn\'t available now. Edit in Facebook to add it there.</string>
     <string name="native_share_music_search">Search music</string>
     <string name="native_share_music_for_you">For you</string>
+    <string name="native_share_music_for_photo">For this photo</string>
     <string name="native_share_music_loading">Loading songs…</string>
     <string name="native_share_music_none">No songs found</string>
     <string name="native_share_music_play">Play %1$s</string>

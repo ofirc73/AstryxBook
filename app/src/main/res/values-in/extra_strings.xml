@@ -164,6 +164,7 @@
     <string name="native_share_music_unavailable">Musik Facebook sedang tidak tersedia. Gunakan Edit di Facebook untuk menambahkannya di sana.</string>
     <string name="native_share_music_search">Cari musik</string>
     <string name="native_share_music_for_you">Untuk Anda</string>
+    <string name="native_share_music_for_photo">Untuk foto ini</string>
     <string name="native_share_music_loading">Memuat lagu…</string>
     <string name="native_share_music_none">Tidak ada lagu</string>
     <string name="native_share_music_play">Putar %1$s</string>

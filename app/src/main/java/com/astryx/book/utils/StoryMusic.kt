@@ -8,6 +8,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
@@ -47,7 +49,10 @@ sealed interface MusicCommand {
 object StoryMusic {
     private val lists = mutableMapOf<String, List<Song>>()
 
-    /** The songs for each search ("": Facebook's For you list), as they came. Counts in [version]. */
+    /**
+     * The songs for each search ("": Facebook's For you list; [PHOTO]: the photo's, [photoSongs]; "#"
+     * and a tag's id: the tag's), as they came. Counts in [version].
+     */
     fun songs(query: String): List<Song>? = synchronized(lists) { lists[query] }
     var version by mutableIntStateOf(0)
         private set
@@ -69,6 +74,15 @@ object StoryMusic {
         version++
     }
 
+    /**
+     * Forgets the songs for the photo (another photo goes into the editor). The tags' lists stay: a
+     * song for an earlier photo is found through its tag's list again when Share puts it in.
+     */
+    fun clearPhoto() {
+        synchronized(lists) { lists.remove(PHOTO) }
+        version++
+    }
+
     private fun JSONObject.toSong(): Song? {
         val id = optString("id").takeIf { it.isNotEmpty() } ?: return null
         return Song(id, optString("title"), optString("artist"), optString("cover"), optLong("durationMs"))
@@ -87,8 +101,8 @@ object StoryMusic {
             args.joinToString(",") { if (it is String) JSONObject.quote(it) else it.toString() } + ") : null", focus)
 
     // The same, a string result (null for anything else).
-    private suspend fun call(name: String, vararg args: Any): String? =
-        callJson(name, *args)?.let { runCatching { JSONArray("[$it]").opt(0) as? String }.getOrNull() }
+    private suspend fun call(name: String, vararg args: Any, focus: Boolean = true): String? =
+        callJson(name, *args, focus = focus)?.let { runCatching { JSONArray("[$it]").opt(0) as? String }.getOrNull() }
 
     /** Opens Facebook's music panel once its editor shows the story: true when it's open. */
     suspend fun open(): Boolean {
@@ -103,8 +117,35 @@ object StoryMusic {
     }
 
     suspend fun search(text: String) = call("search", text)
-    suspend fun play(id: String) = untilRow { call("play", id) }
-    suspend fun choose(id: String) = untilRow { call("choose", id) } == "ok"
+    suspend fun play(song: Song) = if (showRow(song)) untilRow { call("play", song.id) } else "noRow"
+    suspend fun choose(song: Song) = showRow(song) && untilRow { call("choose", song.id) } == "ok"
+
+    /**
+     * Brings [song]'s row into Facebook's panel, where its preview and choosing are: there already;
+     * else a song for the photo through its tag's list (story_music.js showTag: Facebook's search
+     * doesn't find the library songs a tag gives); its For you shown again (the song is one of its:
+     * the panel shows a search), or the song searched for by its title, then its title and artist (a
+     * song of a search before). False when it never showed.
+     */
+    private suspend fun showRow(song: Song): Boolean = rowLock.withLock {
+        if (hasRow(song.id)) return true
+        val tag = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.startsWith("#") && key != PHOTO && songs.any { it.id == song.id } }?.key }
+        if (tag != null && call("showTag", tag.removePrefix("#")) == "asking" && rowShown(song.id)) return true
+        val queries = (if (pageHas("", song.id)) listOf("") else emptyList()) + listOf(song.title, "${song.title} ${song.artist}")
+        queries.any { query -> search(query); rowShown(song.id) }
+            .also { if (!it) Log.d(TAG, "Music: ${song.id} not found by its tag or its title") }
+    }
+
+    // One song's row brought in at a time: another's search or Back undid the last one's (two taps).
+    private val rowLock = Mutex()
+
+    // Whether [id]'s row shows in the panel within SEARCH_MS.
+    private suspend fun rowShown(id: String) = withTimeoutOrNull(SEARCH_MS) {
+        while (!hasRow(id)) delay(ROW_RETRY_MS)
+        true
+    } == true
+
+    private suspend fun hasRow(id: String) = callJson("hasRow", id, focus = false) == "true"
 
     // [step] again while the song's row isn't in Facebook's panel yet ("noRow"): its answer reaches
     // the app a moment before the panel draws its rows.
@@ -207,17 +248,7 @@ object StoryMusic {
     suspend fun apply(choice: SongStart): Boolean {
         val song = choice.song
         if (!open()) return false.also { Log.d(TAG, "Music: the panel didn't open for ${song.id}") }
-        if (!pageHas("", song.id)) {
-            val found = listOf(song.title, "${song.title} ${song.artist}").any { query ->
-                search(query)
-                withTimeoutOrNull(SEARCH_MS) {
-                    while (!pageHas(query, song.id)) delay(ROW_RETRY_MS)
-                    true
-                } == true
-            }
-            if (!found) return false.also { Log.d(TAG, "Music: ${song.id} not found by its title") }
-        }
-        if (!choose(song.id)) return false.also { Log.d(TAG, "Music: ${song.id} couldn't be chosen") }
+        if (!choose(song)) return false.also { Log.d(TAG, "Music: ${song.id} couldn't be chosen") }
         val at = start(song.durationMs)
         val taken = if (at != null && abs(at - choice.startMs) > START_SLACK_MS) setStart(choice.startMs, song.durationMs) ?: at else at
         if (taken == null || abs(taken - choice.startMs) > START_SLACK_MS) Log.d(TAG, "Music: ${song.id} starts at $taken ms, not ${choice.startMs}")
@@ -241,6 +272,81 @@ object StoryMusic {
         callJson("songs", query)?.let { json -> runCatching { JSONArray(json) }.getOrNull() }
             ?.let { songs -> (0 until songs.length()).any { songs.optJSONObject(it)?.optString("id") == id } } == true
 
+    /**
+     * The photo's caption in Facebook's editor (the alt text Facebook writes for it, "May be an image
+     * of ..."): its Alternative text panel opened, which asks Facebook for it, and closed again
+     * (story_music.js caption). Asked before the music panel opens: with that open, the tool does
+     * nothing. Null when the editor never showed the story ([OPEN_TRIES]) or no caption came within
+     * [CAPTION_MS] of asking. [again]: Facebook's request for it sent again instead (story_music.js
+     * captionAgain), after the panel has asked once.
+     */
+    suspend fun caption(again: Boolean = false): String? {
+        if (again && call("captionAgain", focus = false) != "asking") return null
+        var askedAt = 0L
+        repeat(OPEN_TRIES * (OPEN_RETRY_MS / CAPTION_POLL_MS).toInt()) {
+            val state = callJson("caption", focus = false)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            when (state?.optString("state")) {
+                "done" -> return state.optString("caption").also { lastCaption = it; Log.d(TAG, "Music: the photo's caption: \"$it\"") }
+                "busy" -> return null
+                "asking" -> {
+                    val now = System.currentTimeMillis()
+                    if (askedAt == 0L) askedAt = now
+                    else if (now - askedAt > CAPTION_MS) return null.also { Log.d(TAG, "Music: no caption for the photo") }
+                }
+            }
+            delay(CAPTION_POLL_MS)
+        }
+        return null
+    }
+
+    /**
+     * The songs for the photo [caption] describes, under [PHOTO]: its concepts' tags ([PhotoTags]),
+     * each tag's songs asked for (story_music.js askTag, once the music panel has asked for its own),
+     * taken in turn. Empty when the caption names nothing a tag is for.
+     */
+    suspend fun photoSongs(caption: String): List<Song> {
+        val tags = PhotoTags.forCaption(caption)
+        Log.d(TAG, "Music for the photo: ${tags.joinToString { it.name }.ifEmpty { "no tags" }} (\"$caption\")")
+        val songs = PhotoTags.interleave(tagSongs(tags))
+        synchronized(lists) { lists[PHOTO] = songs }
+        version++
+        return songs
+    }
+
+    /**
+     * The songs for the photo, from [first], its caption as the editor first gave it: Facebook writes
+     * a new photo's description a while after its upload (one photo's came 40 s on; another had none
+     * 11 minutes on, 2026-12-10), so one not written yet is asked for again every [CAPTION_AGAIN_MS],
+     * for [CAPTION_WAIT_MS], while [wanted].
+     */
+    suspend fun songsForPhoto(first: String, wanted: () -> Boolean) {
+        var caption = first
+        val until = System.currentTimeMillis() + CAPTION_WAIT_MS
+        while (!PhotoTags.described(caption) && System.currentTimeMillis() < until) {
+            delay(CAPTION_AGAIN_MS)
+            if (!wanted()) return
+            caption = caption(again = true) ?: caption
+        }
+        if (wanted()) photoSongs(caption)
+    }
+
+    /** Each of [tags]' songs, as Facebook gives them (a tag it gave nothing for within [TAG_SONGS_MS]: none). */
+    suspend fun tagSongs(tags: List<MusicTag>): List<List<Song>> {
+        val asked = tags.filter { call("askTag", it.id, focus = false) == "asking" }
+        withTimeoutOrNull(TAG_SONGS_MS) {
+            while (asked.any { songs("#${it.id}") == null }) delay(ROW_RETRY_MS)
+        }
+        return tags.map { songs("#${it.id}").orEmpty() }
+    }
+
+    /** The last photo's caption [caption] read, for the process (the live checks read it). */
+    @Volatile
+    var lastCaption: String? = null
+        private set
+
+    /** The list of [songs] the photo's are under. */
+    const val PHOTO = "#photo"
+
     /** How long a story's clip of a song plays (Facebook's preview plays it over and over; read 2026-11-18). */
     const val CLIP_MS = 15_000L
 
@@ -260,6 +366,12 @@ object StoryMusic {
     // How long a search's songs are waited for (apply), and how far Facebook's start may be from the
     // one chosen before the clip is moved.
     private const val SEARCH_MS = 20_000L
+    // The photo's caption, asked for this often, given this long once asked; each tag's songs, this long.
+    private const val CAPTION_POLL_MS = 500L
+    private const val CAPTION_MS = 10_000L
+    private const val CAPTION_AGAIN_MS = 5_000L
+    private const val CAPTION_WAIT_MS = 90_000L
+    private const val TAG_SONGS_MS = 15_000L
     private const val START_SLACK_MS = 1_500L
     private const val TAG = "Astryxbook"
 }

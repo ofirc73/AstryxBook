@@ -160,6 +160,7 @@
     <string name="native_share_music_unavailable">Facebook-এর মিউজিক এখন পাওয়া যাচ্ছে না। সেখানে যোগ করতে Facebook-এ এডিট করুন।</string>
     <string name="native_share_music_search">মিউজিক খুঁজুন</string>
     <string name="native_share_music_for_you">আপনার জন্য</string>
+    <string name="native_share_music_for_photo">এই ছবির জন্য</string>
     <string name="native_share_music_loading">গান লোড হচ্ছে…</string>
     <string name="native_share_music_none">কোনো গান পাওয়া যায়নি</string>
     <string name="native_share_music_play">%1$s চালান</string>
