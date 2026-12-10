@@ -3,23 +3,72 @@
 
 . "$PSScriptRoot\canary-run.ps1"
 
-Describe 'Get-LongGaps' {
+Describe 'Get-Repeated' {
 
     It 'gives a gap every earlier run had too' {
-        $long = @(Get-LongGaps @('[ads] no ad') @("[ads] no ad`n", "[x] y`n[ads] no ad`n"))
+        $long = @(Get-Repeated @('[ads] no ad') @("[ads] no ad`n", "[x] y`n[ads] no ad`n"))
         $long.Count | Should Be 1
         $long[0]    | Should Be '[ads] no ad'
     }
 
     It 'leaves out a gap an earlier run checked' {
-        @(Get-LongGaps @('[ads] no ad') @("[ads] no ad`n", "[x] y`n")).Count | Should Be 0
+        @(Get-Repeated @('[ads] no ad') @("[ads] no ad`n", "[x] y`n")).Count | Should Be 0
     }
 
     It 'leaves out a gap when an earlier run had no gaps at all (an empty file)' {
         # Regression: the empty file's text was $null and .Contains threw.
         $empty = Join-Path $TestDrive 'empty.txt'
         Set-Content $empty -Value @()
-        @(Get-LongGaps @('[ads] no ad') @("[ads] no ad`n", "$(Get-Content $empty -Raw)")).Count | Should Be 0
+        @(Get-Repeated @('[ads] no ad') @("[ads] no ad`n", "$(Get-Content $empty -Raw)")).Count | Should Be 0
+    }
+
+    It 'matches a note by its key, whatever its text says this run' {
+        $long = @(Get-Repeated @('[page-reload] the feed never loaded within 30 s (/ buttons=0): reloaded once') @(
+            "[page-reload] Notifications never loaded within 30 s (/notifications buttons=3): reloaded once`n",
+            "[copy-second-hold] holding a post's text copied it only the second time`n[page-reload] the feed never loaded`n"))
+        $long.Count | Should Be 1
+    }
+
+}
+
+Describe 'Save-RunItems and Get-RepeatedReports' {
+
+    function New-Repeats {
+        @(
+            @{ Prefix = 'CANARY GAP: '; Dir = (Join-Path $TestDrive 'gaps'); Runs = 3 }
+            @{ Prefix = 'CANARY NOTE: '; Dir = (Join-Path $TestDrive 'notes'); Runs = 2 }
+        ) | ForEach-Object { New-Item -ItemType Directory -Force $_.Dir | Out-Null; $_ }
+    }
+
+    $run = @('com.astryx.book.LiveFacebookCanaryTest:.', 'CANARY NOTE: [copy-second-hold] copied only the second time',
+        'CANARY GAP: [ads] no ad', 'OK (63 tests)')
+
+    It "keeps each kind's lines without their prefix, only for a run where the checks ran" {
+        $repeats = New-Repeats
+        Save-RunItems $repeats $run '2026-12-09_1130' $false
+        $repeats[1].Items | Should Be '[copy-second-hold] copied only the second time'
+        Test-Path (Join-Path $repeats[1].Dir '2026-12-09_1130.txt') | Should Be $false
+        Save-RunItems $repeats $run '2026-12-10_1130' $true
+        Get-Content (Join-Path $repeats[0].Dir '2026-12-10_1130.txt') | Should Be '[ads] no ad'
+    }
+
+    It 'reports a note repeated in its runs, and says nothing for a kind without enough runs kept' {
+        $repeats = New-Repeats
+        Save-RunItems $repeats $run '2026-12-09_1130' $true
+        Save-RunItems $repeats $run '2026-12-10_1130' $true
+        $reports = @(Get-RepeatedReports $repeats '2026-12-10_1130')
+        $reports.Count | Should Be 1   # the gaps need 3 runs, 2 are kept
+        $reports[0].Repeat.Prefix | Should Be 'CANARY NOTE: '
+        $reports[0].Long | Should Be '[copy-second-hold] copied only the second time'
+    }
+
+    It 'reports nothing repeated once a run has no such note (its issue closes)' {
+        $repeats = New-Repeats
+        Save-RunItems $repeats $run '2026-12-09_1130' $true
+        Save-RunItems $repeats @('OK (63 tests)') '2026-12-10_1130' $true
+        $reports = @(Get-RepeatedReports $repeats '2026-12-10_1130')
+        $reports.Count | Should Be 1
+        $reports[0].Long.Count | Should Be 0
     }
 
 }

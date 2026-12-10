@@ -155,7 +155,7 @@ user-visible change.
   (when `$Ids` is non-empty) not in `$Before` — the qemu PIDs running before the run started —
   so processes spawned after the PID diff are caught while pre-existing emulators are left alone;
   `tools/emulator.Tests.ps1` tests it and `Add-ToRunJob` with Pester 3, `powershell.exe`;
-  `tools/canary-run.Tests.ps1` the run's own decisions, such as `Get-LongGaps`). That
+  `tools/canary-run.Tests.ps1` the run's own decisions, such as `Get-Repeated`). That
   `finally` never runs in a run Windows ends, so the emulator's launcher and qemu are also put in a
   kill-on-close Windows job (`Add-ToRunJob`) and end with the run's PowerShell however it ends: on
   2026-11-30 the PC was in Modern Standby at 9:09, the run stalled, the 2-hour limit ended it and
@@ -169,9 +169,12 @@ user-visible change.
   `installPackageLI`, 2026-12-08): rerun before chasing those failures. It reports through
   `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
-  reel check's second Home) prints a `CANARY NOTE:` line (`note()`), listed in the issue. A part
+  reel check's second Home) prints a `CANARY NOTE:` line (`note(key, …)`), listed in the issue; the
+  same key 3 runs in a row opens a "workarounds needed" issue (a workaround needed every run hides a
+  regression: the copy check's second hold, every run 2026-11-27 to 12-10). A part
   Facebook gave nothing to check this run (no ad came) is a `gap(key, …)`; the same key 7 runs in a
-  row opens a "parts unchecked" issue (each run's gaps in `%LOCALAPPDATA%\Astryxbook\canary\gaps`).
+  row opens a "parts unchecked" issue (each run's gaps and notes kept in the `gaps` and `notes`
+  folders of `%LOCALAPPDATA%\Astryxbook\canary`; `$repeats` in `tools/canary.ps1`).
   A part no run can check (the test account never sees it) is `untestable(…)`: in the output, not a
   warning. A check that finds none of what it checks fails: never a note or gap for that (the feed
   check's "no feed posts" note hid Remove ads breaking for days). `facebook-canary.yml` (GitHub, by
@@ -355,7 +358,12 @@ user-visible change.
   Settings (tap the version at the bottom seven times, then *WebView debugging*). Keep the
   setting: live DevTools sessions against the release build are how most PiP fixes were
   found. Live debugging on the device: forward `localabstract:webview_devtools_remote_<pid>`
-  and use the DevTools protocol (`/json`, `Runtime.evaluate`).
+  and use the DevTools protocol (`/json`, `Runtime.evaluate`). On the emulator's debug app,
+  `tools/devtools/` does it: `forward.ps1` (`-NewProcess` for a check that starts the app), then
+  `cdp.js eval|attach|history` with a recorder from `recorders/` (`input-events.js`: touches,
+  selections, the page's calls to the app; `removals.js`: who removes an element, with the stack of
+  Facebook's code, and resizes and history). `attach` runs one in a live check's page as it loads.
+  Start there before writing a new probe; a new recorder goes in `recorders/`.
 
 - Facebook's desktop player pauses videos less than 50% inside the viewport (an
   `IntersectionObserver` rule that outranks a user's Play). The PiP window is smaller

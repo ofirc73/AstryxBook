@@ -1019,8 +1019,12 @@ A green run says that nothing the checks could see broke, not that every part wa
   keeps its gaps (artifact `canary-gaps`, 30 days); a key in this run and the 6 runs of the checks
   before it opens the "Daily Facebook check: parts unchecked for 7 runs" issue, rewritten (not
   commented on) while it lasts and closed by a run where they were all checked again.
-- **Note** (`note(…)`, a "Live check note" warning): a check that passed after a workaround (a
-  reload, a second Home, an `intent://` fallback, a PiP `vpd` cookie removed).
+- **Note** (`note(key, …)`, a "Live check note" warning): a check that passed after a workaround (a
+  reload, a second Home, an `intent://` fallback, a PiP `vpd` cookie removed). In the PC's daily
+  check, a key in this run and the 2 before it opens the "Daily Facebook check: workarounds needed 3
+  runs in a row" issue, rewritten while it lasts and closed by a run without it: the copy check
+  needed its second hold every run from 2026-11-27 to 12-10, a note each day, while holding a post
+  copied nothing the first time for everyone.
 - **Untestable** (`untestable(…)`, a `CANARY UNTESTABLE:` line in the run's output, no warning): a
   part no run can check, the same every day: People you may know and reels boxes on the feed
   (Facebook doesn't show them to the test account), a story of its own (the checks never post), the
@@ -2240,7 +2244,7 @@ From a hands-on pass through the app in light and dark mode on an emulator.
 - **A run with a gap after runs with none reports again.** Each run's gaps go in a file, empty for
   a run with none; the "parts unchecked" step read an empty one as `$null` and called `.Contains`
   on it, so the first run with a gap after such runs failed its GitHub report (2026-12-01, after
-  closing the failure issue; the task ended with code 2). The step is now `Get-LongGaps` in
+  closing the failure issue; the task ended with code 2). The step is now `Get-Repeated` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
 - **The daily check runs at 11:30 with the PC locked or asleep, as it did in November.** Waiting
