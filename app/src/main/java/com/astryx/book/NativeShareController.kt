@@ -22,6 +22,7 @@ import com.astryx.book.ui.screens.NativeShareScreen
 import com.astryx.book.ui.screens.ShareOpen
 import com.astryx.book.ui.screens.renderedFile
 import com.astryx.book.ui.screens.renderedFiles
+import com.astryx.book.utils.Holidays
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.ShareTarget
 import com.astryx.book.utils.SharedFile
@@ -135,6 +136,7 @@ internal class NativeShareController(
     private fun describeEarly(share: NativeShare) {
         val file = share.files.first()
         share.early = file.name
+        Log.d(TAG, "Music: the screen's photo goes to the editor for its description")
         ShareMediaQueue.start(share.target, listOf(file), keepFiles = true)
         request(share.target, ShareOpen.STAGE)
         val first = activity.lifecycleScope.async { StoryMusic.caption() }
@@ -211,6 +213,9 @@ internal class NativeShareController(
         if (share.stagedPage == page) return
         share.musicReady = false
         val again = share.staged != null || share.early != null
+        // How long each step takes, from the tap (the phone's log: where a slow list waited).
+        val tapped = System.currentTimeMillis()
+        fun since() = System.currentTimeMillis() - tapped
         activity.lifecycleScope.launch {
             val file = withContext(Dispatchers.IO) { renderedFile(share, page) }
             if (this@NativeShareController.share !== share || share.musicPage != page) return@launch
@@ -239,6 +244,7 @@ internal class NativeShareController(
             }
             // Not opened: the picker says music isn't available now (Edit in Facebook is the way).
             val ready = StoryMusic.open() && (share.music?.let { StoryMusic.apply(it.songStart()) } ?: true)
+            Log.d(TAG, "Music: Facebook's panel ${if (ready) "open" else "didn't open"} after ${since()} ms (photo kept: $kept)")
             if (share.stagedPage == page) share.musicReady = if (ready) true else null
             if (!ready) return@launch
             val wanted = { this@NativeShareController.share === share && share.stagedPage == page }
@@ -247,7 +253,8 @@ internal class NativeShareController(
                 known != null -> known
                 else -> caption?.let { StoryMusic.description(it, wanted) }
             }
-            if (description != null && wanted()) StoryMusic.photoSongs(description)
+            Log.d(TAG, "Music: the photo's description ${if (description != null) "read" else "not read"} after ${since()} ms")
+            if (description != null && wanted()) StoryMusic.photoSongs(description, Holidays.isHanukkah())
         }
     }
 

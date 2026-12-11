@@ -74,6 +74,17 @@ class PhotoTagsTest {
         assertTrue(PhotoTags.SEARCHES.size >= 15)
     }
 
+    // Read on the phone 2026-12-11: Facebook described a lit Hanukkiah as a "candle holder".
+    @Test
+    fun inHanukkah_candlesAreHanukkahs() {
+        val hanukkiah = "May be an image of candle holder"
+        assertEquals(listOf("hanukkah", "candlelight"), PhotoTags.searchesFor(hanukkiah, hanukkah = true))
+        assertEquals(listOf(PhotoTags.CELEBRATORY, PhotoTags.PEACEFUL, PhotoTags.DREAMY), PhotoTags.forCaption(hanukkiah, hanukkah = true))
+        assertEquals(listOf("candlelight"), PhotoTags.searchesFor(hanukkiah))
+        // What isn't candles is as on any day.
+        assertEquals(listOf("dog"), PhotoTags.searchesFor("May be an image of dog", hanukkah = true))
+    }
+
     @Test
     fun aPhotosSongs_areItsSearchesFirstFew_thenItsTags() {
         fun songs(prefix: String, n: Int) = (1..n).map { Song("$prefix$it", "", "", "", 0) }
