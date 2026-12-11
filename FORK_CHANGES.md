@@ -2913,6 +2913,21 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `PhotoTagsTest` (`holidaySearches`), `MusicPickerTest` (the section first, the photo's above it,
   a song once); the live check already asks Facebook for every holiday search
   (`PhotoTags.SEARCHES`); the picker's sections don't depend on Facebook.
+- **Facebook's music panel opens sooner, and the photo's description is asked for every second.**
+  Measured on the emulator (2026-12-11, ♪ tapped as the share screen opened): 7.5 s from the screen
+  to an open panel, 1.2 s of it the layer starting the creator's load, 1.8 s Facebook's server
+  sending the creator, 2.9 s its scripts, the photo's upload (1.75 s) and the editor showing it,
+  0.6 s the first description ask (which must come before the panel) and 1.1 s the panel's open,
+  nearly all of it a fixed second the app waited after the tool's click. The app now looks every
+  0.1 s for the panel (`StoryMusic.open`, story_music.js `opened()`, read only: a second click on the
+  tool could shut it), and asks for a description Facebook hasn't written yet 0.5 s after the last
+  answer instead of 2 s (about a second apart: the photo's songs come about 0.75 s sooner on
+  average). The rest is Facebook's (a photo's creator can't load before the share reaches the app).
+  The log now times the editor's Alternative text tool turning usable and each caption answer, so
+  the phone's log shows the same split; `tools/devtools/recorders/editor-steps.js` records the
+  creator's steps. Testing: `StoryMusicTest` (`theMusicPanel_isOpenAsSoonAsItShows`: open as soon as
+  the panel shows, not a second on); the live check's music panel opening covers `opened()` on
+  Facebook's page.
 
 ## Edit post: Edit photos
 

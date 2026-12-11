@@ -404,6 +404,8 @@
       row.click();
       return 'ok';
     },
+    // Whether the panel is open (read only: open() clicks the tool again while it isn't).
+    opened: function () { return !!popup(); },
     // Whether the panel shows [id]'s row (where its preview and choosing are).
     hasRow: function (id) { return !!rowOf(id); },
     // The photo's caption, {state, caption}: 'done' with it; else its Alternative text panel is
