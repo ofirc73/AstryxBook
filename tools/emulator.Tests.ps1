@@ -49,6 +49,14 @@ Describe 'Select-OurQemu' {
             @($result).Count | Should Be 0
         }
 
+        It 'gives nothing when no qemu is left (Get-Process found none: a null candidate)' {
+            # Regression: the null passed the "not in $Before" sweep and Stop-Process failed on it.
+            $result = Select-OurQemu -Candidates $null -Ids @(1001) -Before @()
+            @($result).Count | Should Be 0
+            $result = Select-OurQemu -Candidates (Get-Process -Name 'no-such-qemu-*' -ErrorAction SilentlyContinue) -Ids @(1001) -Before @()
+            @($result).Count | Should Be 0
+        }
+
         It 'excludes a pre-existing process even when a new child is also present' {
             $result = Select-OurQemu -Candidates @(FakeQemu 3003; FakeQemu 2002) -Ids @(1001) -Before @(3003)
             @($result).Count | Should Be 1

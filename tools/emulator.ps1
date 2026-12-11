@@ -36,12 +36,14 @@ function Test-Emulator([string]$Serial) {
 
 # Selects the qemu-system-* processes that belong to this run from [Candidates]: those in [Ids]
 # (the recorded PIDs) and those whose PID is not in [Before] (children missed by the PID diff),
-# provided [Ids] is non-empty (otherwise we have no evidence of which qemu is ours).
+# provided [Ids] is non-empty (otherwise we have no evidence of which qemu is ours). No qemu left
+# comes as a null candidate (Get-Process finding none), which isn't one: passed on, Stop-Process
+# failed on it ("Cannot bind argument to parameter 'InputObject' because it is null", 2026-12-11).
 function Select-OurQemu {
     param([object[]]$Candidates, [int[]]$Ids, [int[]]$Before)
     $idsArr = @($Ids); $beforeArr = @($Before)
-    $Candidates | Where-Object { $idsArr -contains $_.Id -or
-        ($idsArr -and -not ($beforeArr -contains $_.Id)) }
+    $Candidates | Where-Object { $_ -and ($idsArr -contains $_.Id -or
+        ($idsArr -and -not ($beforeArr -contains $_.Id))) }
 }
 
 # Ties the processes [Ids] to this PowerShell process: Windows ends them when it ends, however it
