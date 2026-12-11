@@ -196,6 +196,23 @@ class ShareMediaJsTest {
         h.run("feed")
 
         assertTrue(h.waitFor("window.__calls.indexOf('failed:feed:noComposer') >= 0"))
+        // Told why, for the app's log: what was looked for, and where.
+        assertEquals("no Photo button at /", h.eval("window.__why").unquoted())
+    }
+
+    // A group's box tapped, no composer in time, and its Photo button gone meanwhile: the app's log
+    // says what happened (2026-12-11's live check failed with "noComposer" alone).
+    @Test
+    fun group_whenTheBoxOpensNoComposer_andThePhotoButtonIsGone_saysWhy() {
+        val h = Harness()
+        h.load("https://m.facebook.com/groups/355723031242469/", homePage(opensComposer = false))
+        h.eval(PHOTO_ICON + "document.getElementById('field').addEventListener('click', function () {" +
+            " document.getElementById('photo').remove(); }); 1")
+        h.files(Triple("0_a.jpg", "image/jpeg", 5))
+        h.run("group", "window.__astryxShareComposerMs = 600;")
+
+        assertTrue(h.calls(), h.waitFor("window.__calls.indexOf('failed:group:noComposer') >= 0"))
+        assertEquals("box notOpened, then no Photo button at /groups/355723031242469/", h.eval("window.__why").unquoted())
     }
 
     @Test
@@ -580,6 +597,7 @@ class ShareMediaJsTest {
             window.AstryxShare = { postMessage: function (text) {
               var m = JSON.parse(text), self = this;
               window.__calls.push(m.call + ':' + m.target + (m.reason ? ':' + m.reason : ''));
+              if (m.why) window.__why = m.why;
               // The app's tap lands on what's at that point of the screen (no zoom here).
               if (m.call === 'tap') { var hit = document.elementFromPoint(m.x, m.y); if (hit) hit.click(); }
               setTimeout(function () {

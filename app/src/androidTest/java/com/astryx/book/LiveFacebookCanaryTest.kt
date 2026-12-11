@@ -601,12 +601,14 @@ class LiveFacebookCanaryTest {
     // at /composer/, with one Post, found as the top row's button right of back (it has no label).
     private fun awaitComposerPhotos(
         count: Int = 1,
-        message: String = "the photos never reached the composer (share_media.js: the Photos button or its file input)",
         ms: Long = 45_000,
+        // Built when the wait fails, so what it reads of the page is the page then (2026-12-11: built
+        // first, it showed the Groups list the check had just left).
+        message: () -> String = { "the photos never reached the composer (share_media.js: the Photos button or its file input)" },
     ) {
         // Told apart by their pictures: the same photo twice is one.
         val shown = "new Set([].map.call(document.querySelectorAll('img[src^=\"data:image\"]'), function (i) { return i.src; })).size"
-        assertTrue({ "$message (${eval(shown)} of $count shown)" }, app.waitFor(ms) { eval("$shown >= $count") == "true" })
+        assertTrue({ "${message()} (${eval(shown)} of $count shown)" }, app.waitFor(ms) { eval("$shown >= $count") == "true" })
         val posts = "[].filter.call(document.querySelectorAll('[role=\"button\"]'), __astryxFeedPosting.isPostButton)" +
             ".map(function (b) { return location.pathname + ' ' + (b.innerText || '').trim(); }).join(' | ')"
         assertEquals(
@@ -1281,12 +1283,10 @@ class LiveFacebookCanaryTest {
         Thread.sleep(3000)
         // The user picks the group: the public test group the test account joined.
         eval("location.href = '$TEST_GROUP_URL'; 1")
-        awaitComposerPhotos(
-            SHARED_PHOTOS,
+        awaitComposerPhotos(SHARED_PHOTOS, 60_000) {
             "the photos never reached the group's composer, or not all drawn (share_media.js composerFromBox: the " +
-                "group's box, the widest button in its Photo button's row, then the composer's Photos) (${pageShape()})",
-            60_000,
-        )
+                "group's box, the widest button in its Photo button's row, then the composer's Photos) (${pageShape()})"
+        }
         assertTrue("the group's composer wasn't opened from its box (share_media.js composerBox)", HomeComposer.taps.get() > taps)
     }
 
