@@ -191,9 +191,9 @@ class StoryMusicTest {
     }
 
     // The photo's songs: its caption read (asked until Facebook gave it), its tags' songs (a beach's
-    // first) taken in turn, each once, under PHOTO.
+    // first) most relevant first (b2, which summer found too, before b1), each once, under PHOTO.
     @Test
-    fun aPhotosSongs_comeFromItsCaptionsTags_inTurn() = runBlocking {
+    fun aPhotosSongs_comeFromItsCaptionsTags_mostRelevantFirst() = runBlocking {
         StoryMusic.clear()
         val panel = Panel(
             caption = "May be an image of 2 people, beach and ocean", captionAsks = 3,
@@ -204,7 +204,7 @@ class StoryMusicTest {
         val songs = StoryMusic.photoSongs(caption!!)
         page.cancel()
         assertEquals("May be an image of 2 people, beach and ocean", caption)
-        assertEquals(listOf("b1", "s1", "c1", "b2"), songs.map { it.id })
+        assertEquals(listOf("b2", "b1", "s1", "c1"), songs.map { it.id })
         assertEquals(songs, StoryMusic.songs(StoryMusic.PHOTO))
     }
 

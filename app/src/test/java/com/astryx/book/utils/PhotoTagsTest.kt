@@ -107,23 +107,26 @@ class PhotoTagsTest {
         assertEquals(null, PhotoTags.textSearch(listOf(" ", "")))
     }
 
+    // Most relevant first: the first search's songs (the written text's, the holiday's), then the
+    // next's, then the tags'.
     @Test
-    fun aPhotosSongs_areItsSearchesFirstFew_thenItsTags() {
+    fun aPhotosSongs_areItsSearchesFirstFew_mostRelevantFirst_thenItsTags() {
         fun songs(prefix: String, n: Int) = (1..n).map { Song("$prefix$it", "", "", "", 0) }
-        val songs = PhotoTags.forPhoto(listOf(songs("a", 20), songs("b", 20)), listOf(songs("t", 20), songs("u", 20)))
+        val songs = PhotoTags.forPhoto(listOf(songs("a", 20), songs("b", 20)), listOf(songs("t", 20), songs("u", 20))).map { it.id }
         assertEquals(PhotoTags.MAX_SONGS, songs.size)
-        assertEquals(listOf("a1", "b1", "a2"), songs.take(3).map { it.id })
-        assertEquals("a search's later songs came before the tags'", listOf("t1", "u1"), songs.drop(2 * PhotoTags.SEARCH_SONGS).take(2).map { it.id })
+        assertEquals((1..PhotoTags.SEARCH_SONGS).map { "a$it" } + (1..PhotoTags.SEARCH_SONGS).map { "b$it" } + listOf("t1", "t2"),
+            songs.take(2 * PhotoTags.SEARCH_SONGS + 2))
         // Without searches, the tags' alone.
         assertEquals(listOf("t1", "u1"), PhotoTags.forPhoto(emptyList(), listOf(songs("t", 1), songs("u", 1))).map { it.id })
     }
 
+    // In a list, a song other lists found too comes first (found by more, sooner); each song once.
     @Test
-    fun songLists_areTakenInTurn_eachSongOnce() {
+    fun songLists_byRelevance_listByList_songsFoundByOthersFirst() {
         fun songs(vararg ids: String) = ids.map { Song(it, it, "", "", 0) }
-        assertEquals(listOf("a", "x", "b", "c", "y"),
-            PhotoTags.interleave(listOf(songs("a", "b", "c"), songs("x", "a", "y"))).map { it.id })
-        assertEquals(listOf("a", "x"), PhotoTags.interleave(listOf(songs("a", "b"), songs("x", "y")), max = 2).map { it.id })
+        assertEquals(listOf("a", "b", "c", "x", "y"), PhotoTags.byRelevance(listOf(songs("a", "b", "c"), songs("x", "a", "y"))).map { it.id })
+        assertEquals(listOf("c", "b", "a", "d"),
+            PhotoTags.byRelevance(listOf(songs("a", "b", "c"), songs("c", "b", "d"), songs("c"))).map { it.id })
     }
 
     @Test
