@@ -235,9 +235,23 @@ class StoryMusicTest {
         val panel = Panel(caption = "No photo description available.", later = "May be an image of dog and suitcase",
             tagged = mapOf(PhotoTags.TRAVEL.id to listOf("t1"), PhotoTags.FUN.id to listOf("f1")))
         val page = page(Strip(3821.0, 0.0), panel)
-        StoryMusic.songsForPhoto(StoryMusic.caption()!!) { true }
+        val description = StoryMusic.description(StoryMusic.caption()!!) { true }
+        assertEquals("May be an image of dog and suitcase", description)
+        StoryMusic.photoSongs(description!!)
         page.cancel()
         assertEquals(listOf("t1", "f1"), StoryMusic.songs(StoryMusic.PHOTO)?.map { it.id })
+    }
+
+    // A description no longer wanted (the photo left the editor): not asked for again.
+    @Test
+    fun aDescriptionNoLongerWanted_isNotAskedForAgain() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(caption = "No photo description available.", later = "May be an image of dog and suitcase")
+        val page = page(Strip(3821.0, 0.0), panel)
+        val description = StoryMusic.description(StoryMusic.caption()!!) { false }
+        page.cancel()
+        assertEquals(null, description)
+        assertEquals("No photo description available.", panel.caption)
     }
 
     // A caption naming nothing a tag is for (a drawing): no songs for the photo, nothing asked.

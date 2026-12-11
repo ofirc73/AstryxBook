@@ -558,7 +558,9 @@ user-visible change.
   (For you, else a search by title; chosen; its start; Done) before that story's Share. Songs for the
   photo ("For this photo", `PhotoTags`): Facebook's description of it (the editor's Alternative text
   panel's answer, opened and closed before the music panel; written a while after the upload, so its
-  request is sent again, `captionAgain`) read as music tags; each tag's songs asked for with the
+  request is sent again, `captionAgain`; a story's first photo is staged as the screen opens for it,
+  `describeEarly`, `NativeShare.early`, kept by ♪ and only pressed by Share while nothing's drawn on
+  it; the layer shown under the screen doesn't turn the phone, `turnsScreen`) read as music tags; each tag's songs asked for with the
   panel's own request (`askTag`) and shown in the panel for their rows through Browse's next category
   given the tag (`showTag`: Facebook's search doesn't find them; a category once a page). The panel
   keeps the pages it pushes, hiding all but the top one by `aria-hidden`: rows come from the shown

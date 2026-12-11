@@ -606,7 +606,7 @@ fun MaterialbookWebView(
                     it.requestedOrientation = appOrientation(
                         it.resources.configuration.smallestScreenWidthDp,
                         isFullscreen = false,
-                        isMessagesLayerOpen = messagesLayer.isShown
+                        isMessagesLayerOpen = messagesLayer.turnsScreen
                     )
                 }
                 Log.d("AstryxbookPiP", "HTML5 fullscreen: hidden")
@@ -850,14 +850,15 @@ fun MaterialbookWebView(
             navigator.evaluateJavaScript(showPost) {}
         }
     }
-    LaunchedEffect(isMessagesLayerOpen) {
+    val layerTurnsScreen = messagesLayer.turnsScreen
+    LaunchedEffect(layerTurnsScreen) {
         // While fullscreen, the fullscreen host owns the orientation (and resets it on exit).
         if (!isFullscreen) {
             activity?.let {
                 it.requestedOrientation = appOrientation(
                     it.resources.configuration.smallestScreenWidthDp,
                     isFullscreen = false,
-                    isMessagesLayerOpen = isMessagesLayerOpen
+                    isMessagesLayerOpen = layerTurnsScreen
                 )
             }
         }

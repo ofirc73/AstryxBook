@@ -1,4 +1,5 @@
 package com.astryx.book.ui.screens
+import com.astryx.book.NativeShareController
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -98,6 +99,12 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
 
     /** The layer is on screen. */
     val isShown: Boolean get() = url != null && !hidden
+
+    /**
+     * The layer is on screen and may turn it (appOrientation): not under the native share screen,
+     * where a story's creator is shown for its photo's description and the music picker.
+     */
+    val turnsScreen: Boolean get() = isShown && NativeShareController.current == null
 
     /** Opens the layer at [url] (shows it, if it's the hidden one at that page). */
     fun open(url: String) {
