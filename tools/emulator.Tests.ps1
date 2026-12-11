@@ -59,6 +59,20 @@ Describe 'Select-OurQemu' {
 
 }
 
+Describe 'Stop-Emulator' {
+
+    It 'stops the qemu of an emulator adb never saw at once, without asking adb' {
+        # 2026-12-11: a boot that never came up left its qemu running. No serial: no "emu kill"
+        # ($adb here is a path that doesn't exist, so calling it would throw) and no minute's wait.
+        Mock Get-Process { FakeQemu 5508 } -ParameterFilter { $Name -eq 'qemu-system-*' }
+        Mock Stop-Process {}
+        $took = Measure-Command { Stop-Emulator '' @(5508) @() }
+        Assert-MockCalled Stop-Process -Times 1 -Exactly -ParameterFilter { $Id -eq 5508 }
+        $took.TotalSeconds | Should BeLessThan 5
+    }
+
+}
+
 Describe 'Add-ToRunJob' {
 
     It 'ends the processes it was given when the PowerShell process that gave them is ended' {

@@ -89,7 +89,8 @@ public static class AstryxRunJob {
 }
 
 function Stop-Emulator([string]$Serial, [int[]]$Ids, [int[]]$Before = @(), [int]$TimeoutSeconds = 60) {
-    & $adb -s $Serial emu kill 2>$null | Out-Null
+    # Without a serial (adb never saw it boot) there's nothing to ask: its qemu is stopped at once.
+    if ($Serial) { & $adb -s $Serial emu kill 2>$null | Out-Null } else { $TimeoutSeconds = 0 }
     function Running { Select-OurQemu (Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue) $Ids $Before }
     $until = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Running) -and (Get-Date) -lt $until) { Start-Sleep 2 }
