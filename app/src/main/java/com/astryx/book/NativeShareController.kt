@@ -23,6 +23,7 @@ import com.astryx.book.ui.screens.ShareOpen
 import com.astryx.book.ui.screens.renderedFile
 import com.astryx.book.ui.screens.renderedFiles
 import com.astryx.book.utils.Holidays
+import com.astryx.book.utils.PhotoTags
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.ShareTarget
 import com.astryx.book.utils.SharedFile
@@ -254,7 +255,11 @@ internal class NativeShareController(
                 else -> caption?.let { StoryMusic.description(it, wanted) }
             }
             Log.d(TAG, "Music: the photo's description ${if (description != null) "read" else "not read"} after ${since()} ms")
-            if (description != null && wanted()) StoryMusic.photoSongs(description, Holidays.isHanukkah())
+            // The occasion: the holidays of today and of the day the photo was taken; and what's
+            // written on it, the songs' first search.
+            val holidays = withContext(Dispatchers.IO) { Holidays.on() + Holidays.takenOn(share.files[page].file)?.let(Holidays::on).orEmpty() }
+            val texts = share.texts[page].map { it.text }
+            if ((description != null || PhotoTags.textSearch(texts) != null) && wanted()) StoryMusic.photoSongs(description.orEmpty(), holidays, texts)
         }
     }
 

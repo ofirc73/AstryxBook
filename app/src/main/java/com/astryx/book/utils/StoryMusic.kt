@@ -313,16 +313,17 @@ object StoryMusic {
     /**
      * The songs for the photo [caption] describes, under [PHOTO]: its concepts' searches and tags
      * ([PhotoTags]), each one's songs asked for (story_music.js askSearch and askTag, once the music
-     * panel has asked for its own), the searches' first ([PhotoTags.forPhoto]; [hanukkah]: in
-     * Hanukkah). Shown as they come, from when the searches' have (the list's top, which then
+     * panel has asked for its own), the searches' first ([PhotoTags.forPhoto]; the [holidays] the
+     * photo's in, and the [texts] written on it, come first). Shown as they come, from when the searches' have (the list's top, which then
      * stays): waiting for every answer kept the list empty up to [ANSWER_MS] for its slowest. Empty
-     * when the caption names nothing a search or a tag is for.
+     * when the caption names nothing a search or a tag is for and nothing's written on the photo.
      */
-    suspend fun photoSongs(caption: String, hanukkah: Boolean = false): List<Song> {
+    suspend fun photoSongs(caption: String, holidays: Set<Holiday> = emptySet(), texts: List<String> = emptyList()): List<Song> {
         val started = System.currentTimeMillis()
-        val searches = PhotoTags.searchesFor(caption, hanukkah = hanukkah)
-        val tags = PhotoTags.forCaption(caption, hanukkah = hanukkah)
-        Log.d(TAG, "Music for the photo: ${(searches.map { "\"$it\"" } + tags.map { it.name }).joinToString().ifEmpty { "no tags" }} (\"$caption\")")
+        val searches = PhotoTags.searchesFor(caption, holidays = holidays, texts = texts)
+        val tags = PhotoTags.forCaption(caption, holidays = holidays)
+        Log.d(TAG, "Music for the photo: ${(searches.map { "\"$it\"" } + tags.map { it.name }).joinToString().ifEmpty { "no tags" }} " +
+            "(\"$caption\"; holidays: ${holidays.joinToString().ifEmpty { "none" }})")
         fun show(given: List<List<Song>?>): List<Song> {
             val songs = PhotoTags.forPhoto(given.take(searches.size).map { it.orEmpty() }, given.drop(searches.size).map { it.orEmpty() })
             synchronized(lists) { lists[PHOTO] = songs }

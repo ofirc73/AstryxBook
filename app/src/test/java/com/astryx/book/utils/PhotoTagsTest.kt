@@ -67,22 +67,44 @@ class PhotoTagsTest {
     fun theScenesSearches_comeFirst_andAConceptIsSearchedByItsScene() {
         assertEquals(listOf("hanukkah", "candlelight"), PhotoTags.searchesFor("May be an image of menorah and candles"))
         assertEquals(listOf("flowers"), PhotoTags.searchesFor("May be an image of narcissus and grass"))
-        assertEquals(listOf("happy birthday", "baby"), PhotoTags.searchesFor("May be an image of child, birthday cake and candles"))
+        assertEquals(listOf("happy birthday", "baby"), PhotoTags.searchesFor("May be an image of child, birthday cake and candles", max = 2))
         assertEquals(listOf("dog"), PhotoTags.searchesFor("May be an image of dog and suitcase"))
         // A scene no search finds well-known songs for (travel, nature, people) has none.
         assertEquals(emptyList<String>(), PhotoTags.searchesFor("May be an image of 2 people, mountain and airplane"))
         assertTrue(PhotoTags.SEARCHES.size >= 15)
     }
 
-    // Read on the phone 2026-12-11: Facebook described a lit Hanukkiah as a "candle holder".
+    // Read on the phone 2026-12-11: Facebook described a lit Hanukkiah as a "candle holder". In a
+    // holiday, what shows it is the holiday's first; the rest of the year, and what doesn't show it,
+    // as on any day.
     @Test
-    fun inHanukkah_candlesAreHanukkahs() {
+    fun inAHoliday_whatShowsIt_isItsFirst() {
         val hanukkiah = "May be an image of candle holder"
-        assertEquals(listOf("hanukkah", "candlelight"), PhotoTags.searchesFor(hanukkiah, hanukkah = true))
-        assertEquals(listOf(PhotoTags.CELEBRATORY, PhotoTags.PEACEFUL, PhotoTags.DREAMY), PhotoTags.forCaption(hanukkiah, hanukkah = true))
+        val december = setOf(Holiday.HANUKKAH, Holiday.CHRISTMAS)
+        assertEquals(listOf("hanukkah", "candlelight"), PhotoTags.searchesFor(hanukkiah, holidays = december))
+        assertEquals(listOf(PhotoTags.CELEBRATORY, PhotoTags.PEACEFUL, PhotoTags.DREAMY), PhotoTags.forCaption(hanukkiah, holidays = december))
         assertEquals(listOf("candlelight"), PhotoTags.searchesFor(hanukkiah))
-        // What isn't candles is as on any day.
-        assertEquals(listOf("dog"), PhotoTags.searchesFor("May be an image of dog", hanukkah = true))
+        assertEquals(listOf("dog"), PhotoTags.searchesFor("May be an image of dog", holidays = december))
+        // Lights in both of December's holidays: each, in Holiday's order.
+        assertEquals(listOf("hanukkah", "christmas"), PhotoTags.searchesFor("May be an image of lights", holidays = december))
+        assertEquals(listOf("diwali", "candlelight"), PhotoTags.searchesFor("May be an image of candle", holidays = setOf(Holiday.DIWALI)))
+        assertEquals(listOf("halloween"), PhotoTags.searchesFor("May be an image of 2 people and pumpkin", holidays = setOf(Holiday.HALLOWEEN)))
+        assertEquals(listOf("shana tova", "family"), PhotoTags.searchesFor("May be an image of family and table", holidays = setOf(Holiday.ROSH_HASHANAH)))
+        // Each holiday's search is among those the live check asks Facebook for.
+        assertTrue(listOf("new year", "valentine", "easter", "passover", "ramadan", "eid mubarak", "chinese new year").all { it in PhotoTags.SEARCHES })
+    }
+
+    // What's written on the photo is its first search, in any language; only a short text.
+    @Test
+    fun theWordsWrittenOnThePhoto_areItsFirstSearch() {
+        assertEquals(listOf("Happy Hanukkah", "hanukkah", "candlelight"),
+            PhotoTags.searchesFor("May be an image of candle holder", holidays = setOf(Holiday.HANUKKAH), texts = listOf("Happy  Hanukkah ")))
+        assertEquals("\u05D7\u05D2 \u05E9\u05DE\u05D7", PhotoTags.textSearch(listOf("\u05D7\u05D2", "\u05E9\u05DE\u05D7")))
+        assertEquals(listOf("Me and Dana"), PhotoTags.searchesFor("No photo description available.", texts = listOf("Me and Dana")))
+        // A sentence finds songs sharing a word with it: none, unless a layer of its own is short.
+        assertEquals(null, PhotoTags.textSearch(listOf("What a wonderful evening we had at the lake with everyone")))
+        assertEquals("Summer!", PhotoTags.textSearch(listOf("Summer!", "What a wonderful evening we had at the lake with everyone")))
+        assertEquals(null, PhotoTags.textSearch(listOf(" ", "")))
     }
 
     @Test
