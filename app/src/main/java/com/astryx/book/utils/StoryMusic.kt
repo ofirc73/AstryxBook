@@ -283,21 +283,30 @@ object StoryMusic {
     suspend fun caption(again: Boolean = false): String? {
         if (again && call("captionAgain", focus = false) != "asking") return null
         var askedAt = 0L
-        repeat(OPEN_TRIES * (OPEN_RETRY_MS / CAPTION_POLL_MS).toInt()) {
-            val state = callJson("caption", focus = false)?.let { runCatching { JSONObject(it) }.getOrNull() }
-            when (state?.optString("state")) {
-                "done" -> return state.optString("caption").also { lastCaption = it; Log.d(TAG, "Music: the photo's caption: \"$it\"") }
-                "busy" -> return null
-                "asking" -> {
-                    val now = System.currentTimeMillis()
-                    if (askedAt == 0L) askedAt = now
-                    else if (now - askedAt > CAPTION_MS) return null.also { Log.d(TAG, "Music: no caption for the photo") }
+        try {
+            repeat(OPEN_TRIES * (OPEN_RETRY_MS / CAPTION_POLL_MS).toInt()) {
+                val state = callJson("caption", focus = false)?.let { runCatching { JSONObject(it) }.getOrNull() }
+                when (state?.optString("state")) {
+                    "done" -> return state.optString("caption").also { lastCaption = it; Log.d(TAG, "Music: the photo's caption: \"$it\"") }
+                    "busy" -> return null
+                    "asking" -> {
+                        val now = System.currentTimeMillis()
+                        if (askedAt == 0L) askedAt = now.also { captionPanel = true }
+                        else if (now - askedAt > CAPTION_MS) return null.also { Log.d(TAG, "Music: no caption for the photo") }
+                    }
                 }
+                delay(CAPTION_POLL_MS)
             }
-            delay(CAPTION_POLL_MS)
+            return null
+        } finally {
+            if (askedAt != 0L) captionPanel = false
         }
-        return null
     }
+
+    /** Whether [caption] has the editor's Alternative text panel open for the caption (until Facebook answers). */
+    @Volatile
+    var captionPanel = false
+        private set
 
     /**
      * The songs for the photo [caption] describes, under [PHOTO]: its concepts' tags ([PhotoTags]),
@@ -314,21 +323,22 @@ object StoryMusic {
     }
 
     /**
-     * The songs for the photo, from [first], its caption as the editor first gave it: Facebook writes
-     * a new photo's description a while after its upload (one photo's came 40 s on; another had none
-     * 11 minutes on, 2026-12-10), so one not written yet is asked for again every [CAPTION_AGAIN_MS],
-     * for [CAPTION_WAIT_MS], while [wanted].
+     * The photo's description, from [first], its caption as the editor first gave it: Facebook writes
+     * a new photo's description a while after its upload (one photo's came 7 to 40 s on; another had
+     * none 11 minutes on, 2026-12-10), so one not written yet is asked for again every
+     * [CAPTION_AGAIN_MS], for [CAPTION_WAIT_MS], while [wanted] (null once it isn't).
      */
-    suspend fun songsForPhoto(first: String, wanted: () -> Boolean) {
+    suspend fun description(first: String, wanted: () -> Boolean): String? {
         var caption = first
         val until = System.currentTimeMillis() + CAPTION_WAIT_MS
         while (!PhotoTags.described(caption) && System.currentTimeMillis() < until) {
             delay(CAPTION_AGAIN_MS)
-            if (!wanted()) return
+            if (!wanted()) return null
             caption = caption(again = true) ?: caption
         }
-        if (wanted()) photoSongs(caption)
+        return caption.takeIf { wanted() }
     }
+
 
     /** Each of [tags]' songs, as Facebook gives them (a tag it gave nothing for within [TAG_SONGS_MS]: none). */
     suspend fun tagSongs(tags: List<MusicTag>): List<List<Song>> {
@@ -369,7 +379,7 @@ object StoryMusic {
     // The photo's caption, asked for this often, given this long once asked; each tag's songs, this long.
     private const val CAPTION_POLL_MS = 500L
     private const val CAPTION_MS = 10_000L
-    private const val CAPTION_AGAIN_MS = 5_000L
+    private const val CAPTION_AGAIN_MS = 2_000L
     private const val CAPTION_WAIT_MS = 90_000L
     private const val TAG_SONGS_MS = 15_000L
     private const val START_SLACK_MS = 1_500L

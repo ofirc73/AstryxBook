@@ -1,4 +1,5 @@
 package com.astryx.book.ui.screens
+import kotlinx.coroutines.Deferred
 import android.graphics.Bitmap
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.ContentScale
@@ -126,6 +127,17 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
      */
     var staged by mutableStateOf<String?>(null)
     var stagedPage by mutableStateOf<Int?>(null)
+
+    /**
+     * A story's first photo, put into Facebook's editor as the screen opened, so Facebook writes its
+     * description (the songs for the photo) while the user looks at it: its name there ([early]; null
+     * once something else goes in), its caption as the editor first gave it ([firstCaption]: the
+     * Alternative text panel opened and closed again), and its description once Facebook wrote it
+     * ([description], StoryMusic.description).
+     */
+    internal var early: String? = null
+    internal var firstCaption: Deferred<String?>? = null
+    internal var description: Deferred<String?>? = null
     var musicReady by mutableStateOf<Boolean?>(null)
     val musics = mutableStateListOf<MusicChoice?>().apply { repeat(files.size) { add(null) } }
     var musicPage by mutableIntStateOf(0)
@@ -162,6 +174,10 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
  * the start stayed where it was).
  */
 data class MusicChoice(val song: Song, val targetMs: Long = 0, val startMs: Long? = 0, val failed: Boolean = false)
+
+/** Whether page [index]'s file goes to Facebook as it was shared: no texts drawn on it ([renderedFile]). */
+internal fun NativeShare.asShared(index: Int): Boolean =
+    !files[index].isPhoto() || texts.getOrNull(index).orEmpty().none { it.text.isNotBlank() }
 
 /** Whether [file] is a photo (texts can go on it). */
 internal fun SharedFile.isPhoto(): Boolean = mimeType.lowercase().startsWith("image/")
@@ -736,8 +752,8 @@ internal fun renderedFiles(share: NativeShare): List<SharedFile>? =
 /** [renderedFiles]' file for page [index] alone (the music picker's photo). */
 internal fun renderedFile(share: NativeShare, index: Int): SharedFile? {
     val file = share.files[index]
-    val texts = share.texts.getOrNull(index).orEmpty().filter { it.text.isNotBlank() }
-    if (texts.isEmpty() || !file.isPhoto()) return file
+    if (share.asShared(index)) return file
+    val texts = share.texts[index].filter { it.text.isNotBlank() }
     val name = file.name.substringBeforeLast('.') + "_text.jpg"
     val out = File(file.file.parentFile, name)
     if (!StoryText.render(file.file, texts, out)) return null
