@@ -124,15 +124,17 @@ object StoryMusic {
      * Brings [song]'s row into Facebook's panel, where its preview and choosing are: there already;
      * else a song for the photo through its tag's list (story_music.js showTag: Facebook's search
      * doesn't find the library songs a tag gives); its For you shown again (the song is one of its:
-     * the panel shows a search), or the song searched for by its title, then its title and artist (a
-     * song of a search before). False when it never showed.
+     * the panel shows a search), or the search that gave it (a search for the photo, or one before)
+     * made again, or the song searched for by its title, then its title and artist. False when it
+     * never showed.
      */
     private suspend fun showRow(song: Song): Boolean = rowLock.withLock {
         if (hasRow(song.id)) return true
         val tag = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.startsWith("#") && key != PHOTO && songs.any { it.id == song.id } }?.key }
         if (tag != null && call("showTag", tag.removePrefix("#")) == "asking" && rowShown(song.id)) return true
-        val queries = (if (pageHas("", song.id)) listOf("") else emptyList()) + listOf(song.title, "${song.title} ${song.artist}")
-        queries.any { query -> search(query); rowShown(song.id) }
+        val searched = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.isNotEmpty() && !key.startsWith("#") && songs.any { it.id == song.id } }?.key }
+        val queries = (if (pageHas("", song.id)) listOf("") else emptyList()) + listOfNotNull(searched) + listOf(song.title, "${song.title} ${song.artist}")
+        queries.distinct().any { query -> search(query); rowShown(song.id) }
             .also { if (!it) Log.d(TAG, "Music: ${song.id} not found by its tag or its title") }
     }
 
@@ -309,14 +311,17 @@ object StoryMusic {
         private set
 
     /**
-     * The songs for the photo [caption] describes, under [PHOTO]: its concepts' tags ([PhotoTags]),
-     * each tag's songs asked for (story_music.js askTag, once the music panel has asked for its own),
-     * taken in turn. Empty when the caption names nothing a tag is for.
+     * The songs for the photo [caption] describes, under [PHOTO]: its concepts' searches and tags
+     * ([PhotoTags]), each one's songs asked for (story_music.js askSearch and askTag, once the music
+     * panel has asked for its own), the searches' first ([PhotoTags.forPhoto]). Empty when the
+     * caption names nothing a search or a tag is for.
      */
     suspend fun photoSongs(caption: String): List<Song> {
+        val searches = PhotoTags.searchesFor(caption)
         val tags = PhotoTags.forCaption(caption)
-        Log.d(TAG, "Music for the photo: ${tags.joinToString { it.name }.ifEmpty { "no tags" }} (\"$caption\")")
-        val songs = PhotoTags.interleave(tagSongs(tags))
+        Log.d(TAG, "Music for the photo: ${(searches.map { "\"$it\"" } + tags.map { it.name }).joinToString().ifEmpty { "no tags" }} (\"$caption\")")
+        val given = answers(searches + tags.map { "#${it.id}" })
+        val songs = PhotoTags.forPhoto(given.take(searches.size), given.drop(searches.size))
         synchronized(lists) { lists[PHOTO] = songs }
         version++
         return songs
@@ -340,13 +345,19 @@ object StoryMusic {
     }
 
 
-    /** Each of [tags]' songs, as Facebook gives them (a tag it gave nothing for within [TAG_SONGS_MS]: none). */
-    suspend fun tagSongs(tags: List<MusicTag>): List<List<Song>> {
-        val asked = tags.filter { call("askTag", it.id, focus = false) == "asking" }
-        withTimeoutOrNull(TAG_SONGS_MS) {
-            while (asked.any { songs("#${it.id}") == null }) delay(ROW_RETRY_MS)
+    /**
+     * Each of [queries]' songs, as Facebook gives them: a search, or "#" and a tag's id (story_music.js
+     * askSearch, askTag), all asked for at once (one Facebook gave nothing for within [ANSWER_MS]: none).
+     */
+    suspend fun answers(queries: List<String>): List<List<Song>> {
+        val asked = queries.filter { query ->
+            val tag = query.removePrefix("#").takeIf { query.startsWith("#") }
+            (if (tag != null) call("askTag", tag, focus = false) else call("askSearch", query, focus = false)) == "asking"
         }
-        return tags.map { songs("#${it.id}").orEmpty() }
+        withTimeoutOrNull(ANSWER_MS) {
+            while (asked.any { songs(it) == null }) delay(ROW_RETRY_MS)
+        }
+        return queries.map { songs(it).orEmpty() }
     }
 
     /** The last photo's caption [caption] read, for the process (the live checks read it). */
@@ -381,7 +392,7 @@ object StoryMusic {
     private const val CAPTION_MS = 10_000L
     private const val CAPTION_AGAIN_MS = 2_000L
     private const val CAPTION_WAIT_MS = 90_000L
-    private const val TAG_SONGS_MS = 15_000L
+    private const val ANSWER_MS = 15_000L
     private const val START_SLACK_MS = 1_500L
     private const val TAG = "Astryxbook"
 }

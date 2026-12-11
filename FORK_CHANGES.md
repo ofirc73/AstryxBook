@@ -2810,6 +2810,30 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   text hands the drawn photo over; ♪ keeps the editor and its photo); `StoryMusicTest` (a description
   no longer wanted isn't asked for again). Live: `aStorysMusic_fromTheShareScreen_worksFacebooksMusicPanel`
   now runs on the photo the editor took as the screen opened.
+- **Candles alone no longer give birthday songs, and flowers get brighter ones** (the user's photos on
+  the phone, 2026-12-11, v1.60.0: a lit Hanukkah menorah got "Happy Birthday" songs; white narcissus
+  flowers got only nature's calm moods). A birthday now takes a cake, balloons or the word itself;
+  candles, candlelight and a fireplace are dreamy and peaceful; a menorah, Hanukkah, Diwali, Ramadan
+  and Eid are celebratory and peaceful; flowers (blossoms, tulips, daffodils, narcissus, a bouquet, a
+  garden) are bright and carefree (`PhotoTags`). Testing: `PhotoTagsTest` (a candle, a menorah with
+  candles, flowers); no new tag, so the live check's ask for every tag covers it unchanged.
+- **The songs for the photo start with well-known songs about what's in it** (same report: the tags'
+  songs were mostly obscure library tracks). Facebook's music search finds them: "flowers" gives Miley
+  Cyrus's Flowers first, "hanukkah" Adam Sandler's and the Barenaked Ladies', "dog" Who Let The Dogs
+  Out, "wedding" Bruno Mars's Marry You (read on the emulator 2026-12-11). Each scene has its own
+  search word (a menorah's is "hanukkah", narcissus "flowers": searched as it is, "narcissus" found
+  songs about narcissists; travel, nature, food, sport and people have none, their searches giving
+  only library songs), and its first ten songs (later ones stray: "candles" gave Candlebox) come
+  before the moods' tag songs, which fill the list (30 songs). The search is asked for as the music
+  panel asks (it's the same request with the search's text, `story_music.js` `askSearch`), with
+  nothing typed in the panel, together with the tags; a song from it is found in the panel by
+  searching that word again. Facebook's own theme tags (Valentine's Day, New Year's Eve, Best
+  Friends...) were read too, but their songs are library tracks like the moods'. Testing:
+  `PhotoTagsTest` (each scene's search, the searches' songs before the tags'), `StoryMusicTest` (a
+  photo's search songs first, asked for without typing, and one chosen through its search),
+  `StoryMusicJsTest` (`askSearch` sends the panel's request with the text, an empty answer
+  reported); the live check asks Facebook for every scene's search (`PhotoTags.SEARCHES`) and fails
+  on one that finds nothing.
 
 ## Edit post: Edit photos
 

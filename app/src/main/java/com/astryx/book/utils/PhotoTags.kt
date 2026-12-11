@@ -6,11 +6,14 @@ data class MusicTag(val name: String, val id: String)
 /**
  * The music picker's songs for a photo: Facebook's caption of it (the alt text it writes for a photo
  * in the story editor, "May be an image of 2 people, beach, ocean and twilight") read as concepts, and
- * the concepts as Facebook's music tags, the scene's first (Christmas, a beach, a birthday), the mood
- * of what's in it after (people smiling, nature). Facebook's own app suggests songs for the photo; its
- * website doesn't, but every song there carries tags, and its music query takes any tag
- * (story_music.js askTag). The tags' ids were read from Facebook's answers on the emulator
- * (2026-12-10), each giving songs; the live checks ask for every one. The captions are in the
+ * the concepts as searches of Facebook's music and as its music tags, the scene's first (Christmas, a
+ * beach, a birthday), the mood of what's in it after (people smiling, nature). Facebook's own app
+ * suggests songs for the photo; its website doesn't, but its music search finds the well-known songs
+ * about a scene ("flowers": Miley Cyrus first), every song there carries tags, and its music query
+ * takes any tag, which gives mostly library songs of that mood (story_music.js askSearch, askTag). The
+ * tags' ids were read from Facebook's answers on the emulator (2026-12-10), each giving songs; each
+ * search's songs were read there 2026-12-11 (a scene whose search gave only library songs, such as
+ * travel, nature or food, has none); the live checks ask for every one. The captions are in the
  * language of the user's Facebook: only English ones are read.
  */
 object PhotoTags {
@@ -42,37 +45,51 @@ object PhotoTags {
     val BRIGHT = MusicTag("Bright", "3016803341694578")
     val CAREFREE = MusicTag("Carefree", "2559923164096914")
 
-    // What a caption's concept is about (any of these words in it, or their plural), and its tags.
-    // In order: a concept of an earlier row gives its tags first.
-    private class Scene(words: String, vararg val tags: MusicTag) {
+    // What a caption's concept is about (any of these words in it, or their plural), what to search
+    // Facebook's music for (null: nothing a search finds well-known songs for), and its tags. In
+    // order: a concept of an earlier row gives its search and tags first.
+    private class Scene(words: String, val search: String?, vararg val tags: MusicTag) {
         val pattern = Regex("\\b(?:" + words.split(",").joinToString("|") { Regex.escape(it.trim()) } + ")(?:s|es)?\\b")
     }
 
     private val SCENES = listOf(
-        Scene("christmas, santa, ornament, wreath, reindeer", CHRISTMAS, WINTER),
-        Scene("birthday, cake, balloon, candle, cupcake", BIRTHDAY, CELEBRATORY),
-        Scene("wedding, bride, groom, kissing, couple, heart, rose", LOVE, ROMANTIC),
-        Scene("party, fireworks, confetti, concert, stage, crowd, nightclub, dancing, disco, festival", PARTY, DANCY, ENERGETIC),
-        Scene("snow, ski, skiing, snowman, snowboard, winter", WINTER, PEACEFUL),
-        Scene("beach, ocean, sea, sand, surfing, swimming, swimwear, pool, palm tree, boat, island, coast, shore", BEACH, SUMMER, CHILL),
-        Scene("twilight, sunset, sunrise, dusk, sun", SUNSET, DREAMY),
-        Scene("graduation, diploma", INSPIRATIONAL, CELEBRATORY),
-        Scene("airplane, aircraft, airport, train, suitcase, luggage, landmark, tower, monument", TRAVEL, VACATION),
-        Scene("car, road, motorcycle, highway, vehicle, truck", DRIVING, ENERGETIC),
-        Scene("sport, football, soccer, basketball, tennis, gym, running, bicycle, cycling, stadium", ENERGETIC, UPBEAT),
-        Scene("baby, child, children, toddler, kid, family", FAMILY, HAPPY),
-        Scene("dog, cat, puppy, kitten, pet, animal, bird, horse", FUN, HAPPY),
-        Scene("coffee, breakfast, tea", MORNING, CHILL),
-        Scene("food, dessert, pizza, burger, meal, dish, ice cream, fruit, cookie", GROOVY, HAPPY),
-        Scene("wine, beer, cocktail, drink, bar", GROOVY, CHILL),
-        Scene("night, moon, stars", DREAMY, CHILL),
-        Scene("city, skyscraper, street, cityscape", GROOVY, UPBEAT),
-        Scene("mountain, lake, river, forest, tree, nature, grass, flower, plant, field, garden, sky, cloud, hiking, outdoors, waterfall, park", PEACEFUL, CAREFREE, DREAMY),
-        Scene("smiling, people, person, friends, selfie, group, laughing", HAPPY, BRIGHT),
+        Scene("christmas, santa, ornament, wreath, reindeer", "christmas", CHRISTMAS, WINTER),
+        // Lit candles alone aren't a birthday (a Hanukkah menorah got birthday songs, 2026-12-11).
+        Scene("menorah, hanukkah, chanukah, dreidel", "hanukkah", CELEBRATORY, PEACEFUL),
+        Scene("diwali, diya", "diwali", CELEBRATORY, PEACEFUL),
+        Scene("ramadan, eid", "ramadan", CELEBRATORY, PEACEFUL),
+        Scene("birthday, cake, balloon, cupcake", "happy birthday", BIRTHDAY, CELEBRATORY),
+        Scene("wedding, bride, groom", "wedding", LOVE, ROMANTIC),
+        Scene("kissing, couple, heart, rose", "love", LOVE, ROMANTIC),
+        Scene("party, fireworks, confetti, concert, stage, crowd, nightclub, dancing, disco, festival", "party", PARTY, DANCY, ENERGETIC),
+        Scene("snow, ski, skiing, snowman, snowboard, winter", "snow", WINTER, PEACEFUL),
+        Scene("beach, ocean, sea, sand, surfing, swimming, swimwear, pool, palm tree, boat, island, coast, shore", "beach", BEACH, SUMMER, CHILL),
+        Scene("twilight, sunset, sunrise, dusk, sun", "sunset", SUNSET, DREAMY),
+        Scene("graduation, diploma", null, INSPIRATIONAL, CELEBRATORY),
+        Scene("airplane, aircraft, airport, train, suitcase, luggage, landmark, tower, monument", null, TRAVEL, VACATION),
+        Scene("car, road, motorcycle, highway, vehicle, truck", "driving", DRIVING, ENERGETIC),
+        Scene("sport, football, soccer, basketball, tennis, gym, running, bicycle, cycling, stadium", null, ENERGETIC, UPBEAT),
+        Scene("baby, child, children, toddler, kid", "baby", FAMILY, HAPPY),
+        Scene("family", "family", FAMILY, HAPPY),
+        Scene("dog, puppy", "dog", FUN, HAPPY),
+        Scene("cat, kitten", "cat", FUN, HAPPY),
+        Scene("pet, animal, bird, horse", null, FUN, HAPPY),
+        Scene("coffee, breakfast, tea", "coffee", MORNING, CHILL),
+        Scene("food, dessert, pizza, burger, meal, dish, ice cream, fruit, cookie", null, GROOVY, HAPPY),
+        Scene("wine, beer, cocktail, drink, bar", "cheers", GROOVY, CHILL),
+        Scene("night, moon, stars", "moonlight", DREAMY, CHILL),
+        Scene("candle, candlelight, fireplace, campfire, lantern", "candlelight", DREAMY, PEACEFUL, CHILL),
+        Scene("city, skyscraper, street, cityscape", "city", GROOVY, UPBEAT),
+        Scene("flower, blossom, bloom, tulip, daisy, daffodil, narcissus, sunflower, bouquet, garden", "flowers", BRIGHT, CAREFREE, PEACEFUL),
+        Scene("mountain, lake, river, forest, tree, nature, grass, plant, field, sky, cloud, hiking, outdoors, waterfall, park", null, PEACEFUL, CAREFREE, DREAMY),
+        Scene("smiling, people, person, friends, selfie, group, laughing", null, HAPPY, BRIGHT),
     )
 
     /** Every tag a caption can give (the live checks ask Facebook for each). */
     val ALL: List<MusicTag> = SCENES.flatMap { it.tags.toList() }.distinct()
+
+    /** Every search a caption can give (the live checks ask Facebook for each). */
+    val SEARCHES: List<String> = SCENES.mapNotNull { it.search }.distinct()
 
     /**
      * Whether [caption] is a description Facebook wrote ("May be ..."), not its stand-in for a photo
@@ -93,11 +110,25 @@ object PhotoTags {
     }
 
     /** The tags for the photo [caption] describes, at most [max]: the scene's first. */
-    fun forCaption(caption: String, max: Int = MAX_TAGS): List<MusicTag> {
+    fun forCaption(caption: String, max: Int = MAX_TAGS): List<MusicTag> =
+        scenes(caption).flatMap { it.tags.toList() }.distinct().take(max)
+
+    /** What to search Facebook's music for, for the photo [caption] describes, at most [max]: the scene's first. */
+    fun searchesFor(caption: String, max: Int = MAX_SEARCHES): List<String> =
+        scenes(caption).mapNotNull { it.search }.distinct().take(max)
+
+    // The scenes [caption]'s concepts are of, in SCENES' order.
+    private fun scenes(caption: String): List<Scene> {
         val concepts = concepts(caption)
         return SCENES.filter { scene -> concepts.any { scene.pattern.containsMatchIn(it) } }
-            .flatMap { it.tags.toList() }.distinct().take(max)
     }
+
+    /**
+     * The photo's songs: its searches' first [SEARCH_SONGS] each (well-known songs about what's in it),
+     * then its tags' (its moods' songs), each in turn, each song once, at most [MAX_SONGS].
+     */
+    fun forPhoto(searched: List<List<Song>>, tagged: List<List<Song>>): List<Song> =
+        (interleave(searched.map { it.take(SEARCH_SONGS) }) + interleave(tagged)).distinctBy { it.id }.take(MAX_SONGS)
 
     /** [lists] taken in turn, a song from each (each song once), at most [max]. */
     fun interleave(lists: List<List<Song>>, max: Int = MAX_SONGS): List<Song> {
@@ -109,7 +140,13 @@ object PhotoTags {
         return songs.take(max)
     }
 
-    /** How many tags a photo gets songs for (each about 20 songs), and how many of them are shown. */
+    /**
+     * How many tags and searches a photo gets songs for (each about 20 songs), how many of a search's
+     * are taken (its later ones are less about the photo: "candles" gave Candlebox), and how many of
+     * them all are shown.
+     */
     const val MAX_TAGS = 3
+    const val MAX_SEARCHES = 2
+    const val SEARCH_SONGS = 10
     const val MAX_SONGS = 30
 }

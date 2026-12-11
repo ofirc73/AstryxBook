@@ -177,10 +177,11 @@ class StoryMusicJsTest {
         assertEquals("\"busy\"", eval("window.__astryxStoryMusic.caption().state"))
     }
 
-    // A tag's songs: the panel's own request sent again (its address, headers and fields) with the
-    // tag as its constraint; the answer reported as the tag's list, even empty.
+    // A tag's or a search's songs: the panel's own request sent again (its address, headers and
+    // fields) with the tag as its constraint or the search's text; the answer reported as the tag's
+    // or the text's list, even empty.
     @Test
-    fun askTag_sendsThePanelsRequestAgain_withTheTag() {
+    fun askTagAndAskSearch_sendThePanelsRequestAgain_withTheTagOrTheText() {
         open()
         assertEquals("\"noTemplate\"", eval("window.__astryxStoryMusic.askTag('42')"))
         answer("", ANSWER)
@@ -196,6 +197,14 @@ class StoryMusicJsTest {
         assertTrue(waitFor("window.__music.length === 3 && window.__music[2].query === '#43' && window.__music[2].songs.length === 0"))
         // The panel's own lists aren't touched by the tags'.
         assertEquals("2", eval("window.__astryxStoryMusic.songs('').length"))
+        // A search, asked for the same way (nothing typed in the panel), reported as its text's list,
+        // even when it finds nothing.
+        eval("window.__answer = ${org.json.JSONObject.quote(ANSWER)}; 1")
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.askSearch('flowers')"))
+        assertTrue(waitFor("window.__music.length === 4 && window.__music[3].query === 'flowers' && window.__music[3].songs.length === 2"))
+        assertEquals("flowers 20 FB_CAMERA undefined", sent("v.params.search_text + ' ' + v.params.first + ' ' + v.product + ' ' + v.params.constraint"))
+        eval("window.__answer = '{}'; window.__astryxStoryMusic.askSearch('zzz'); 1")
+        assertTrue(waitFor("window.__music.length === 5 && window.__music[4].query === 'zzz' && window.__music[4].songs.length === 0"))
     }
 
     // A tag's songs shown in the panel: the search emptied and left (Browse is a tab out of search
