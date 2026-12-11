@@ -2888,8 +2888,9 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   (each calendar's holidays against their published days, 2026 and 2027; days in several holidays;
   a photo's EXIF day; no live check: it doesn't depend on Facebook), `PhotoTagsTest` (what shows a
   holiday searches it first, in and out of it; the written text first, short only); the live check
-  asks Facebook for every holiday's search too (`PhotoTags.SEARCHES`). The holidays' searches' songs
-  weren't read when this was written (the PC was in standby).
+  asks Facebook for every holiday's search too (`PhotoTags.SEARCHES`; all found songs on the emulator,
+  2026-12-11), and for two written texts, "Happy birthday" and Hebrew's "חג שמח" (Facebook's search
+  must find songs for a text as written, in any language).
 - **The photo's songs, most relevant first.** On the phone (v1.62.0) a Hanukkiah's list started
   "חנוכיה לי יש", then Leonard Cohen's "Winter Lady": the searches' songs were taken in turn, so the
   "candlelight" search's first came second. The user: most relevant first. The songs now come
