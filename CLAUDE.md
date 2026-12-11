@@ -159,6 +159,8 @@ user-visible change.
   `Select-OurQemu` waits up to a minute and force-stops any `qemu-system-*` process in `$Ids` or
   (when `$Ids` is non-empty) not in `$Before` — the qemu PIDs running before the run started —
   so processes spawned after the PID diff are caught while pre-existing emulators are left alone;
+  its qemu is recorded as soon as it shows, not once adb sees the emulator, so a boot that never
+  came up is stopped too, at once, with no serial to ask: one left its qemu running, 2026-12-11;
   `tools/emulator.Tests.ps1` tests it and `Add-ToRunJob` with Pester 3, `powershell.exe`;
   `tools/canary-run.Tests.ps1` the run's own decisions, such as `Get-Repeated`). That
   `finally` never runs in a run Windows ends, so the emulator's launcher and qemu are also put in a

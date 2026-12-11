@@ -156,13 +156,24 @@ try {
         $before = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue).Id
         $launcher = Start-Process -FilePath $emulatorExe -ArgumentList "-avd $Avd -no-window -no-audio -no-boot-anim -no-snapshot-load -no-snapshot-save -feature -QuickbootFileBacked" -WindowStyle Hidden -PassThru
         Add-ToRunJob $launcher.Id # ended with this run even when Windows ends it (Add-ToRunJob)
+        # Its qemu, recorded and tied to the run as soon as it shows, not once adb sees the emulator:
+        # a boot that never got that far (2026-12-11, "never came up", the PC in standby) left its
+        # qemu running after the run (not in the run's job: likely started before Add-ToRunJob took
+        # the launcher).
+        $startedEmulator = @{ Serial = ''; Ids = @(); Before = $before }
+        function Add-StartedQemu {
+            $new = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue |
+                Where-Object { $_.Id -notin $before -and $_.Id -notin $startedEmulator.Ids } | ForEach-Object Id)
+            if ($new) { $startedEmulator.Ids += $new; Add-ToRunJob $new }
+        }
         $deadline = (Get-Date).AddMinutes(6)
         while (-not ($serial = Get-EmulatorSerial)) {
+            Add-StartedQemu
             if ((Get-Date) -gt $deadline) { throw 'The emulator never came up' }
             Start-Sleep 5
         }
-        $startedEmulator = @{ Serial = $serial; Ids = @(Get-Process -Name 'qemu-system-*' -ErrorAction SilentlyContinue | Where-Object Id -notin $before).Id; Before = $before }
-        Add-ToRunJob $startedEmulator.Ids
+        Add-StartedQemu
+        $startedEmulator.Serial = $serial
         while ((& $adb -s $serial shell getprop sys.boot_completed 2>$null) -ne '1') {
             if ((Get-Date) -gt $deadline) { throw 'The emulator never finished booting' }
             Start-Sleep 5

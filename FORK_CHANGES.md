@@ -2269,6 +2269,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-Repeated` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **A daily check whose emulator never came up stops it.** The run recorded the emulator's qemu
+  only once adb listed the emulator, so a boot that never got that far (the 4:33 rerun of
+  2026-12-11, the PC in standby) left nothing to stop, and its qemu ran on after the run (so it
+  wasn't in the run's Windows job either: likely started before the launcher was tied to it). `canary.ps1`
+  now records the qemu, and ties it to the job, as soon as it shows while it waits for the boot,
+  and `Stop-Emulator` (`tools/emulator.ps1`) stops it at once when there's no serial to ask (a
+  Pester test in `tools/emulator.Tests.ps1`, which fails without the fix). No live check: it's the
+  PC's tooling.
 - **The daily check runs at the day's first unlock instead of 4:00.** Both 4:00 attempts failed on
   2026-12-11 (the run, then a by-hand rerun at 4:33): after hours of the PC's night-time Modern
   Standby the emulator was starved (Android's own apps froze and the app never started; the
