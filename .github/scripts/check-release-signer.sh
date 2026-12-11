@@ -57,4 +57,22 @@ for line in "${EXPECTED[@]}"; do
     echo "API $min-$max: signed by ${got% }"
   fi
 done
+# The release key's rollback right was taken away on 2026-12-11 (tools/rotate-signing-key.ps1
+# -RevokeRollback): every APK carries the lineage, and one with the older lineage would give it back
+# (tried on the API 34 emulator), so Android 13+ would again take a K0-only update over a rotated app.
+if ! lineage=$("$APKSIGNER" lineage --in "$APK" --print-certs 2>&1); then
+  echo "$lineage"
+  echo "::error::No signing lineage could be read from the APK."
+  failed=1
+else
+  rollback=$(awk -v key="$RELEASE_KEY" '/certificate SHA-256 digest:/ { signer = $NF }
+    /^Has rollback capability/ && signer == key { print $NF }' <<< "$lineage")
+  if [ "$rollback" != "false" ]; then
+    echo "$lineage"
+    echo "::error::The lineage gives the release key the rollback right (got [$rollback]): sign with signing/lineage-v31.bin as committed."
+    failed=1
+  else
+    echo "Lineage: the release key has no rollback right"
+  fi
+fi
 exit "$failed"

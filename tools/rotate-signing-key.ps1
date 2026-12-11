@@ -12,8 +12,11 @@
        go wrong). Skipped when the file is there; either way it must go from K0 to K3,
     3. sets the GitHub secrets ROTATED_KEYSTORE_FILE and ROTATED_KEYSTORE_PASSWORD (not with
        -NoSecrets),
-    4. signs the local release builds given with -Apk and -RollbackApk for the emulator tests,
-       through the release job's own .github/scripts/sign-release.sh.
+    4. with -RevokeRollback, takes K0's rollback right away in the lineage (`apksigner lineage
+       --set-rollback false`, with K0's key), checks the result and only then replaces the file,
+    5. signs the local release builds given with -Apk and -RollbackApk for the emulator tests,
+       through the release job's own .github/scripts/sign-release.sh (with the lineage as it is
+       then: after -RevokeRollback, the revoked one).
   Each password is asked for once and never printed; they're gone from the environment at the end.
   The lineage and the certificates' SHA-256 are public: every rotated APK carries them.
 
@@ -34,13 +37,21 @@
 
 .PARAMETER NoSecrets
   Don't set the GitHub secrets (to sign test builds again only).
+
+.PARAMETER RevokeRollback
+  Takes the release key's (K0's) rollback right away in signing/lineage-v31.bin, once the rotated
+  key has shipped in a few good releases (done 2026-12-11, v1.63.2 the last with it): from then on
+  Android 13+ refuses an update signed by K0 alone over a rotated install. Commit the new lineage:
+  an APK carrying the old one gives K0 the right back. Use with -NoSecrets (the secrets don't
+  change) and, for the drill, -Apk and -RollbackApk.
 #>
 
 #requires -Version 7
 param(
     [string[]]$Apk = @(),
     [string[]]$RollbackApk = @(),
-    [switch]$NoSecrets
+    [switch]$NoSecrets,
+    [switch]$RevokeRollback
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,6 +101,18 @@ function Test-KeyPassword {
     & $keytool -certreq -keystore $releaseKs -alias $env:KEY_ALIAS -storepass:env KEYSTORE_PASSWORD `
         -keypass:env KEY_PASSWORD 2>&1 | Out-Null
     $LASTEXITCODE -eq 0
+}
+
+# Each signer of a lineage, in order (its certificate's SHA-256), and whether it has the rollback
+# right, from `apksigner lineage --print-certs`.
+function Get-LineageRollback([string[]]$Printed) {
+    $signers = [ordered]@{}
+    $current = $null
+    foreach ($line in $Printed) {
+        if ($line -match 'certificate SHA-256 digest: ([0-9a-f]{64})') { $current = $Matches[1]; $signers[$current] = $null }
+        elseif ($current -and $line -match '^Has rollback capability\s*: (true|false)') { $signers[$current] = $Matches[1] -eq 'true' }
+    }
+    $signers
 }
 
 # Signs $In as sign-release.sh does in the release job, to <name><suffix>.apk next to it.
@@ -149,6 +172,22 @@ try {
         Select-String 'certificate SHA-256 digest: ([0-9a-f]{64})').ForEach({ $_.Matches[0].Groups[1].Value }) -join ' '
     if ($chain -ne "$releaseKey $rotatedKey") {
         throw "signing\lineage-v31.bin goes [$chain], not from the release key to astryxbook-rotated.p12's [$rotatedKey]"
+    }
+
+    if ($RevokeRollback) {
+        $revoked = "$lineage.new"
+        & $apksigner lineage --in $lineage --out $revoked `
+            --signer --ks $releaseKs --ks-key-alias $k0.Alias --ks-pass env:KEYSTORE_PASSWORD `
+            --key-pass env:KEY_PASSWORD --set-rollback false
+        if ($LASTEXITCODE -ne 0) { Remove-Item $revoked -ErrorAction Ignore; throw 'apksigner lineage failed' }
+        $printed = & $apksigner lineage --in $revoked --print-certs 2>$null
+        $rollback = Get-LineageRollback $printed
+        if (($rollback.Keys -join ' ') -ne "$releaseKey $rotatedKey" -or $rollback[$releaseKey] -or $rollback[$rotatedKey]) {
+            Remove-Item $revoked -ErrorAction Ignore
+            throw "The new lineage isn't the same two keys with K0's rollback right gone: $($rollback | Out-String)"
+        }
+        Move-Item -Force $revoked $lineage
+        Write-Host "Revoked K0's rollback right: $lineage (commit it)"
     }
 
     if (-not $NoSecrets) {
