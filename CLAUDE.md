@@ -560,9 +560,13 @@ user-visible change.
   panel's answer, opened and closed before the music panel; written a while after the upload, so its
   request is sent again, `captionAgain`; a story's first photo is staged as the screen opens for it,
   `describeEarly`, `NativeShare.early`, kept by ♪ and only pressed by Share while nothing's drawn on
-  it; the layer shown under the screen doesn't turn the phone, `turnsScreen`) read as music tags; each tag's songs asked for with the
-  panel's own request (`askTag`) and shown in the panel for their rows through Browse's next category
-  given the tag (`showTag`: Facebook's search doesn't find them; a category once a page). The panel
+  it; the layer shown under the screen doesn't turn the phone, `turnsScreen`) read as a search per
+  scene (`PhotoTags` `Scene.search`: well-known songs, "flowers" gives Miley Cyrus; a raw word can
+  miss, "narcissus" gave songs about narcissists) and as music tags (their moods: mostly library
+  songs), the searches' first ten each before the tags' (`forPhoto`); each asked for with the
+  panel's own request (`askSearch`: its `params.search_text`, nothing typed; `askTag`), a tag's
+  songs shown in the panel for their rows through Browse's next category given the tag (`showTag`:
+  Facebook's search doesn't find them; a category once a page), a search's by that search. The panel
   keeps the pages it pushes, hiding all but the top one by `aria-hidden`: rows come from the shown
   page, and a search goes back first (`home()`); its first page in search mode has a Back in place
   of the Saved/Browse tabs. `tool(kind)` and `altTextPanel()` are shared with `share_media.js`.

@@ -27,7 +27,10 @@
 //   own request again with a tag; the app picks the tags from the photo's caption: Facebook's
 //   generated alt text, which its Alternative text panel asks for (caption()). Facebook writes it a
 //   while after the upload (40 s for one photo; another had none 11 minutes on) and its page asks
-//   only once a photo: captionAgain() sends that request again. Facebook's search doesn't find the
+//   only once a photo: captionAgain() sends that request again. A search is the same query with
+//   params.search_text (read 2026-12-11), and finds the well-known songs about a word ("flowers":
+//   Miley Cyrus first), where a tag gives mostly library songs: askSearch(text) sends the panel's
+//   request with the text, without typing it in the panel. Facebook's search doesn't find the
 //   library songs a tag gives, so showTag(id) shows a tag's songs in the panel (for their rows):
 //   Browse's next category, opened with the tag put in its request.
 // - The panel pushes pages (a search's results, Browse, a category) and keeps them, hiding all but
@@ -36,7 +39,7 @@
 //   use) has a Back too, in place of its Saved and Browse tabs.
 // The app calls window.__astryxStoryMusic: open(), search(text), play(id), choose(id), hasRow(id),
 // strip(), replay(), playback(), toggle(), done(), caption(), captionAgain(), askTag(id),
-// showTag(id); each returns at once, and
+// askSearch(text), showTag(id); each returns at once, and
 // its result shows in state(). tool(kind) and altTextPanel() are share_media.js's too. ES5, like the
 // PiP scripts.
 (function () {
@@ -76,8 +79,9 @@
     bridge.postMessage(JSON.stringify({ call: 'music', target: 'story', query: query, songs: (lists[query] || []).map(function (id) { return songs[id]; }) }));
   }
 
-  // The AudioAssets anywhere in a GraphQL answer (its lines are JSON objects, one per part).
-  function take(text, query) {
+  // The AudioAssets anywhere in a GraphQL answer (its lines are JSON objects, one per part); [own]:
+  // an answer to the app's own request.
+  function take(text, query, own) {
     var ids = [];
     function walk(o, depth) {
       if (!o || typeof o !== 'object' || depth > 14) return;
@@ -99,8 +103,8 @@
     String(text).split('\n').forEach(function (line) {
       try { walk(JSON.parse(line.replace(/^for \(;;\);/, '')), 0); } catch (e) { /* not JSON */ }
     });
-    // A tag's list is reported even empty: the app waits for it.
-    if (!ids.length && query.charAt(0) !== '#') return;
+    // A tag's list, and any the app asked for, is reported even empty: the app waits for it.
+    if (!ids.length && query.charAt(0) !== '#' && !own) return;
     lists[query] = ids;
     lastQuery = query;
     report(query);
@@ -156,13 +160,21 @@
       }
       var query = listOf(text);
       if (request && !xhr.__astryxOwn && PANEL_QUERY.test(text)) { request.body = text; template = request; }
-      xhr.addEventListener('load', function () { take(xhr.responseText, query); });
+      xhr.addEventListener('load', function () { take(xhr.responseText, query, xhr.__astryxOwn); });
     } else if (inCreator() && CAPTION_QUERY.test(text)) {
       if (request && !xhr.__astryxOwn) { request.body = text; captionRequest = request; }
       xhr.addEventListener('load', function () { takeCaption(xhr.responseText); });
     }
     return send.call(this, body);
   };
+
+  // The panel's songs for [params] (a tag, a search), its last request sent again with them.
+  function ask(params) {
+    if (!template) return 'noTemplate';
+    params.first = 20;
+    resend(template, withVariables(template.body, { params: params, product: 'FB_CAMERA' }));
+    return 'asking';
+  }
 
   // Facebook's [request] ({method, url, headers}) sent again, with [body]; its answer is read as
   // the page's own is.
@@ -415,11 +427,9 @@
     // Tag [id]'s songs, asked for as the panel asks for its own: its last request sent again with
     // the tag as its constraint (the answer reported as the list '#' + id). 'noTemplate' before the
     // panel has asked for any.
-    askTag: function (id) {
-      if (!template) return 'noTemplate';
-      resend(template, withVariables(template.body, { params: { constraint: { id: String(id), type: 'TAG' }, first: 20 }, product: 'FB_CAMERA' }));
-      return 'asking';
-    },
+    askTag: function (id) { return ask({ constraint: { id: String(id), type: 'TAG' } }); },
+    // A search's songs, asked for as askTag asks (the answer reported as the list [text]).
+    askSearch: function (text) { return ask({ search_text: String(text) }); },
     // The caption asked for again, as Facebook's page asked (its answer read by caption()), without
     // its panel, which does nothing with the music panel open; 'noRequest' before the page asked.
     captionAgain: function () {

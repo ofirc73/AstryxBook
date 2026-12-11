@@ -6,7 +6,8 @@ import org.junit.Test
 
 /**
  * PhotoTags: Facebook's caption of a photo (its generated alt text, in the forms read from the feed
- * and the story editor, 2026-12-10) read as concepts, the concepts as Facebook's music tags.
+ * and the story editor, 2026-12-10) read as concepts, the concepts as searches of Facebook's music
+ * and as its music tags.
  */
 class PhotoTagsTest {
 
@@ -58,6 +59,30 @@ class PhotoTagsTest {
             PhotoTags.forCaption("May be an image of menorah and candles"))
         assertEquals(listOf(PhotoTags.BRIGHT, PhotoTags.CAREFREE, PhotoTags.PEACEFUL), PhotoTags.forCaption("May be an image of daffodil and flowers"))
         assertEquals(listOf(PhotoTags.BRIGHT, PhotoTags.CAREFREE, PhotoTags.PEACEFUL), PhotoTags.forCaption("May be an image of flower and nature"))
+    }
+
+    // A scene's search finds the well-known songs about it; a raw concept could miss ("narcissus"
+    // found songs about narcissists, 2026-12-11), so each scene has its own.
+    @Test
+    fun theScenesSearches_comeFirst_andAConceptIsSearchedByItsScene() {
+        assertEquals(listOf("hanukkah", "candlelight"), PhotoTags.searchesFor("May be an image of menorah and candles"))
+        assertEquals(listOf("flowers"), PhotoTags.searchesFor("May be an image of narcissus and grass"))
+        assertEquals(listOf("happy birthday", "baby"), PhotoTags.searchesFor("May be an image of child, birthday cake and candles"))
+        assertEquals(listOf("dog"), PhotoTags.searchesFor("May be an image of dog and suitcase"))
+        // A scene no search finds well-known songs for (travel, nature, people) has none.
+        assertEquals(emptyList<String>(), PhotoTags.searchesFor("May be an image of 2 people, mountain and airplane"))
+        assertTrue(PhotoTags.SEARCHES.size >= 15)
+    }
+
+    @Test
+    fun aPhotosSongs_areItsSearchesFirstFew_thenItsTags() {
+        fun songs(prefix: String, n: Int) = (1..n).map { Song("$prefix$it", "", "", "", 0) }
+        val songs = PhotoTags.forPhoto(listOf(songs("a", 20), songs("b", 20)), listOf(songs("t", 20), songs("u", 20)))
+        assertEquals(PhotoTags.MAX_SONGS, songs.size)
+        assertEquals(listOf("a1", "b1", "a2"), songs.take(3).map { it.id })
+        assertEquals("a search's later songs came before the tags'", listOf("t1", "u1"), songs.drop(2 * PhotoTags.SEARCH_SONGS).take(2).map { it.id })
+        // Without searches, the tags' alone.
+        assertEquals(listOf("t1", "u1"), PhotoTags.forPhoto(emptyList(), listOf(songs("t", 1), songs("u", 1))).map { it.id })
     }
 
     @Test

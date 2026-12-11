@@ -57,6 +57,12 @@ class StoryMusicTest {
         }
     }
 
+    // The page reporting [ids] as the songs for [query].
+    private fun reported(query: String, ids: List<String>): String {
+        StoryMusic.onSongs(query, JSONArray(ids.map { JSONObject(mapOf("id" to it, "title" to "Song $it")) }))
+        return "\"asking\""
+    }
+
     // The first quoted argument of a page call in [script].
     private fun argument(script: String) = Regex("""\("([^"]*)"""").find(script)?.groupValues?.get(1).orEmpty()
 
@@ -74,11 +80,9 @@ class StoryMusicTest {
                         ".caption(" in command.script -> if (panel.caption != null && ++panel.asks >= panel.captionAsks)
                             JSONObject(mapOf("state" to "done", "caption" to panel.caption)).toString() else "{\"state\":\"asking\"}"
                         ".captionAgain(" in command.script -> { panel.caption = panel.later ?: panel.caption; panel.asks = 0; "\"asking\"" }
-                        // The tag's songs come as the page reports them.
-                        ".askTag(" in command.script -> argument(command.script).let { id ->
-                            StoryMusic.onSongs("#$id", JSONArray(panel.tagged[id].orEmpty().map { JSONObject(mapOf("id" to it, "title" to "Song $it")) }))
-                            "\"asking\""
-                        }
+                        // A tag's or a search's songs come as the page reports them (askSearch types nothing).
+                        ".askTag(" in command.script -> argument(command.script).let { reported("#$it", panel.tagged[it].orEmpty()) }
+                        ".askSearch(" in command.script -> argument(command.script).let { reported(it, panel.found[it].orEmpty()) }
                         ".choose(" in command.script -> { panel.chosen = argument(command.script); "\"ok\"" }
                         ".done(" in command.script -> { panel.done++; "\"ok\"" }
                         ".strip(" in command.script -> strip.range?.let {
@@ -198,13 +202,32 @@ class StoryMusicTest {
         assertEquals(songs, StoryMusic.songs(StoryMusic.PHOTO))
     }
 
+    // The photo's songs: its searches' (well-known songs about what's in it, asked for without typing
+    // in the panel) before its tags' (library songs of its mood); a search's song is chosen through
+    // that search.
+    @Test
+    fun aPhotosSearchSongs_comeBeforeItsTagSongs_andAreChosenThroughTheirSearch() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(caption = "May be an image of flowers", found = mapOf("flowers" to listOf("f1", "f2")),
+            tagged = mapOf(PhotoTags.BRIGHT.id to listOf("b1", "f1"), PhotoTags.CAREFREE.id to listOf("c1")))
+        val page = page(Strip(3821.0, 0.0), panel)
+        val songs = StoryMusic.photoSongs(StoryMusic.caption()!!)
+        assertEquals(listOf("f1", "f2", "b1", "c1"), songs.map { it.id })
+        assertEquals("typed a search for the photo's songs", emptyList<String>(), panel.searched)
+        val chosen = StoryMusic.choose(songs[1])
+        page.cancel()
+        assertTrue(chosen)
+        assertEquals("f2", panel.chosen)
+        assertEquals(listOf("flowers"), panel.searched)
+    }
+
     // A song for the photo: its tag's list shown in the panel (Facebook's search doesn't find it).
     @Test
     fun aSongForThePhoto_isChosenFromItsTagsList_notSearchedFor() = runBlocking {
         StoryMusic.clear()
         val panel = Panel(forYou = listOf("1"), tagged = mapOf(PhotoTags.TRAVEL.id to listOf("t1", "7")))
         val page = page(Strip(3821.0, 0.0), panel)
-        StoryMusic.tagSongs(listOf(PhotoTags.TRAVEL))
+        StoryMusic.answers(listOf("#${PhotoTags.TRAVEL.id}"))
         val chosen = StoryMusic.choose(SONG)
         page.cancel()
         assertTrue(chosen)
@@ -219,7 +242,7 @@ class StoryMusicTest {
         StoryMusic.clear()
         val panel = Panel(tagged = mapOf(PhotoTags.TRAVEL.id to listOf("7")))
         val page = page(Strip(3821.0, 0.0), panel)
-        StoryMusic.tagSongs(listOf(PhotoTags.TRAVEL))
+        StoryMusic.answers(listOf("#${PhotoTags.TRAVEL.id}"))
         StoryMusic.clearPhoto()
         val applied = StoryMusic.apply(SongStart(SONG, 0))
         page.cancel()
