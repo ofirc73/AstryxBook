@@ -572,7 +572,7 @@ user-visible change.
   songs; in a holiday of today or of the day the photo was taken, by its EXIF, `Holidays`, from
   Android's Hebrew, Islamic and Chinese calendars, what shows it searches the holiday first:
   Facebook calls a lit Hanukkiah a "candle holder"; a short text written on the photo, any
-  language, before all, `PhotoTags.textSearch`), the searches' (three at most) first eight each before the tags' (`forPhoto`, shown
+  language, before all, `PhotoTags.textSearch`), the searches' (three at most) first eight each before the tags', most relevant first (`forPhoto`, `byRelevance`: list by list in their order, songs another list found too first; shown
   once the searches' have come, then as the rest come; the log times each step from the ♪ tap);
   each asked for with the
   panel's own request (`askSearch`: its `params.search_text`, nothing typed; `askTag`), a tag's

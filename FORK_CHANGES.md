@@ -2883,6 +2883,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   holiday searches it first, in and out of it; the written text first, short only); the live check
   asks Facebook for every holiday's search too (`PhotoTags.SEARCHES`). The holidays' searches' songs
   weren't read when this was written (the PC was in standby).
+- **The photo's songs, most relevant first.** On the phone (v1.62.0) a Hanukkiah's list started
+  "חנוכיה לי יש", then Leonard Cohen's "Winter Lady": the searches' songs were taken in turn, so the
+  "candlelight" search's first came second. The user: most relevant first. The songs now come
+  search by search in their order (what's written on the photo, its holiday, what it shows), then
+  the moods' tags by tag; in each, the songs another search (or tag) found too come first, then in
+  Facebook's order (`PhotoTags.byRelevance`). Testing: `PhotoTagsTest`
+  (`songLists_byRelevance_listByList_songsFoundByOthersFirst`, the list's order); no live check: it
+  orders what Facebook gave and doesn't depend on its page.
 
 ## Edit post: Edit photos
 

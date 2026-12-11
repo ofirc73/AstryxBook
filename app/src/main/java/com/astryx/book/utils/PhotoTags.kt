@@ -158,20 +158,23 @@ object PhotoTags {
     }
 
     /**
-     * The photo's songs: its searches' first [SEARCH_SONGS] each (well-known songs about what's in it),
-     * then its tags' (its moods' songs), each in turn, each song once, at most [MAX_SONGS].
+     * The photo's songs, most relevant first (the user: a Hanukkiah's "hanukkah" and "candlelight"
+     * songs taken in turn put Leonard Cohen's "Winter Lady" second): its searches' first
+     * [SEARCH_SONGS] each (well-known songs about what's in it), then its tags' (its moods' songs),
+     * each [byRelevance], each song once, at most [MAX_SONGS]. Searches and tags come already ranked
+     * ([searchesFor], [forCaption]).
      */
     fun forPhoto(searched: List<List<Song>>, tagged: List<List<Song>>): List<Song> =
-        (interleave(searched.map { it.take(SEARCH_SONGS) }) + interleave(tagged)).distinctBy { it.id }.take(MAX_SONGS)
+        (byRelevance(searched.map { it.take(SEARCH_SONGS) }) + byRelevance(tagged)).distinctBy { it.id }.take(MAX_SONGS)
 
-    /** [lists] taken in turn, a song from each (each song once), at most [max]. */
-    fun interleave(lists: List<List<Song>>, max: Int = MAX_SONGS): List<Song> {
+    /**
+     * The songs of [lists], each list's in turn (the most relevant list's first), each song once: in a
+     * list, the songs other lists found too first (more of them, sooner), then in the list's own order.
+     */
+    fun byRelevance(lists: List<List<Song>>): List<Song> {
+        val found = lists.flatMap { list -> list.distinctBy { it.id } }.groupingBy { it.id }.eachCount()
         val seen = mutableSetOf<String>()
-        val songs = mutableListOf<Song>()
-        for (i in 0 until (lists.maxOfOrNull { it.size } ?: 0)) {
-            for (list in lists) list.getOrNull(i)?.takeIf { seen.add(it.id) }?.let { songs += it }
-        }
-        return songs.take(max)
+        return lists.flatMap { list -> list.filter { seen.add(it.id) }.sortedByDescending { found[it.id] } }
     }
 
     /**
