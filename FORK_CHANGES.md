@@ -2899,6 +2899,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Facebook's order (`PhotoTags.byRelevance`). Testing: `PhotoTagsTest`
   (`songLists_byRelevance_listByList_songsFoundByOthersFirst`, the list's order); no live check: it
   orders what Facebook gave and doesn't depend on its page.
+- **Holiday songs show at once.** Timed on the phone (v1.62.1, a Hanukkiah, 2026-12-11): the photo
+  went to Facebook's editor as the share screen opened, ♪ was tapped 6.7 s later, Facebook's music
+  panel was open 2.9 s after the tap, and Facebook's description of the photo came 4.4 s after it
+  (Facebook writes it about 11 s after the photo reaches its editor; asked sooner it answers "No photo
+  description available."); the songs then took 0.85 s. The app can't hurry Facebook, so in a holiday
+  (today's or the photo's day) the holiday's own searches are asked for as soon as the panel is open,
+  and their songs show at once under "Holiday songs" (`StoryMusic.holidaySongs`, under
+  `StoryMusic.HOLIDAY`; `PhotoTags.holidaySearches`). The photo's own songs come in above them when
+  the description does; a song in both shows once, under the photo. Searches can't go earlier: the
+  app asks with the panel's own request, sent when it opens. Testing: `StoryMusicTest` (the
+  holidays' searches, their order, none without a holiday, forgotten with the photo),
+  `PhotoTagsTest` (`holidaySearches`), `MusicPickerTest` (the section first, the photo's above it,
+  a song once); the live check already asks Facebook for every holiday search
+  (`PhotoTags.SEARCHES`); the picker's sections don't depend on Facebook.
 
 ## Edit post: Edit photos
 

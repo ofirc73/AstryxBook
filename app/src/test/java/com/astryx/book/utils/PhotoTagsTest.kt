@@ -90,6 +90,10 @@ class PhotoTagsTest {
         assertEquals(listOf("diwali", "candlelight"), PhotoTags.searchesFor("May be an image of candle", holidays = setOf(Holiday.DIWALI)))
         assertEquals(listOf("halloween"), PhotoTags.searchesFor("May be an image of 2 people and pumpkin", holidays = setOf(Holiday.HALLOWEEN)))
         assertEquals(listOf("shana tova", "family"), PhotoTags.searchesFor("May be an image of family and table", holidays = setOf(Holiday.ROSH_HASHANAH)))
+        // A holiday's own searches (the songs shown before the photo's description comes), in Holiday's order.
+        assertEquals(listOf("hanukkah", "christmas"), PhotoTags.holidaySearches(setOf(Holiday.CHRISTMAS, Holiday.HANUKKAH)))
+        assertEquals(emptyList<String>(), PhotoTags.holidaySearches(emptySet()))
+        assertTrue(Holiday.entries.all { PhotoTags.holidaySearches(setOf(it)).single() in PhotoTags.SEARCHES })
         // Each holiday's search is among those the live check asks Facebook for.
         assertTrue(listOf("new year", "valentine", "easter", "passover", "ramadan", "eid mubarak", "chinese new year").all { it in PhotoTags.SEARCHES })
     }

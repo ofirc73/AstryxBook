@@ -3,6 +3,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollToIndex
@@ -39,8 +40,11 @@ class MusicPickerTest {
     @After
     fun tearDown() = StoryMusic.clear()
 
-    private fun songs(prefix: String, count: Int) =
-        JSONArray((1..count).map { JSONObject(mapOf("id" to "$prefix$it", "title" to "$prefix song $it", "artist" to "Artist", "durationMs" to 60_000)) })
+    private fun songs(prefix: String, count: Int) = songs((1..count).map { prefix to it })
+
+    // Songs by their list's prefix and number: "holiday1" is "holiday song 1".
+    private fun songs(ids: List<Pair<String, Int>>) =
+        JSONArray(ids.map { (prefix, n) -> JSONObject(mapOf("id" to "$prefix$n", "title" to "$prefix song $n", "artist" to "Artist", "durationMs" to 60_000)) })
 
     private fun showPicker() {
         val share = NativeShare(ShareTarget.STORY, emptyList()).apply { musicReady = true }
@@ -57,6 +61,22 @@ class MusicPickerTest {
         StoryMusic.onSongs(StoryMusic.PHOTO, songs("photo", 6))
         compose.onNodeWithTag("musicForPhoto").assertIsDisplayed()
         compose.onNodeWithText("photo song 1").assertIsDisplayed()
+    }
+
+    // The holidays' songs show at once, above For you; the photo's come in above them, and a song
+    // in both shows once, under the photo.
+    @Test
+    fun theHolidaysSongs_showFirst_thenThePhotosAboveThem() {
+        StoryMusic.onSongs("", songs("you", 20))
+        StoryMusic.onSongs(StoryMusic.HOLIDAY, songs("holiday", 4))
+        showPicker()
+        compose.onNodeWithTag("musicForHoliday").assertIsDisplayed()
+        compose.onNodeWithText("holiday song 1").assertIsDisplayed()
+        StoryMusic.onSongs(StoryMusic.PHOTO, songs(listOf("photo" to 1, "photo" to 2, "holiday" to 1)))
+        compose.onNodeWithTag("musicForPhoto").assertIsDisplayed()
+        compose.onNodeWithText("photo song 1").assertIsDisplayed()
+        compose.onAllNodesWithText("holiday song 1").assertCountEquals(1)
+        compose.onNodeWithTag("musicForHoliday").assertExists()
     }
 
     // Scrolled down For you: the list stays where the user is.
