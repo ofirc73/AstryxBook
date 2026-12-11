@@ -138,6 +138,10 @@ object PhotoTags {
     fun searchesFor(caption: String, max: Int = MAX_SEARCHES, holidays: Set<Holiday> = emptySet(), texts: List<String> = emptyList()): List<String> =
         (listOfNotNull(textSearch(texts)) + scenes(caption, holidays).mapNotNull { it.search }).distinct().take(max)
 
+    /** What to search Facebook's music for, for the [holidays] (in Holiday's order): "hanukkah", "christmas"... */
+    fun holidaySearches(holidays: Set<Holiday>): List<String> =
+        Holiday.entries.filter { it in holidays }.mapNotNull { HOLIDAY_SCENES[it]?.search }.distinct()
+
     /**
      * The words written on a photo ([texts], its text layers), as a search: "Happy Hanukkah", "חג
      * שמח", in any language, said by its maker. Only a short one ([TEXT_WORDS] words, [TEXT_CHARS]

@@ -50,8 +50,9 @@ object StoryMusic {
     private val lists = mutableMapOf<String, List<Song>>()
 
     /**
-     * The songs for each search ("": Facebook's For you list; [PHOTO]: the photo's, [photoSongs]; "#"
-     * and a tag's id: the tag's), as they came. Counts in [version].
+     * The songs for each search ("": Facebook's For you list; [PHOTO]: the photo's, [photoSongs];
+     * [HOLIDAY]: its holidays', [holidaySongs]; "#" and a tag's id: the tag's), as they came. Counts
+     * in [version].
      */
     fun songs(query: String): List<Song>? = synchronized(lists) { lists[query] }
     var version by mutableIntStateOf(0)
@@ -75,12 +76,20 @@ object StoryMusic {
     }
 
     /**
-     * Forgets the songs for the photo (another photo goes into the editor). The tags' lists stay: a
-     * song for an earlier photo is found through its tag's list again when Share puts it in.
+     * Forgets the songs for the photo and its holidays (another photo goes into the editor, taken on
+     * another day perhaps). The tags' and searches' lists stay: a song for an earlier photo is found
+     * through its tag's list again when Share puts it in.
      */
     fun clearPhoto() {
-        synchronized(lists) { lists.remove(PHOTO) }
+        synchronized(lists) { MADE.forEach(lists::remove) }
         version++
+    }
+
+    // [songs] put under the app's own list [key] (PHOTO, HOLIDAY), shown.
+    private fun publish(key: String, songs: List<Song>): List<Song> {
+        synchronized(lists) { lists[key] = songs }
+        version++
+        return songs
     }
 
     private fun JSONObject.toSong(): Song? {
@@ -130,7 +139,7 @@ object StoryMusic {
      */
     private suspend fun showRow(song: Song): Boolean = rowLock.withLock {
         if (hasRow(song.id)) return true
-        val tag = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.startsWith("#") && key != PHOTO && songs.any { it.id == song.id } }?.key }
+        val tag = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.startsWith("#") && key !in MADE && songs.any { it.id == song.id } }?.key }
         if (tag != null && call("showTag", tag.removePrefix("#")) == "asking" && rowShown(song.id)) return true
         val searched = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.isNotEmpty() && !key.startsWith("#") && songs.any { it.id == song.id } }?.key }
         val queries = (if (pageHas("", song.id)) listOf("") else emptyList()) + listOfNotNull(searched) + listOf(song.title, "${song.title} ${song.artist}")
@@ -324,12 +333,8 @@ object StoryMusic {
         val tags = PhotoTags.forCaption(caption, holidays = holidays)
         Log.d(TAG, "Music for the photo: ${(searches.map { "\"$it\"" } + tags.map { it.name }).joinToString().ifEmpty { "no tags" }} " +
             "(\"$caption\"; holidays: ${holidays.joinToString().ifEmpty { "none" }})")
-        fun show(given: List<List<Song>?>): List<Song> {
-            val songs = PhotoTags.forPhoto(given.take(searches.size).map { it.orEmpty() }, given.drop(searches.size).map { it.orEmpty() })
-            synchronized(lists) { lists[PHOTO] = songs }
-            version++
-            return songs
-        }
+        fun show(given: List<List<Song>?>) =
+            publish(PHOTO, PhotoTags.forPhoto(given.take(searches.size).map { it.orEmpty() }, given.drop(searches.size).map { it.orEmpty() }))
         var shown = false
         val given = answers(searches + tags.map { "#${it.id}" }) { came ->
             if (shown || came.take(searches.size).all { it != null }) {
@@ -386,8 +391,29 @@ object StoryMusic {
     var lastCaption: String? = null
         private set
 
+    /**
+     * The songs of the [holidays] the photo's in, under [HOLIDAY], most relevant first, as they come:
+     * asked for as soon as the music panel is open, they show while Facebook writes the photo's
+     * description, where the photo's own songs wait (written about 11 s after the photo reached the
+     * editor, read on the phone 2026-12-11). None for no holiday.
+     */
+    suspend fun holidaySongs(holidays: Set<Holiday>): List<Song> {
+        val searches = PhotoTags.holidaySearches(holidays)
+        if (searches.isEmpty()) return emptyList()
+        val started = System.currentTimeMillis()
+        fun show(given: List<List<Song>?>) = publish(HOLIDAY, PhotoTags.forPhoto(given.map { it.orEmpty() }, emptyList()))
+        return show(answers(searches) { show(it) })
+            .also { Log.d(TAG, "Music for the holidays (${holidays.joinToString()}): ${it.size} songs after ${System.currentTimeMillis() - started} ms") }
+    }
+
     /** The list of [songs] the photo's are under. */
     const val PHOTO = "#photo"
+
+    /** The list of [songs] the photo's holidays' are under. */
+    const val HOLIDAY = "#holiday"
+
+    // The lists the app makes itself, not Facebook's answers.
+    private val MADE = setOf(PHOTO, HOLIDAY)
 
     /** How long a story's clip of a song plays (Facebook's preview plays it over and over; read 2026-11-18). */
     const val CLIP_MS = 15_000L

@@ -246,6 +246,23 @@ class StoryMusicTest {
         page.cancel()
     }
 
+    // The holidays' songs: their searches asked for at once, under HOLIDAY, the first holiday's first;
+    // none without a holiday; forgotten with the photo's when another photo goes into the editor.
+    @Test
+    fun aPhotosHolidaysSongs_comeFromTheirSearches_underHoliday() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(found = mapOf("hanukkah" to listOf("h1", "h2"), "christmas" to listOf("c1", "h2")))
+        val page = page(Strip(3821.0, 0.0), panel)
+        assertEquals(emptyList<String>(), StoryMusic.holidaySongs(emptySet()).map { it.id })
+        assertEquals(null, StoryMusic.songs(StoryMusic.HOLIDAY))
+        val songs = StoryMusic.holidaySongs(setOf(Holiday.CHRISTMAS, Holiday.HANUKKAH)).map { it.id }
+        page.cancel()
+        assertEquals(listOf("h2", "h1", "c1"), songs)
+        assertEquals(songs, StoryMusic.songs(StoryMusic.HOLIDAY)?.map { it.id })
+        StoryMusic.clearPhoto()
+        assertEquals(null, StoryMusic.songs(StoryMusic.HOLIDAY))
+    }
+
     // A song for the photo: its tag's list shown in the panel (Facebook's search doesn't find it).
     @Test
     fun aSongForThePhoto_isChosenFromItsTagsList_notSearchedFor() = runBlocking {
