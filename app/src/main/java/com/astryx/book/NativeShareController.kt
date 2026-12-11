@@ -249,11 +249,11 @@ internal class NativeShareController(
             if (share.stagedPage == page) share.musicReady = if (ready) true else null
             if (!ready) return@launch
             val wanted = { this@NativeShareController.share === share && share.stagedPage == page }
-            // The occasion: the holidays of today and of the day the photo was taken. Their songs
-            // show at once, while Facebook writes the photo's description (seconds; the phone's log,
-            // 2026-12-11).
+            // The occasion: the holidays of today and of the day the photo was taken. Their songs are
+            // asked for at once, while Facebook writes the photo's description (seconds; the phone's
+            // log, 2026-12-11), for a photo that shows one.
             val holidays = withContext(Dispatchers.IO) { Holidays.on() + Holidays.takenOn(share.files[page].file)?.let(Holidays::on).orEmpty() }
-            if (wanted()) launch { StoryMusic.holidaySongs(holidays) }
+            if (wanted()) launch { StoryMusic.askHolidays(holidays) }
             val description = when {
                 kept -> share.description.result()
                 known != null -> known

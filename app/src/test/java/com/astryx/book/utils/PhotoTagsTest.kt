@@ -67,6 +67,9 @@ class PhotoTagsTest {
     fun theScenesSearches_comeFirst_andAConceptIsSearchedByItsScene() {
         assertEquals(listOf("hanukkah", "candlelight"), PhotoTags.searchesFor("May be an image of menorah and candles"))
         assertEquals(listOf("flowers"), PhotoTags.searchesFor("May be an image of narcissus and grass"))
+        // A flower named only by its plant (Facebook's caption of the user's photo, 2026-12-11).
+        assertEquals(listOf("flowers"), PhotoTags.searchesFor("May be an image of Lewisia"))
+        assertEquals(listOf("flowers"), PhotoTags.searchesFor("May be an image of crocuses and lilies"))
         assertEquals(listOf("happy birthday", "baby"), PhotoTags.searchesFor("May be an image of child, birthday cake and candles", max = 2))
         assertEquals(listOf("dog"), PhotoTags.searchesFor("May be an image of dog and suitcase"))
         // A scene no search finds well-known songs for (travel, nature, people) has none.

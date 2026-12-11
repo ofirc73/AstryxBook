@@ -2932,6 +2932,21 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   it); the live check's music panel opening covers `opened()` on Facebook's page. Its music check
   couldn't confirm this on 2026-12-11: after about six runs that afternoon Facebook answered the
   test account's music requests empty (its own panel's For you too).
+- **Holiday songs only for a photo of the holiday; flowers by name; Christmas from the 15th.** On the
+  phone (v1.63.1, the user's flower photo, 2026-12-11) Facebook described the photo only as "May be
+  an image of Lewisia" (earlier that day, "pasque flower and Lewisia"), so it got no songs of its own,
+  and the list led with "Holiday songs" (Hanukkah and Christmas) under it. The user: the photo's best
+  match first, and no holiday songs for a photo with nothing of the holiday in it. The "Holiday songs"
+  section is gone: the holiday's searches are still asked for as the panel opens, shown nowhere
+  (`StoryMusic.askHolidays`), so a photo that shows the holiday (a Hanukkiah's candles) has them first
+  among its own songs as soon as its description comes, and one only shared in it has none. The
+  flowers scene knows flowers by name (Lewisia, crocus, orchid, lily…), and Christmas counts from
+  December 15 (from the 1st before). Also timed there: the share started the app anew (just updated),
+  Facebook's editor was usable 10.4 s after the screen opened (the emulator's fresh start: 11.2 s), the
+  panel open 1.6 s later and the description 0.5 s after that. Testing: `StoryMusicTest`
+  (`theHolidaysSongs_goOnlyToAPhotoThatShowsTheHoliday`), `PhotoTagsTest` (a flower named only by its
+  plant), `HolidaysTest` (Christmas from the 15th to the 26th); the live check asks Facebook for every
+  holiday search (`PhotoTags.SEARCHES`), which `askHolidays` sends, so its own step is gone.
 
 ## Edit post: Edit photos
 

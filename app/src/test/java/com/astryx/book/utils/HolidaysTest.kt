@@ -76,7 +76,12 @@ class HolidaysTest {
 
     @Test
     fun theFixedDatesHolidays() {
-        assertEquals(setOf(Holiday.CHRISTMAS, Holiday.HANUKKAH), Holidays.on(LocalDate.parse("2026-12-11")))
+        assertEquals(setOf(Holiday.HANUKKAH), Holidays.on(LocalDate.parse("2026-12-11")))
+        // Christmas from December 15 to 26.
+        assertEquals(emptySet<Holiday>(), Holidays.on(LocalDate.parse("2026-12-14")))
+        assertEquals(setOf(Holiday.CHRISTMAS), Holidays.on(LocalDate.parse("2026-12-15")))
+        assertEquals(setOf(Holiday.CHRISTMAS), Holidays.on(LocalDate.parse("2026-12-26")))
+        assertEquals(emptySet<Holiday>(), Holidays.on(LocalDate.parse("2026-12-27")))
         assertEquals(setOf(Holiday.NEW_YEAR), Holidays.on(LocalDate.parse("2027-01-01")))
         assertEquals(setOf(Holiday.VALENTINES), Holidays.on(LocalDate.parse("2026-02-13")))
         // Days in several at once: 2027's Valentine's Day in Ramadan and the Lunar New Year's week.

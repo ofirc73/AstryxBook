@@ -20,8 +20,6 @@ import com.astryx.book.notifications.FacebookCounts
 import com.astryx.book.notifications.FacebookCountsWorker
 import com.astryx.book.notifications.Posting
 import com.astryx.book.utils.AdsHidden
-import com.astryx.book.utils.Holiday
-import com.astryx.book.utils.Holidays
 import com.astryx.book.utils.KeepScreenOn
 import com.astryx.book.utils.OWN_PROFILE_URL
 import com.astryx.book.utils.PhotoTags
@@ -1395,13 +1393,6 @@ class LiveFacebookCanaryTest {
             assertTrue({ "no For you songs read from Facebook's answer (story_music.js: StoriesCreateMusicSelectorMainPageQuery's " +
                 "AudioAssets; ${StoryMusic.songs("")?.size} songs)" }, app.waitFor(30_000) { (StoryMusic.songs("")?.size ?: 0) >= 5 })
             val forYou = StoryMusic.songs("")!!
-            // A holiday's own songs, shown once the panel is open, before the photo's description
-            // (NativeShareController.onMusic, StoryMusic.holidaySongs): today's holidays' by the
-            // picker's own path; out of a holiday, one asked for here, so no day goes unchecked.
-            val holidays = Holidays.on()
-            if (holidays.isEmpty()) runBlocking { StoryMusic.holidaySongs(setOf(Holiday.HANUKKAH)) }
-            assertTrue({ "no holiday songs (${holidays.ifEmpty { setOf(Holiday.HANUKKAH) }}; StoryMusic.holidaySongs, " +
-                "story_music.js askSearch)" }, app.waitFor(30_000) { !StoryMusic.songs(StoryMusic.HOLIDAY).isNullOrEmpty() })
             assertTrue("For you songs without a title, an artist, a cover or a length: ${forYou.take(3)}",
                 forYou.all { it.title.isNotBlank() && it.artist.isNotBlank() && it.cover.startsWith("https://") && it.durationMs > 0 })
             // Songs for the photo: Facebook's caption of it read before the panel opened (its
