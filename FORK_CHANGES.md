@@ -589,6 +589,22 @@ rewritten to the new one, keeping its schedule.
   release key its past signer). The script's runs also found `tools/canary.ps1`'s way to Git's bash
   pointing at a file that isn't there when Git's `ucrt64\bin\git.exe` comes first on PATH: `$gitBash`
   is now in `tools/emulator.ps1`, found from `git --exec-path`, for both.
+- **The old release key can no longer update phones on Android 13 and later** (issue 263, phase 1
+  finished, 2026-12-11). After eight weeks of releases signed by both keys (v1.55.5 to v1.63.2, the
+  last that granted it), the release key's rollback right is revoked in `signing/lineage-v31.bin`:
+  on Android 13+ only the new key (RSA 4096) can sign an update, so a leak of the old key can't
+  push one there; Android 8.0 to 12L still check the old key, as before. The owner ran
+  `tools/rotate-signing-key.ps1 -RevokeRollback` (new: `apksigner lineage --set-rollback false` with
+  the release key, the result checked to be the same two keys with the right gone before it replaces
+  the file), which also signed the drill's builds. Tried on the API 34 emulator with the real keys: a
+  local 99.99.1 signed as releases now are installed, and a 99.99.2 signed by the release key alone
+  was refused over it (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`; before, it was taken). The release
+  check (`check-release-signer.sh`) now fails a release whose lineage still grants the release key
+  its rollback right, as one carrying the older file would give it back. Testing:
+  `tools/rotate-signing-key.Tests.ps1` (the script's reading of a lineage; the release check against
+  a stand-in apksigner, passing the revoked lineage and failing the older one); no live check (the
+  release signing doesn't touch Facebook's page). The first release with it is checked on the owner's
+  phone as an update over v1.63.2.
 
 ## Testing
 

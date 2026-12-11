@@ -81,10 +81,11 @@ user-visible change.
   APK; both sign through `.github/scripts/sign-release.sh`, the release job and
   `tools/rotate-signing-key.ps1` (the owner's, which made K3, the lineage and the secrets, and signs
   local builds for the emulator tests) alike. Keystores are gitignored (`*.jks`, `*.p12`) and never
-  leave the owner's PC but as secrets. K0 keeps its rollback right until it's revoked (after a few
-  good releases: `apksigner lineage --set-rollback false` for K0, then commit the new lineage);
-  the revoked lineage must replace the file, since an APK carrying the old one gives K0 its
-  rollback back (tried on the API 34 emulator). Phase 2 (2027) adds the hybrid ML-DSA pair, its
+  leave the owner's PC but as secrets. K0's rollback right is revoked since 2026-12-11
+  (`rotate-signing-key.ps1 -RevokeRollback`, the owner typing the passwords; v1.63.2 the last
+  release with it): Android 13+ refuses a K0-only update over a rotated install. An APK carrying the
+  older lineage gives K0 its rollback back (tried on the API 34 emulator), so
+  `check-release-signer.sh` fails a release whose lineage grants it. Phase 2 (2027) adds the hybrid ML-DSA pair, its
   lineages extending this one.
 - Fixed-page tests (`*JsTest`) load their test page through `PageFixture` (one WebView setup:
   load, eval, run a bundled script, wait; laid out only when given a size; a page's own navigations
