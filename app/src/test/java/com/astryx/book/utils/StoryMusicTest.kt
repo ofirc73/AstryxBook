@@ -48,7 +48,10 @@ class StoryMusicTest {
         val captionAsks: Int = 1,
         val tagged: Map<String, List<String>> = emptyMap(),
         val late: Set<String> = emptySet(),
+        // How long after the music tool's click the panel shows (0: it shows at once).
+        val opensInMs: Long = 0,
     ) {
+        var clickedAt = 0L
         val searched = mutableListOf<String>()
         var chosen: String? = null
         var done = 0
@@ -76,7 +79,13 @@ class StoryMusicTest {
             when (command) {
                 is MusicCommand.Eval -> command.result.complete(
                     when {
-                        ".open(" in command.script -> "\"open\""
+                        ".open(" in command.script -> when {
+                            panel.opensInMs == 0L -> "\"open\""
+                            panel.clickedAt == 0L -> { panel.clickedAt = System.currentTimeMillis(); "\"opening\"" }
+                            System.currentTimeMillis() - panel.clickedAt >= panel.opensInMs -> "\"open\""
+                            else -> "\"opening\""
+                        }
+                        ".opened(" in command.script -> (panel.clickedAt > 0 && System.currentTimeMillis() - panel.clickedAt >= panel.opensInMs).toString()
                         ".songs(" in command.script -> panel.songs(argument(command.script)).joinToString(",", "[", "]") { "{\"id\":\"$it\"}" }
                         ".search(" in command.script -> argument(command.script).let { panel.searched += it; panel.showing = it; "\"searching\"" }
                         ".showTag(" in command.script -> { panel.showing = "#" + argument(command.script); "\"asking\"" }
@@ -261,6 +270,20 @@ class StoryMusicTest {
         assertEquals(songs, StoryMusic.songs(StoryMusic.HOLIDAY)?.map { it.id })
         StoryMusic.clearPhoto()
         assertEquals(null, StoryMusic.songs(StoryMusic.HOLIDAY))
+    }
+
+    // The music panel open as soon as it shows after the tool's click, not a second on (a fixed wait
+    // was most of the open's time, the emulator 2026-12-11).
+    @Test
+    fun theMusicPanel_isOpenAsSoonAsItShows() = runBlocking {
+        StoryMusic.clear()
+        val page = page(Strip(3821.0, 0.0), Panel(opensInMs = 200))
+        val started = System.currentTimeMillis()
+        val open = StoryMusic.open()
+        val took = System.currentTimeMillis() - started
+        page.cancel()
+        assertTrue(open)
+        assertTrue("open took $took ms", took < 700)
     }
 
     // A song for the photo: its tag's list shown in the panel (Facebook's search doesn't find it).

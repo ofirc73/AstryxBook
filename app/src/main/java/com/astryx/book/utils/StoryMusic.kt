@@ -118,12 +118,20 @@ object StoryMusic {
         repeat(OPEN_TRIES) {
             when (call("open")) {
                 "open" -> return true
-                "opening" -> { delay(OPEN_RETRY_MS); if (call("open") == "open") return true }
+                "opening" -> if (opened()) return true
                 else -> delay(OPEN_RETRY_MS)
             }
         }
         return false
     }
+
+    // Whether the panel shows within OPEN_RETRY_MS of the tool's click, looked at every
+    // OPEN_POLL_MS: it shows in a moment, and a fixed wait of a second was most of the open's time
+    // (the emulator, 2026-12-11).
+    private suspend fun opened() = withTimeoutOrNull(OPEN_RETRY_MS) {
+        while (callJson("opened", focus = false) != "true") delay(OPEN_POLL_MS)
+        true
+    } == true
 
     suspend fun search(text: String) = call("search", text)
     suspend fun play(song: Song) = if (showRow(song)) untilRow { call("play", song.id) } else "noRow"
@@ -293,16 +301,24 @@ object StoryMusic {
      */
     suspend fun caption(again: Boolean = false): String? {
         if (again && call("captionAgain", focus = false) != "asking") return null
+        val started = System.currentTimeMillis()
         var askedAt = 0L
         try {
             repeat(OPEN_TRIES * (OPEN_RETRY_MS / CAPTION_POLL_MS).toInt()) {
                 val state = callJson("caption", focus = false)?.let { runCatching { JSONObject(it) }.getOrNull() }
                 when (state?.optString("state")) {
-                    "done" -> return state.optString("caption").also { lastCaption = it; Log.d(TAG, "Music: the photo's caption: \"$it\"") }
+                    // Timed (the phone's log): the editor's tool usable, then Facebook's answer.
+                    "done" -> return state.optString("caption").also {
+                        lastCaption = it
+                        Log.d(TAG, "Music: the photo's caption: \"$it\" (after ${System.currentTimeMillis() - started} ms)")
+                    }
                     "busy" -> return null
                     "asking" -> {
                         val now = System.currentTimeMillis()
-                        if (askedAt == 0L) askedAt = now.also { captionPanel = true }
+                        if (askedAt == 0L) askedAt = now.also {
+                            captionPanel = true
+                            if (!again) Log.d(TAG, "Music: the editor's Alternative text tool usable after ${now - started} ms")
+                        }
                         else if (now - askedAt > CAPTION_MS) return null.also { Log.d(TAG, "Music: no caption for the photo") }
                     }
                 }
@@ -350,7 +366,9 @@ object StoryMusic {
      * The photo's description, from [first], its caption as the editor first gave it: Facebook writes
      * a new photo's description a while after its upload (one photo's came 7 to 40 s on; another had
      * none 11 minutes on, 2026-12-10), so one not written yet is asked for again every
-     * [CAPTION_AGAIN_MS], for [CAPTION_WAIT_MS], while [wanted] (null once it isn't).
+     * [CAPTION_AGAIN_MS] after the last answer (about a second apart, each answer taking half of it;
+     * 2.5 s apart, the photo's songs waited 1.25 s on average after Facebook wrote it), for
+     * [CAPTION_WAIT_MS], while [wanted] (null once it isn't).
      */
     suspend fun description(first: String, wanted: () -> Boolean): String? {
         var caption = first
@@ -422,6 +440,7 @@ object StoryMusic {
     private const val EVAL_MS = 5_000L
     private const val OPEN_TRIES = 60
     private const val OPEN_RETRY_MS = 1_000L
+    private const val OPEN_POLL_MS = 100L
     private const val ROW_TRIES = 20
     private const val ROW_RETRY_MS = 500L
     // The clip start's drags: at most this many, until within this many CSS px of where it goes,
@@ -437,7 +456,7 @@ object StoryMusic {
     // The photo's caption, asked for this often, given this long once asked; each tag's songs, this long.
     private const val CAPTION_POLL_MS = 500L
     private const val CAPTION_MS = 10_000L
-    private const val CAPTION_AGAIN_MS = 2_000L
+    private const val CAPTION_AGAIN_MS = 500L
     private const val CAPTION_WAIT_MS = 90_000L
     private const val ANSWER_MS = 15_000L
     private const val ANSWER_POLL_MS = 200L

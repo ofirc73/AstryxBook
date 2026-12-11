@@ -373,7 +373,7 @@ user-visible change.
   `cdp.js eval|attach|history` with a recorder from `recorders/` (`input-events.js`: touches,
   selections, the page's calls to the app; `removals.js`: who removes an element, with the stack of
   Facebook's code, and resizes and history; `graphql.js`: the desktop site's GraphQL queries, their
-  variables and answers). `attach` runs one in a live check's page as it loads.
+  variables and answers; `editor-steps.js`: the story creator's load, upload and tools, timed). `attach` runs one in a live check's page as it loads.
   Start there before writing a new probe; a new recorder goes in `recorders/`.
 
 - Facebook's desktop player pauses videos less than 50% inside the viewport (an
