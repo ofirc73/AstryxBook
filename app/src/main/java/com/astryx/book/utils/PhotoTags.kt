@@ -85,6 +85,10 @@ object PhotoTags {
         Scene("smiling, people, person, friends, selfie, group, laughing", null, HAPPY, BRIGHT),
     )
 
+    // During Hanukkah ([Holidays.isHanukkah]), candles are its first: Facebook describes a lit
+    // Hanukkiah as a "candle holder" (read on the phone 2026-12-11), which no word tells from another.
+    private val HANUKKAH_CANDLES = Scene("candle, candlelight, candelabra, candlestick", "hanukkah", CELEBRATORY, PEACEFUL)
+
     /** Every tag a caption can give (the live checks ask Facebook for each). */
     val ALL: List<MusicTag> = SCENES.flatMap { it.tags.toList() }.distinct()
 
@@ -109,18 +113,18 @@ object PhotoTags {
         return named.split(Regex(",\\s*|\\s+and\\s+")).map { it.trim().trimEnd('.').lowercase() }.filter { it.isNotEmpty() }
     }
 
-    /** The tags for the photo [caption] describes, at most [max]: the scene's first. */
-    fun forCaption(caption: String, max: Int = MAX_TAGS): List<MusicTag> =
-        scenes(caption).flatMap { it.tags.toList() }.distinct().take(max)
+    /** The tags for the photo [caption] describes, at most [max]: the scene's first ([hanukkah]: in Hanukkah). */
+    fun forCaption(caption: String, max: Int = MAX_TAGS, hanukkah: Boolean = false): List<MusicTag> =
+        scenes(caption, hanukkah).flatMap { it.tags.toList() }.distinct().take(max)
 
     /** What to search Facebook's music for, for the photo [caption] describes, at most [max]: the scene's first. */
-    fun searchesFor(caption: String, max: Int = MAX_SEARCHES): List<String> =
-        scenes(caption).mapNotNull { it.search }.distinct().take(max)
+    fun searchesFor(caption: String, max: Int = MAX_SEARCHES, hanukkah: Boolean = false): List<String> =
+        scenes(caption, hanukkah).mapNotNull { it.search }.distinct().take(max)
 
-    // The scenes [caption]'s concepts are of, in SCENES' order.
-    private fun scenes(caption: String): List<Scene> {
+    // The scenes [caption]'s concepts are of, in SCENES' order (Hanukkah's candles first in it).
+    private fun scenes(caption: String, hanukkah: Boolean): List<Scene> {
         val concepts = concepts(caption)
-        return SCENES.filter { scene -> concepts.any { scene.pattern.containsMatchIn(it) } }
+        return (listOfNotNull(HANUKKAH_CANDLES.takeIf { hanukkah }) + SCENES).filter { scene -> concepts.any { scene.pattern.containsMatchIn(it) } }
     }
 
     /**

@@ -2843,6 +2843,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `StoryMusicJsTest` (`askSearch` sends the panel's request with the text, an empty answer
   reported); the live check asks Facebook for every scene's search (`PhotoTags.SEARCHES`) and fails
   on one that finds nothing.
+- **In Hanukkah, candles get Hanukkah songs, and the photo's songs show as they come** (the user's
+  Hanukkiah on the phone, 2026-12-11, v1.61.1: Facebook described it only as "May be an image of
+  candle holder", which got candlelight songs; and the list was slow to come). A lit Hanukkiah can't
+  be told from another candle holder by Facebook's words, so during Hanukkah (its eight days and the
+  evening before, from Android's own Hebrew calendar, `Holidays.isHanukkah`) candles search
+  "hanukkah" first; the rest of the year they stay candlelight. The photo's list showed nothing until
+  its slowest answer came (up to 15 s); it now shows once its searches' songs have come (the list's
+  top, which then stays) and grows as the tags' come. The log now says how long each step took from
+  the tap on ♪ (`Music: Facebook's panel open after`, `the photo's description read after`, `songs
+  shown after`, `all … songs after`), and when the share screen's photo went to the editor, so a slow
+  list on the phone shows where it waited. Testing: `HolidaysTest` (Hanukkah 2026, and 2027's into
+  January; no live check: it doesn't depend on Facebook), `PhotoTagsTest` (a candle holder in and out
+  of Hanukkah), `StoryMusicTest` (the songs shown before a tag Facebook is slow to answer; the live
+  check's ask for every search and tag covers the answers, "hanukkah" among them).
 
 ## Edit post: Edit photos
 

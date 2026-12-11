@@ -313,18 +313,31 @@ object StoryMusic {
     /**
      * The songs for the photo [caption] describes, under [PHOTO]: its concepts' searches and tags
      * ([PhotoTags]), each one's songs asked for (story_music.js askSearch and askTag, once the music
-     * panel has asked for its own), the searches' first ([PhotoTags.forPhoto]). Empty when the
-     * caption names nothing a search or a tag is for.
+     * panel has asked for its own), the searches' first ([PhotoTags.forPhoto]; [hanukkah]: in
+     * Hanukkah). Shown as they come, from when the searches' have (the list's top, which then
+     * stays): waiting for every answer kept the list empty up to [ANSWER_MS] for its slowest. Empty
+     * when the caption names nothing a search or a tag is for.
      */
-    suspend fun photoSongs(caption: String): List<Song> {
-        val searches = PhotoTags.searchesFor(caption)
-        val tags = PhotoTags.forCaption(caption)
+    suspend fun photoSongs(caption: String, hanukkah: Boolean = false): List<Song> {
+        val started = System.currentTimeMillis()
+        val searches = PhotoTags.searchesFor(caption, hanukkah = hanukkah)
+        val tags = PhotoTags.forCaption(caption, hanukkah = hanukkah)
         Log.d(TAG, "Music for the photo: ${(searches.map { "\"$it\"" } + tags.map { it.name }).joinToString().ifEmpty { "no tags" }} (\"$caption\")")
-        val given = answers(searches + tags.map { "#${it.id}" })
-        val songs = PhotoTags.forPhoto(given.take(searches.size), given.drop(searches.size))
-        synchronized(lists) { lists[PHOTO] = songs }
-        version++
-        return songs
+        fun show(given: List<List<Song>?>): List<Song> {
+            val songs = PhotoTags.forPhoto(given.take(searches.size).map { it.orEmpty() }, given.drop(searches.size).map { it.orEmpty() })
+            synchronized(lists) { lists[PHOTO] = songs }
+            version++
+            return songs
+        }
+        var shown = false
+        val given = answers(searches + tags.map { "#${it.id}" }) { came ->
+            if (shown || came.take(searches.size).all { it != null }) {
+                val songs = show(came)
+                if (!shown) Log.d(TAG, "Music for the photo: ${songs.size} songs shown after ${System.currentTimeMillis() - started} ms")
+                shown = true
+            }
+        }
+        return show(given).also { Log.d(TAG, "Music for the photo: all ${it.size} songs after ${System.currentTimeMillis() - started} ms") }
     }
 
     /**
@@ -348,14 +361,21 @@ object StoryMusic {
     /**
      * Each of [queries]' songs, as Facebook gives them: a search, or "#" and a tag's id (story_music.js
      * askSearch, askTag), all asked for at once (one Facebook gave nothing for within [ANSWER_MS]: none).
+     * [came] is given what's come each time more has (null: not yet; one that couldn't be asked: none).
      */
-    suspend fun answers(queries: List<String>): List<List<Song>> {
+    suspend fun answers(queries: List<String>, came: (List<List<Song>?>) -> Unit = {}): List<List<Song>> {
         val asked = queries.filter { query ->
             val tag = query.removePrefix("#").takeIf { query.startsWith("#") }
             (if (tag != null) call("askTag", tag, focus = false) else call("askSearch", query, focus = false)) == "asking"
         }
         withTimeoutOrNull(ANSWER_MS) {
-            while (asked.any { songs(it) == null }) delay(ROW_RETRY_MS)
+            var answered = -1
+            while (answered < asked.size) {
+                val now = asked.count { songs(it) != null }
+                if (now != answered) came(queries.map { if (it in asked) songs(it) else emptyList() })
+                answered = now
+                if (answered < asked.size) delay(ANSWER_POLL_MS)
+            }
         }
         return queries.map { songs(it).orEmpty() }
     }
@@ -393,6 +413,7 @@ object StoryMusic {
     private const val CAPTION_AGAIN_MS = 2_000L
     private const val CAPTION_WAIT_MS = 90_000L
     private const val ANSWER_MS = 15_000L
+    private const val ANSWER_POLL_MS = 200L
     private const val START_SLACK_MS = 1_500L
     private const val TAG = "Astryxbook"
 }

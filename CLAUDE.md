@@ -569,7 +569,10 @@ user-visible change.
   it; the layer shown under the screen doesn't turn the phone, `turnsScreen`) read as a search per
   scene (`PhotoTags` `Scene.search`: well-known songs, "flowers" gives Miley Cyrus; a raw word can
   miss, "narcissus" gave songs about narcissists) and as music tags (their moods: mostly library
-  songs), the searches' first ten each before the tags' (`forPhoto`); each asked for with the
+  songs; during Hanukkah, `Holidays.isHanukkah`, candles are Hanukkah's: Facebook calls a lit
+  Hanukkiah a "candle holder"), the searches' first ten each before the tags' (`forPhoto`, shown
+  once the searches' have come, then as the rest come; the log times each step from the ♪ tap);
+  each asked for with the
   panel's own request (`askSearch`: its `params.search_text`, nothing typed; `askTag`), a tag's
   songs shown in the panel for their rows through Browse's next category given the tag (`showTag`:
   Facebook's search doesn't find them; a category once a page), a search's by that search. The panel

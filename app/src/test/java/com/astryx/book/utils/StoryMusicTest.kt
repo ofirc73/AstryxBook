@@ -1,8 +1,11 @@
 package com.astryx.book.utils
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -35,7 +38,7 @@ class StoryMusicTest {
     // Facebook's music panel: the song ids in its For you list, those a search finds (by its text),
     // the search it shows ([showing]; "": For you), and what was searched for, chosen and kept (Done).
     // Its editor's caption of the photo (after [captionAsks] asks; [later] once asked for again), and
-    // each tag's songs.
+    // each tag's songs ([late]: tags it doesn't answer, the test giving their songs).
     private class Panel(
         val forYou: List<String> = emptyList(),
         val found: Map<String, List<String>> = emptyMap(),
@@ -44,6 +47,7 @@ class StoryMusicTest {
         val later: String? = null,
         val captionAsks: Int = 1,
         val tagged: Map<String, List<String>> = emptyMap(),
+        val late: Set<String> = emptySet(),
     ) {
         val searched = mutableListOf<String>()
         var chosen: String? = null
@@ -81,7 +85,9 @@ class StoryMusicTest {
                             JSONObject(mapOf("state" to "done", "caption" to panel.caption)).toString() else "{\"state\":\"asking\"}"
                         ".captionAgain(" in command.script -> { panel.caption = panel.later ?: panel.caption; panel.asks = 0; "\"asking\"" }
                         // A tag's or a search's songs come as the page reports them (askSearch types nothing).
-                        ".askTag(" in command.script -> argument(command.script).let { reported("#$it", panel.tagged[it].orEmpty()) }
+                        ".askTag(" in command.script -> argument(command.script).let {
+                            if (it in panel.late) "\"asking\"" else reported("#$it", panel.tagged[it].orEmpty())
+                        }
                         ".askSearch(" in command.script -> argument(command.script).let { reported(it, panel.found[it].orEmpty()) }
                         ".choose(" in command.script -> { panel.chosen = argument(command.script); "\"ok\"" }
                         ".done(" in command.script -> { panel.done++; "\"ok\"" }
@@ -219,6 +225,25 @@ class StoryMusicTest {
         assertTrue(chosen)
         assertEquals("f2", panel.chosen)
         assertEquals(listOf("flowers"), panel.searched)
+    }
+
+    // The photo's songs shown as they come, from when its searches' have: not after a tag Facebook
+    // is slow to answer (the list stayed empty up to 15 s for its slowest, the phone 2026-12-11).
+    @Test
+    fun aPhotosSongs_showAsTheyCome_notAfterTheSlowestAnswer() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(caption = "May be an image of flowers", found = mapOf("flowers" to listOf("f1")),
+            tagged = mapOf(PhotoTags.BRIGHT.id to listOf("b1")), late = setOf(PhotoTags.CAREFREE.id, PhotoTags.PEACEFUL.id))
+        val page = page(Strip(3821.0, 0.0), panel)
+        val songs = async { StoryMusic.photoSongs(StoryMusic.caption()!!) }
+        val early = withTimeoutOrNull(5_000) {
+            while (StoryMusic.songs(StoryMusic.PHOTO)?.map { it.id } != listOf("f1", "b1")) delay(50)
+        }
+        assertTrue("the songs that came weren't shown: ${StoryMusic.songs(StoryMusic.PHOTO)}", early != null && !songs.isCompleted)
+        reported("#${PhotoTags.CAREFREE.id}", listOf("c1"))
+        reported("#${PhotoTags.PEACEFUL.id}", emptyList())
+        assertEquals(listOf("f1", "b1", "c1"), songs.await().map { it.id })
+        page.cancel()
     }
 
     // A song for the photo: its tag's list shown in the panel (Facebook's search doesn't find it).
