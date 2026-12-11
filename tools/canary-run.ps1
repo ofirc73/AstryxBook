@@ -2,9 +2,14 @@
 # (dot-source this file and call the functions), and the daily check's settings it shares with
 # tools/schedule-canary.ps1.
 
-# The time of day the daily run may start from (11:30 until 2026-12-10: 4:00 has the result in by
-# morning). The scheduled task starts at it, and canary.ps1 -Daily runs no earlier.
-$DailyAt = '04:00'
+# The daily run goes at the first logon or unlock from $DailyFrom on (canary.ps1 -Daily runs no
+# earlier, so a late night's unlock leaves it for the morning), or at $DailyFallback on a day with
+# none by then (the scheduled task's own time). It started at 11:30 until 2026-12-10, then at 4:00:
+# after hours of the PC's night-time Modern Standby the emulator was starved there (2026-12-11: Android's own apps
+# froze and the app never started; a rerun's emulator never came up), where a daytime run in
+# standby had passed (2026-12-08).
+$DailyFrom = '04:00'
+$DailyFallback = '11:30'
 $CanaryTask = 'Astryxbook daily Facebook check' # the scheduled task's name
 # This checkout, and the check's own worktree next to it (Update-CanaryWorktree), where the app is
 # built and the scheduled task runs the script from. In that worktree's copy they're the same folder.
@@ -142,12 +147,12 @@ function Get-ChecksFailure([string]$Output) {
 }
 
 # Why the scheduled task's run (canary.ps1 -Daily) shouldn't start now, or $null to start it. The
-# task starts at its time and at every logon and unlock, and the run goes once a day, from [NotBefore]
-# (a time of day): [LastRun] is the day of the last daily run (yyyy-MM-dd, '' for none). A locked or
-# sleeping PC runs it too: this laptop sleeps in Modern Standby (network connected) once its screen
-# goes off, and a whole run there passed in 13 minutes (2026-12-08). Waiting for an unlock
-# (2026-12-07) skipped days the user was away; the failures blamed on standby then were a logged-out
-# app (12-04 to -07) and an emulator update stopping it (12-08).
+# task starts at every logon and unlock and at $DailyFallback, and the run goes once a day, from
+# [NotBefore] (a time of day): [LastRun] is the day of the last daily run (yyyy-MM-dd, '' for none).
+# Once started it runs on locked or asleep: this laptop sleeps in Modern Standby (network connected)
+# once its screen goes off, and a whole run there passed in 13 minutes (2026-12-08), but not after
+# a night in it ($DailyFrom). Waiting for an unlock alone (2026-12-07) skipped days the user was
+# away: the fallback time runs those.
 function Get-DailySkipReason([datetime]$Now, [string]$NotBefore, [string]$LastRun) {
     if ($LastRun -eq $Now.ToString('yyyy-MM-dd')) { return 'it already ran today' }
     if ($Now.TimeOfDay -lt [timespan]::Parse($NotBefore)) { return "it's before $NotBefore" }
