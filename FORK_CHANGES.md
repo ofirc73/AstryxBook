@@ -2286,6 +2286,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   and `Stop-Emulator` (`tools/emulator.ps1`) stops it at once when there's no serial to ask (a
   Pester test in `tools/emulator.Tests.ps1`, which fails without the fix). No live check: it's the
   PC's tooling.
+- **`Stop-Emulator` no longer fails when its emulator is already gone.** With no qemu left,
+  `Get-Process` gives a single null, which passed `Select-OurQemu`'s "not running before" sweep, and
+  `Stop-Process` failed on it ("Cannot bind argument to parameter 'InputObject' because it is null",
+  seen 2026-12-11 after `emu kill` had stopped the emulator); the daily check's cleanup runs the same
+  code. Null candidates are skipped. Testing: a Pester test in `tools/emulator.Tests.ps1` (no qemu
+  left: a plain null and an empty `Get-Process`), which fails without the fix. No live check: it's
+  the PC's tooling, not the app; every daily run ends through it.
 - **The daily check runs at the day's first unlock instead of 4:00.** Both 4:00 attempts failed on
   2026-12-11 (the run, then a by-hand rerun at 4:33): after hours of the PC's night-time Modern
   Standby the emulator was starved (Android's own apps froze and the app never started; the
