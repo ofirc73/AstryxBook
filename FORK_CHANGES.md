@@ -2269,6 +2269,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-Repeated` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check runs its checks again when the app never started.** The first 4:00 run
+  (2026-12-11) cold-booted the emulator with the PC in Modern Standby: for a minute after boot
+  Android's own apps froze (Play services, the phone app, the media provider: ANRs, killed), and the
+  debug app's process "failed to attach", so no check ran and the issue said only that. When the
+  test runner says so (`Test-AttachFailed` in `tools/canary-run.ps1`, Pester tests in
+  `tools/canary-run.Tests.ps1`), `canary.ps1` waits two minutes and runs the checks once more, with a
+  `[attach]` note (3 runs in a row open the "workarounds" issue). No live check: it's the PC's
+  tooling.
 - **The daily check runs at 4:00, so its result is in by morning.** The task
   (`tools/schedule-canary.ps1`, default `-At 04:00`) and `canary.ps1 -Daily` (`-NotBefore 04:00`)
   start the run at 4:00 instead of 11:30, with the PC asleep as it usually is then (Modern Standby

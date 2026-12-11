@@ -74,7 +74,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $issueTitle = 'Daily Facebook check failed'
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, $ghRepo, $debugApp, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # $DailyAt, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
+. "$PSScriptRoot\canary-run.ps1" # $DailyAt, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Test-AttachFailed, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
 $env:GH_REPO = $ghRepo
 if (-not $NotBefore) { $NotBefore = $DailyAt }
 
@@ -213,26 +213,39 @@ try {
     # A bigger log buffer for the run (16 MB; the default rolled over a hung run's lines), so a
     # hung run's last "started:" line is still there to name the check.
     & $adb logcat -G 16M 2>$null
-    & $adb logcat -c
-    $run = Start-Process -FilePath $adb -PassThru -WindowStyle Hidden -RedirectStandardOutput $checks -RedirectStandardError "$checks.err" `
-        -ArgumentList (@('shell', 'am', 'instrument', '-w', '-e', 'canary', 'true') + $chatArgs + @('-e', 'class',
-            'com.astryx.book.LiveFacebookCanaryTest', "$debugApp.test/androidx.test.runner.AndroidJUnitRunner"))
     # Timed by the clock, not by one long wait: a wait's timeout can leave out time the PC spent in
     # standby (11-30: asleep from 9:12, the run was still waiting when Windows ended it at 11:09).
     $checksUntil = (Get-Date).AddMinutes($ChecksMinutes)
-    while (-not $run.WaitForExit(10000) -and (Get-Date) -lt $checksUntil) { }
-    if (-not $run.HasExited) {
-        $run.Kill()
-        # Stopped first: the test run left going keeps the emulator busy, and the next day's run
-        # waits half an hour for it, then skips. Not on an emulator that's gone (its logcat waits).
-        if (Test-Emulator $serial) {
-            & $adb shell am force-stop $debugApp
-            $hung = Get-HungCheck (& $adb logcat -d -s TestRunner:I)
-            $failure = "The checks didn't finish in $ChecksMinutes minutes: stopped in $hung"
+    $retried = $false
+    while ($true) {
+        & $adb logcat -c
+        $run = Start-Process -FilePath $adb -PassThru -WindowStyle Hidden -RedirectStandardOutput $checks -RedirectStandardError "$checks.err" `
+            -ArgumentList (@('shell', 'am', 'instrument', '-w', '-e', 'canary', 'true') + $chatArgs + @('-e', 'class',
+                'com.astryx.book.LiveFacebookCanaryTest', "$debugApp.test/androidx.test.runner.AndroidJUnitRunner"))
+        while (-not $run.WaitForExit(10000) -and (Get-Date) -lt $checksUntil) { }
+        if (-not $run.HasExited) {
+            $run.Kill()
+            # Stopped first: the test run left going keeps the emulator busy, and the next day's run
+            # waits half an hour for it, then skips. Not on an emulator that's gone (its logcat waits).
+            if (Test-Emulator $serial) {
+                & $adb shell am force-stop $debugApp
+                $hung = Get-HungCheck (& $adb logcat -d -s TestRunner:I)
+                $failure = "The checks didn't finish in $ChecksMinutes minutes: stopped in $hung"
+            }
         }
+        $output = (Get-Content $checks -Raw) + (Get-Content "$checks.err" -Raw)
+        Write-Host $output
+        # The app's process never started in time, so no check ran (Test-AttachFailed): once more,
+        # on an emulator given two minutes to settle. Said as a note, so it's seen when it's needed
+        # run after run.
+        if ($failure -or $retried -or -not (Test-AttachFailed $output)) { break }
+        Write-Host "The app's process failed to attach: running the checks again in 2 minutes"
+        $retried = $true
+        Start-Sleep 120
     }
-    $output = (Get-Content $checks -Raw) + (Get-Content "$checks.err" -Raw)
-    Write-Host $output
+    if ($retried) {
+        $output = "CANARY NOTE: [attach] the app's process failed to attach on the first try: the checks ran a second time`n$output"
+    }
     if (-not $failure) { $failure = Get-ChecksFailure $output }
     # The emulator gone during the checks (it died mid-run, 2026-11-17: the test run ended with no
     # result): said first, with what the checks said before it.
