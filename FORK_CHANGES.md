@@ -2911,8 +2911,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   app asks with the panel's own request, sent when it opens. Testing: `StoryMusicTest` (the
   holidays' searches, their order, none without a holiday, forgotten with the photo),
   `PhotoTagsTest` (`holidaySearches`), `MusicPickerTest` (the section first, the photo's above it,
-  a song once); the live check already asks Facebook for every holiday search
-  (`PhotoTags.SEARCHES`); the picker's sections don't depend on Facebook.
+  a song once); the live check waits for the holiday songs once the panel is open (today's
+  holidays' through the picker's own path; out of a holiday, Hanukkah's asked for directly, so no
+  day goes unchecked) and asks Facebook for every holiday search (`PhotoTags.SEARCHES`); the
+  picker's sections don't depend on Facebook.
 - **Facebook's music panel opens sooner, and the photo's description is asked for every second.**
   Measured on the emulator (2026-12-11, ♪ tapped as the share screen opened): 7.5 s from the screen
   to an open panel, 1.2 s of it the layer starting the creator's load, 1.8 s Facebook's server
@@ -2926,8 +2928,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   The log now times the editor's Alternative text tool turning usable and each caption answer, so
   the phone's log shows the same split; `tools/devtools/recorders/editor-steps.js` records the
   creator's steps. Testing: `StoryMusicTest` (`theMusicPanel_isOpenAsSoonAsItShows`: open as soon as
-  the panel shows, not a second on); the live check's music panel opening covers `opened()` on
-  Facebook's page.
+  the panel shows, not a second on), `StoryMusicJsTest` (`opened()` only looks: no panel opened by
+  it); the live check's music panel opening covers `opened()` on Facebook's page. Its music check
+  couldn't confirm this on 2026-12-11: after about six runs that afternoon Facebook answered the
+  test account's music requests empty (its own panel's For you too).
 
 ## Edit post: Edit photos
 

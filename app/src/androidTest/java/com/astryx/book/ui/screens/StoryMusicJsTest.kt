@@ -69,13 +69,15 @@ class StoryMusicJsTest {
         assertEquals("0", eval("window.__music.length"))
     }
 
+    // opened() only looks: the app asks it every 0.1 s after open()'s click, which a second click could undo.
     @Test
-    fun open_pressesAddMusic_onlyOnceTheEditorShowsTheStory() {
+    fun open_pressesAddMusic_onlyOnceTheEditorShowsTheStory_andOpenedOnlyLooks() {
         open(CREATOR.replace("<img", "<span"))
         assertEquals("\"notReady\"", eval("window.__astryxStoryMusic.open()"))
         open()
+        assertEquals("the panel opened without open()", "false", eval("window.__astryxStoryMusic.opened() || window.__astryxStoryMusic.opened()"))
         assertEquals("\"opening\"", eval("window.__astryxStoryMusic.open()"))
-        assertTrue(waitFor("window.__astryxStoryMusic.state().panel"))
+        assertTrue(waitFor("window.__astryxStoryMusic.opened()"))
         assertEquals("\"open\"", eval("window.__astryxStoryMusic.open()"))
     }
 
