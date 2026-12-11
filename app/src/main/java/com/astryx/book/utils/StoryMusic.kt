@@ -51,7 +51,7 @@ object StoryMusic {
 
     /**
      * The songs for each search ("": Facebook's For you list; [PHOTO]: the photo's, [photoSongs];
-     * [HOLIDAY]: its holidays', [holidaySongs]; "#" and a tag's id: the tag's), as they came. Counts
+     * "#" and a tag's id: the tag's), as they came. Counts
      * in [version].
      */
     fun songs(query: String): List<Song>? = synchronized(lists) { lists[query] }
@@ -76,8 +76,7 @@ object StoryMusic {
     }
 
     /**
-     * Forgets the songs for the photo and its holidays (another photo goes into the editor, taken on
-     * another day perhaps). The tags' and searches' lists stay: a song for an earlier photo is found
+     * Forgets the songs for the photo (another photo goes into the editor). The tags' and searches' lists stay: a song for an earlier photo is found
      * through its tag's list again when Share puts it in.
      */
     fun clearPhoto() {
@@ -85,7 +84,7 @@ object StoryMusic {
         version++
     }
 
-    // [songs] put under the app's own list [key] (PHOTO, HOLIDAY), shown.
+    // [songs] put under the app's own list [key] (PHOTO), shown.
     private fun publish(key: String, songs: List<Song>): List<Song> {
         synchronized(lists) { lists[key] = songs }
         version++
@@ -410,28 +409,26 @@ object StoryMusic {
         private set
 
     /**
-     * The songs of the [holidays] the photo's in, under [HOLIDAY], most relevant first, as they come:
-     * asked for as soon as the music panel is open, they show while Facebook writes the photo's
-     * description, where the photo's own songs wait (written about 11 s after the photo reached the
-     * editor, read on the phone 2026-12-11). None for no holiday.
+     * Asks Facebook for the songs of the [holidays] the photo's in as soon as the music panel is open,
+     * shown nowhere: a photo that shows a holiday (a lit Hanukkiah) has its search first among its
+     * own ([PhotoTags.searchesFor]), and [answers] then takes the answer already come instead of
+     * waiting for it once Facebook has written the photo's description (about 11 s after the photo
+     * reached the editor, the phone 2026-12-11). A photo only shared in a holiday (flowers in
+     * Hanukkah) gets no holiday songs (the user, 2026-12-11).
      */
-    suspend fun holidaySongs(holidays: Set<Holiday>): List<Song> {
+    suspend fun askHolidays(holidays: Set<Holiday>) {
         val searches = PhotoTags.holidaySearches(holidays)
-        if (searches.isEmpty()) return emptyList()
+        if (searches.isEmpty()) return
         val started = System.currentTimeMillis()
-        fun show(given: List<List<Song>?>) = publish(HOLIDAY, PhotoTags.forPhoto(given.map { it.orEmpty() }, emptyList()))
-        return show(answers(searches) { show(it) })
-            .also { Log.d(TAG, "Music for the holidays (${holidays.joinToString()}): ${it.size} songs after ${System.currentTimeMillis() - started} ms") }
+        val songs = answers(searches).sumOf { it.size }
+        Log.d(TAG, "Music for the holidays (${holidays.joinToString()}): $songs songs ready after ${System.currentTimeMillis() - started} ms")
     }
 
     /** The list of [songs] the photo's are under. */
     const val PHOTO = "#photo"
 
-    /** The list of [songs] the photo's holidays' are under. */
-    const val HOLIDAY = "#holiday"
-
     // The lists the app makes itself, not Facebook's answers.
-    private val MADE = setOf(PHOTO, HOLIDAY)
+    private val MADE = setOf(PHOTO)
 
     /** How long a story's clip of a song plays (Facebook's preview plays it over and over; read 2026-11-18). */
     const val CLIP_MS = 15_000L

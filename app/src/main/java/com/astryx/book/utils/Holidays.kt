@@ -30,7 +30,8 @@ object Holidays {
     private val DAYS = mapOf(
         // Its eight days from 25 Kislev (2026: candles from December 4 to 12).
         Holiday.HANUKKAH to Days(1, 7) { hebrew(it, HebrewCalendar.KISLEV, 25) },
-        Holiday.CHRISTMAS to Days(24, 1) { fixed(it, MonthDay.of(12, 25)) },
+        // From December 15 (from the 1st, a flower photo of the 11th got Christmas songs: too early, the user).
+        Holiday.CHRISTMAS to Days(10, 1) { fixed(it, MonthDay.of(12, 25)) },
         Holiday.NEW_YEAR to Days(0, 1) { fixed(it, MonthDay.of(12, 31)) },
         Holiday.VALENTINES to Days(2, 0) { fixed(it, MonthDay.of(2, 14)) },
         Holiday.HALLOWEEN to Days(7, 0) { fixed(it, MonthDay.of(10, 31)) },

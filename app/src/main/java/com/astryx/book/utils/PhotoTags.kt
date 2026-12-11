@@ -80,7 +80,12 @@ object PhotoTags {
         Scene("night, moon, stars", "moonlight", DREAMY, CHILL),
         Scene("candle, candlelight, fireplace, campfire, lantern", "candlelight", DREAMY, PEACEFUL, CHILL),
         Scene("city, skyscraper, street, cityscape", "city", GROOVY, UPBEAT),
-        Scene("flower, blossom, bloom, tulip, daisy, daffodil, narcissus, sunflower, bouquet, garden", "flowers", BRIGHT, CAREFREE, PEACEFUL),
+        // Facebook may name only the plant ("May be an image of Lewisia", a photo it had called "pasque
+        // flower and Lewisia" earlier that day, the phone 2026-12-11): flowers by name too.
+        Scene("flower, blossom, bloom, bouquet, garden, tulip, daisy, daisies, daffodil, narcissus, sunflower, lewisia, crocus, " +
+            "anemone, orchid, lily, lilies, poppy, poppies, peony, peonies, lavender, hibiscus, magnolia, iris, lotus, jasmine, " +
+            "marigold, carnation, hydrangea, dahlia, chrysanthemum, camellia, azalea, begonia, geranium, petunia, cyclamen, " +
+            "gerbera, freesia, zinnia, snowdrop, hyacinth, bluebell, buttercup, primrose, lilac, wildflower", "flowers", BRIGHT, CAREFREE, PEACEFUL),
         Scene("mountain, lake, river, forest, tree, nature, grass, plant, field, sky, cloud, hiking, outdoors, waterfall, park", null, PEACEFUL, CAREFREE, DREAMY),
         Scene("smiling, people, person, friends, selfie, group, laughing", null, HAPPY, BRIGHT),
     )

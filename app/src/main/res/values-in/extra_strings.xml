@@ -165,7 +165,6 @@
     <string name="native_share_music_search">Cari musik</string>
     <string name="native_share_music_for_you">Untuk Anda</string>
     <string name="native_share_music_for_photo">Untuk foto ini</string>
-    <string name="native_share_music_for_holiday">Lagu hari raya</string>
     <string name="native_share_music_loading">Memuat lagu…</string>
     <string name="native_share_music_none">Tidak ada lagu</string>
     <string name="native_share_music_play">Putar %1$s</string>

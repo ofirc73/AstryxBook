@@ -1,5 +1,4 @@
 package com.astryx.book.ui.screens
-import androidx.annotation.StringRes
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.activity.compose.BackHandler
@@ -161,40 +160,32 @@ private fun Songs(playback: Playback?, actions: MusicActions) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp).testTag("musicSearch"),
     )
     // Read through StoryMusic.version: the songs come from the page as its answers arrive. Before a
-    // search, the photo's songs (when its caption gave some), then its holidays' (those not among
-    // the photo's: shown at once, while Facebook writes the photo's description), above For you.
-    val (songs, sections) = StoryMusic.version.let {
-        val forPhoto = if (searched.isEmpty()) StoryMusic.songs(StoryMusic.PHOTO).orEmpty() else emptyList()
-        val forHoliday = if (searched.isEmpty()) StoryMusic.songs(StoryMusic.HOLIDAY).orEmpty().filter { song -> forPhoto.none { it.id == song.id } } else emptyList()
-        StoryMusic.songs(searched) to listOf(
-            SongSection(R.string.native_share_music_for_photo, forPhoto, "photo:", "musicForPhoto"),
-            SongSection(R.string.native_share_music_for_holiday, forHoliday, "holiday:", "musicForHoliday"),
-        ).filter { it.songs.isNotEmpty() }
+    // search, the photo's songs (when its caption gave some) above For you.
+    val (songs, forPhoto) = StoryMusic.version.let {
+        StoryMusic.songs(searched) to if (searched.isEmpty()) StoryMusic.songs(StoryMusic.PHOTO).orEmpty() else emptyList()
     }
     when {
-        songs == null && sections.isEmpty() -> Waiting(stringResource(R.string.native_share_music_loading))
-        songs.isNullOrEmpty() && sections.isEmpty() -> Waiting(stringResource(R.string.native_share_music_none), spinner = false)
+        songs == null && forPhoto.isEmpty() -> Waiting(stringResource(R.string.native_share_music_loading))
+        songs.isNullOrEmpty() && forPhoto.isEmpty() -> Waiting(stringResource(R.string.native_share_music_none), spinner = false)
         else -> LazyColumn(Modifier.fillMaxSize().testTag("musicSongs")) {
-            // A song can be in two lists: each row keyed by its list too.
+            // A song can be in both lists: each row keyed by its list too.
             fun section(list: List<Song>, key: String) = items(list, key = { "$key${it.id}" }) { song ->
                 SongRow(song, playback?.takeIf { it.songId == song.id && !it.paused }?.ms, actions)
             }
-            // The first title keeps its key when songs come in under it: a list keeps its first row
-            // in place, so a new row above it would stay out of sight.
-            sections.forEachIndexed { i, it ->
-                item(key = if (i == 0) "title" else "${it.key}title") { SectionTitle(stringResource(it.title), Modifier.testTag(it.tag)) }
-                section(it.songs, it.key)
+            // The first title keeps its key when the photo's songs come in under it: a list keeps
+            // its first row in place, so a new row above it would stay out of sight.
+            if (searched.isEmpty()) item(key = "title") {
+                if (forPhoto.isEmpty()) SectionTitle(stringResource(R.string.native_share_music_for_you))
+                else SectionTitle(stringResource(R.string.native_share_music_for_photo), Modifier.testTag("musicForPhoto"))
             }
-            if (searched.isEmpty()) item(key = if (sections.isEmpty()) "title" else "forYouTitle") {
-                SectionTitle(stringResource(R.string.native_share_music_for_you))
+            if (forPhoto.isNotEmpty()) {
+                section(forPhoto, "photo:")
+                item(key = "forYouTitle") { SectionTitle(stringResource(R.string.native_share_music_for_you)) }
             }
             section(songs.orEmpty(), "list:")
         }
     }
 }
-
-// A list of songs the app made itself, under its [title]; [key] keys its rows, [tag] its title.
-private class SongSection(@StringRes val title: Int, val songs: List<Song>, val key: String, val tag: String)
 
 @Composable
 private fun SectionTitle(text: String, modifier: Modifier = Modifier) {

@@ -255,21 +255,21 @@ class StoryMusicTest {
         page.cancel()
     }
 
-    // The holidays' songs: their searches asked for at once, under HOLIDAY, the first holiday's first;
-    // none without a holiday; forgotten with the photo's when another photo goes into the editor.
+    // The holidays' searches asked for at once and shown nowhere; a photo that shows the holiday (its
+    // candles) gets them first, one only shared in it (flowers) none.
     @Test
-    fun aPhotosHolidaysSongs_comeFromTheirSearches_underHoliday() = runBlocking {
+    fun theHolidaysSongs_goOnlyToAPhotoThatShowsTheHoliday() = runBlocking {
         StoryMusic.clear()
-        val panel = Panel(found = mapOf("hanukkah" to listOf("h1", "h2"), "christmas" to listOf("c1", "h2")))
+        val panel = Panel(found = mapOf("hanukkah" to listOf("h1", "h2"), "flowers" to listOf("f1"), "candlelight" to listOf("l1")))
         val page = page(Strip(3821.0, 0.0), panel)
-        assertEquals(emptyList<String>(), StoryMusic.holidaySongs(emptySet()).map { it.id })
-        assertEquals(null, StoryMusic.songs(StoryMusic.HOLIDAY))
-        val songs = StoryMusic.holidaySongs(setOf(Holiday.CHRISTMAS, Holiday.HANUKKAH)).map { it.id }
+        StoryMusic.askHolidays(setOf(Holiday.HANUKKAH))
+        assertEquals(listOf("h1", "h2"), StoryMusic.songs("hanukkah")?.map { it.id })
+        assertEquals(null, StoryMusic.songs(StoryMusic.PHOTO))
+        val flowers = StoryMusic.photoSongs("May be an image of Lewisia", setOf(Holiday.HANUKKAH)).map { it.id }
+        val candles = StoryMusic.photoSongs("May be an image of candle holder", setOf(Holiday.HANUKKAH)).map { it.id }
         page.cancel()
-        assertEquals(listOf("h2", "h1", "c1"), songs)
-        assertEquals(songs, StoryMusic.songs(StoryMusic.HOLIDAY)?.map { it.id })
-        StoryMusic.clearPhoto()
-        assertEquals(null, StoryMusic.songs(StoryMusic.HOLIDAY))
+        assertEquals(listOf("f1"), flowers)
+        assertEquals(listOf("h1", "h2", "l1"), candles)
     }
 
     // The music panel open as soon as it shows after the tool's click, not a second on (a fixed wait

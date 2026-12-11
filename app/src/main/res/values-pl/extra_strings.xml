@@ -180,7 +180,6 @@
     <string name="native_share_music_search">Szukaj muzyki</string>
     <string name="native_share_music_for_you">Dla Ciebie</string>
     <string name="native_share_music_for_photo">Do tego zdjęcia</string>
-    <string name="native_share_music_for_holiday">Piosenki świąteczne</string>
     <string name="native_share_music_loading">Wczytywanie utworów…</string>
     <string name="native_share_music_none">Nie znaleziono utworów</string>
     <string name="native_share_music_play">Odtwórz %1$s</string>
