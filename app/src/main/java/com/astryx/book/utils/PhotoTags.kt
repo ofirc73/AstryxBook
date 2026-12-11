@@ -50,7 +50,9 @@ object PhotoTags {
 
     private val SCENES = listOf(
         Scene("christmas, santa, ornament, wreath, reindeer", CHRISTMAS, WINTER),
-        Scene("birthday, cake, balloon, candle, cupcake", BIRTHDAY, CELEBRATORY),
+        // Lit candles alone aren't a birthday (a Hanukkah menorah got birthday songs, 2026-12-11).
+        Scene("menorah, hanukkah, dreidel, diwali, diya, kwanzaa, ramadan, eid", CELEBRATORY, PEACEFUL),
+        Scene("birthday, cake, balloon, cupcake", BIRTHDAY, CELEBRATORY),
         Scene("wedding, bride, groom, kissing, couple, heart, rose", LOVE, ROMANTIC),
         Scene("party, fireworks, confetti, concert, stage, crowd, nightclub, dancing, disco, festival", PARTY, DANCY, ENERGETIC),
         Scene("snow, ski, skiing, snowman, snowboard, winter", WINTER, PEACEFUL),
@@ -66,8 +68,10 @@ object PhotoTags {
         Scene("food, dessert, pizza, burger, meal, dish, ice cream, fruit, cookie", GROOVY, HAPPY),
         Scene("wine, beer, cocktail, drink, bar", GROOVY, CHILL),
         Scene("night, moon, stars", DREAMY, CHILL),
+        Scene("candle, candlelight, fireplace, campfire, lantern", DREAMY, PEACEFUL, CHILL),
         Scene("city, skyscraper, street, cityscape", GROOVY, UPBEAT),
-        Scene("mountain, lake, river, forest, tree, nature, grass, flower, plant, field, garden, sky, cloud, hiking, outdoors, waterfall, park", PEACEFUL, CAREFREE, DREAMY),
+        Scene("flower, blossom, bloom, tulip, daisy, daffodil, narcissus, sunflower, bouquet, garden", BRIGHT, CAREFREE, PEACEFUL),
+        Scene("mountain, lake, river, forest, tree, nature, grass, plant, field, sky, cloud, hiking, outdoors, waterfall, park", PEACEFUL, CAREFREE, DREAMY),
         Scene("smiling, people, person, friends, selfie, group, laughing", HAPPY, BRIGHT),
     )
 

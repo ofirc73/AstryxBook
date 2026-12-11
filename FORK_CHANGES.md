@@ -2784,6 +2784,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   text hands the drawn photo over; ♪ keeps the editor and its photo); `StoryMusicTest` (a description
   no longer wanted isn't asked for again). Live: `aStorysMusic_fromTheShareScreen_worksFacebooksMusicPanel`
   now runs on the photo the editor took as the screen opened.
+- **Candles alone no longer give birthday songs, and flowers get brighter ones** (the user's photos on
+  the phone, 2026-12-11, v1.60.0: a lit Hanukkah menorah got "Happy Birthday" songs; white narcissus
+  flowers got only nature's calm moods). A birthday now takes a cake, balloons or the word itself;
+  candles, candlelight and a fireplace are dreamy and peaceful; a menorah, Hanukkah, Diwali, Ramadan
+  and Eid are celebratory and peaceful; flowers (blossoms, tulips, daffodils, narcissus, a bouquet, a
+  garden) are bright and carefree (`PhotoTags`). Testing: `PhotoTagsTest` (a candle, a menorah with
+  candles, flowers); no new tag, so the live check's ask for every tag covers it unchanged.
 
 ## Edit post: Edit photos
 

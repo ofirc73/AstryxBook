@@ -49,6 +49,17 @@ class PhotoTagsTest {
         assertEquals(listOf(PhotoTags.SUNSET, PhotoTags.DREAMY), PhotoTags.forCaption("May be an image of sun", max = 2))
     }
 
+    // Read on the phone 2026-12-11: a Hanukkah menorah's lit candles got birthday songs, and white
+    // narcissus flowers only nature's calm moods.
+    @Test
+    fun candlesAlone_arentABirthday_andFlowersAreBright() {
+        assertEquals(listOf(PhotoTags.DREAMY, PhotoTags.PEACEFUL, PhotoTags.CHILL), PhotoTags.forCaption("May be an image of candle"))
+        assertEquals(listOf(PhotoTags.CELEBRATORY, PhotoTags.PEACEFUL, PhotoTags.DREAMY),
+            PhotoTags.forCaption("May be an image of menorah and candles"))
+        assertEquals(listOf(PhotoTags.BRIGHT, PhotoTags.CAREFREE, PhotoTags.PEACEFUL), PhotoTags.forCaption("May be an image of daffodil and flowers"))
+        assertEquals(listOf(PhotoTags.BRIGHT, PhotoTags.CAREFREE, PhotoTags.PEACEFUL), PhotoTags.forCaption("May be an image of flower and nature"))
+    }
+
     @Test
     fun songLists_areTakenInTurn_eachSongOnce() {
         fun songs(vararg ids: String) = ids.map { Song(it, it, "", "", 0) }
