@@ -2857,6 +2857,32 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   January; no live check: it doesn't depend on Facebook), `PhotoTagsTest` (a candle holder in and out
   of Hanukkah), `StoryMusicTest` (the songs shown before a tag Facebook is slow to answer; the live
   check's ask for every search and tag covers the answers, "hanukkah" among them).
+- **The photo's songs follow the occasion: any holiday, the day the photo was taken, and what's
+  written on it** (the user: Hanukkah is one case of it). Facebook's description names what a photo
+  shows, never the occasion, so the app adds what it knows itself, nothing sent anywhere:
+  - *Holidays*: Hanukkah, Christmas, New Year's Eve, Valentine's Day, Halloween, Easter, Passover,
+    Rosh Hashanah, Ramadan, Eid (al-Fitr and al-Adha), Diwali and the Lunar New Year, each with its
+    days (from Android's own Hebrew, Islamic (Umm al-Qura) and Chinese calendars; Easter by its
+    formula; Diwali, whose calendar Android lacks, from a table of its days to 2030) and the things
+    that show it (Hanukkah: candles, a candle holder, lights; Christmas: lights, gifts, a snowman;
+    Halloween: a pumpkin, a costume; Rosh Hashanah: apples, honey, a festive table...). A photo showing
+    one in its holiday searches the holiday first ("hanukkah", "christmas", "diwali", "shana tova",
+    "eid mubarak"...); what doesn't show it (a dog in December) is as on any day (`Holidays`,
+    `PhotoTags`). Android's Chinese calendar puts some new moons a day late (2027's at 23:56 in
+    China), so the Lunar New Year counts from the day before.
+  - *The day the photo was taken* (its EXIF date, `Holidays.takenOn`) counts as well as today: a
+    Hanukkah photo shared a week later still gets Hanukkah songs. A screenshot or a saved image
+    without one counts by today only.
+  - *What's written on the photo* (the share screen's texts) is the first search, in any language
+    ("Happy Hanukkah", "חג שמח"), when short (5 words, 40 characters; a sentence finds songs sharing
+    a word with it, so a short layer of its own is taken instead, else none); with a text the photo
+    gets songs even when Facebook never described it.
+  Up to three searches now (eight songs each) before the moods' tag songs. Testing: `HolidaysTest`
+  (each calendar's holidays against their published days, 2026 and 2027; days in several holidays;
+  a photo's EXIF day; no live check: it doesn't depend on Facebook), `PhotoTagsTest` (what shows a
+  holiday searches it first, in and out of it; the written text first, short only); the live check
+  asks Facebook for every holiday's search too (`PhotoTags.SEARCHES`). The holidays' searches' songs
+  weren't read when this was written (the PC was in standby).
 
 ## Edit post: Edit photos
 

@@ -569,8 +569,10 @@ user-visible change.
   it; the layer shown under the screen doesn't turn the phone, `turnsScreen`) read as a search per
   scene (`PhotoTags` `Scene.search`: well-known songs, "flowers" gives Miley Cyrus; a raw word can
   miss, "narcissus" gave songs about narcissists) and as music tags (their moods: mostly library
-  songs; during Hanukkah, `Holidays.isHanukkah`, candles are Hanukkah's: Facebook calls a lit
-  Hanukkiah a "candle holder"), the searches' first ten each before the tags' (`forPhoto`, shown
+  songs; in a holiday of today or of the day the photo was taken, by its EXIF, `Holidays`, from
+  Android's Hebrew, Islamic and Chinese calendars, what shows it searches the holiday first:
+  Facebook calls a lit Hanukkiah a "candle holder"; a short text written on the photo, any
+  language, before all, `PhotoTags.textSearch`), the searches' (three at most) first eight each before the tags' (`forPhoto`, shown
   once the searches' have come, then as the rest come; the log times each step from the ♪ tap);
   each asked for with the
   panel's own request (`askSearch`: its `params.search_text`, nothing typed; `askTag`), a tag's

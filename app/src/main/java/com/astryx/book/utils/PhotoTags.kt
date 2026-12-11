@@ -85,15 +85,28 @@ object PhotoTags {
         Scene("smiling, people, person, friends, selfie, group, laughing", null, HAPPY, BRIGHT),
     )
 
-    // During Hanukkah ([Holidays.isHanukkah]), candles are its first: Facebook describes a lit
-    // Hanukkiah as a "candle holder" (read on the phone 2026-12-11), which no word tells from another.
-    private val HANUKKAH_CANDLES = Scene("candle, candlelight, candelabra, candlestick", "hanukkah", CELEBRATORY, PEACEFUL)
+    // In a holiday ([Holidays]), what in a photo shows it: its scene comes first. Facebook describes
+    // what a photo shows, never the occasion (a lit Hanukkiah: "candle holder", the phone 2026-12-11).
+    private val HOLIDAY_SCENES = mapOf(
+        Holiday.HANUKKAH to Scene("candle, candlelight, candelabra, candlestick, menorah, dreidel, lights", "hanukkah", CELEBRATORY, PEACEFUL),
+        Holiday.CHRISTMAS to Scene("christmas, lights, gift, present, snowman, stocking, ornament", "christmas", CHRISTMAS, WINTER),
+        Holiday.NEW_YEAR to Scene("fireworks, champagne, confetti, sparkler, party", "new year", PARTY, CELEBRATORY),
+        Holiday.VALENTINES to Scene("heart, rose, bouquet, couple, chocolate, kissing", "valentine", LOVE, ROMANTIC),
+        Holiday.HALLOWEEN to Scene("pumpkin, costume, skull, ghost, mask, candy", "halloween", FUN, PARTY),
+        Holiday.EASTER to Scene("egg, bunny, rabbit, chick", "easter", HAPPY, BRIGHT),
+        Holiday.PASSOVER to Scene("table, meal, food, wine, family", "passover", FAMILY, CELEBRATORY),
+        Holiday.ROSH_HASHANAH to Scene("apple, honey, pomegranate, table, meal, food, wine, family", "shana tova", FAMILY, CELEBRATORY),
+        Holiday.RAMADAN to Scene("lantern, crescent, moon, table, meal, food, family, mosque", "ramadan", PEACEFUL, FAMILY),
+        Holiday.EID to Scene("lantern, crescent, table, meal, food, dessert, family, mosque", "eid mubarak", CELEBRATORY, FAMILY),
+        Holiday.DIWALI to Scene("candle, lamp, diya, lights, fireworks, rangoli", "diwali", CELEBRATORY, BRIGHT),
+        Holiday.LUNAR_NEW_YEAR to Scene("lantern, dragon, fireworks, envelope", "chinese new year", CELEBRATORY, HAPPY),
+    )
 
     /** Every tag a caption can give (the live checks ask Facebook for each). */
-    val ALL: List<MusicTag> = SCENES.flatMap { it.tags.toList() }.distinct()
+    val ALL: List<MusicTag> = (HOLIDAY_SCENES.values + SCENES).flatMap { it.tags.toList() }.distinct()
 
     /** Every search a caption can give (the live checks ask Facebook for each). */
-    val SEARCHES: List<String> = SCENES.mapNotNull { it.search }.distinct()
+    val SEARCHES: List<String> = (HOLIDAY_SCENES.values + SCENES).mapNotNull { it.search }.distinct()
 
     /**
      * Whether [caption] is a description Facebook wrote ("May be ..."), not its stand-in for a photo
@@ -113,18 +126,35 @@ object PhotoTags {
         return named.split(Regex(",\\s*|\\s+and\\s+")).map { it.trim().trimEnd('.').lowercase() }.filter { it.isNotEmpty() }
     }
 
-    /** The tags for the photo [caption] describes, at most [max]: the scene's first ([hanukkah]: in Hanukkah). */
-    fun forCaption(caption: String, max: Int = MAX_TAGS, hanukkah: Boolean = false): List<MusicTag> =
-        scenes(caption, hanukkah).flatMap { it.tags.toList() }.distinct().take(max)
+    /** The tags for the photo [caption] describes, at most [max]: the scene's first, a [holidays]' before all. */
+    fun forCaption(caption: String, max: Int = MAX_TAGS, holidays: Set<Holiday> = emptySet()): List<MusicTag> =
+        scenes(caption, holidays).flatMap { it.tags.toList() }.distinct().take(max)
 
-    /** What to search Facebook's music for, for the photo [caption] describes, at most [max]: the scene's first. */
-    fun searchesFor(caption: String, max: Int = MAX_SEARCHES, hanukkah: Boolean = false): List<String> =
-        scenes(caption, hanukkah).mapNotNull { it.search }.distinct().take(max)
+    /**
+     * What to search Facebook's music for, for the photo [caption] describes, at most [max]: the
+     * words written on it first ([texts], [textSearch]), then a [holidays]' it shows, then its
+     * scenes'.
+     */
+    fun searchesFor(caption: String, max: Int = MAX_SEARCHES, holidays: Set<Holiday> = emptySet(), texts: List<String> = emptyList()): List<String> =
+        (listOfNotNull(textSearch(texts)) + scenes(caption, holidays).mapNotNull { it.search }).distinct().take(max)
 
-    // The scenes [caption]'s concepts are of, in SCENES' order (Hanukkah's candles first in it).
-    private fun scenes(caption: String, hanukkah: Boolean): List<Scene> {
+    /**
+     * The words written on a photo ([texts], its text layers), as a search: "Happy Hanukkah", "חג
+     * שמח", in any language, said by its maker. Only a short one ([TEXT_WORDS] words, [TEXT_CHARS]
+     * characters): a sentence finds songs that share a word with it. All the layers together, else
+     * the first that's short enough; null for none.
+     */
+    fun textSearch(texts: List<String>): String? {
+        fun short(text: String) = text.split(' ').size <= TEXT_WORDS && text.length <= TEXT_CHARS
+        val written = texts.map { it.replace(Regex("\\s+"), " ").trim() }.filter { it.isNotEmpty() }
+        return written.joinToString(" ").takeIf { it.isNotEmpty() && short(it) } ?: written.firstOrNull(::short)
+    }
+
+    // The scenes [caption]'s concepts are of: the [holidays]' (in Holiday's order), then SCENES'.
+    private fun scenes(caption: String, holidays: Set<Holiday>): List<Scene> {
         val concepts = concepts(caption)
-        return (listOfNotNull(HANUKKAH_CANDLES.takeIf { hanukkah }) + SCENES).filter { scene -> concepts.any { scene.pattern.containsMatchIn(it) } }
+        val scenes = Holiday.entries.filter { it in holidays }.mapNotNull { HOLIDAY_SCENES[it] } + SCENES
+        return scenes.filter { scene -> concepts.any { scene.pattern.containsMatchIn(it) } }
     }
 
     /**
@@ -150,7 +180,9 @@ object PhotoTags {
      * them all are shown.
      */
     const val MAX_TAGS = 3
-    const val MAX_SEARCHES = 2
-    const val SEARCH_SONGS = 10
+    const val MAX_SEARCHES = 3
+    const val SEARCH_SONGS = 8
+    private const val TEXT_WORDS = 5
+    private const val TEXT_CHARS = 40
     const val MAX_SONGS = 30
 }
