@@ -119,7 +119,9 @@ fun installShareMediaBridge(webView: WebView, context: Context) {
                 webView.loadUrl(FEED_COMPOSER_PAGE_URL)
             }
             "failed" -> {
-                Log.w("Astryxbook", "Share: the page didn't take the files (${msg.optString("reason")})")
+                // why: share_media.js's account of it ("box notOpened, then no Photo button at /groups/…").
+                val why = msg.optString("why").let { if (it.isEmpty()) "" else ": $it" }
+                Log.w("Astryxbook", "Share: the page didn't take the files (${msg.optString("reason")}$why)")
                 val text = if (msg.optString("reason") == "noComposer") R.string.share_media_no_composer
                 else R.string.share_media_failed
                 Toast.makeText(context, text, Toast.LENGTH_LONG).show()

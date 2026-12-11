@@ -1699,6 +1699,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
     Testing: `ShareMediaJsTest` (`group_opensItsComposerFromItsBox_andGivesItEveryPhotoAtOnce`;
     the Photo button fallback in the other group tests); live
     `sharingPhotosToAGroup_opensItsComposerWithThemAll`, which now also checks the app tapped the box.
+  - **A share that finds no composer says why in the log** (2026-12-11): the daily check's group
+    share failed once (`noComposer`, 8 s after the group loaded; it passed twice on a fresh emulator
+    right after), and neither the log nor the check said what had happened. `share_media.js` now
+    tells the app what it looked for and where, logged after the reason: `Share: the page didn't
+    take the files (noComposer: box notOpened, then no Photo button at /groups/…/)`. The live check's
+    failure message now reads the page when the wait fails, not before (it showed the Groups list
+    the check had just left). Testing: `ShareMediaJsTest` (`feed_withoutAComposer_saysSo`,
+    `group_whenTheBoxOpensNoComposer_andThePhotoButtonIsGone_saysWhy`); live, the same group share
+    check, whose failure now names the page then.
   - Reels (one video): m.facebook.com sends reel creation to the Facebook app, so the layer opens
     the desktop site's reels page (`www.facebook.com/reels/create`, which redirects to `/reel/`),
     laid out wide like the story creator; for a reel share the layer keeps that page instead of

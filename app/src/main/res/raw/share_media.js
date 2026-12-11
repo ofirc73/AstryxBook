@@ -451,9 +451,15 @@
     });
   }
 
-  // Every file to button's file input.
-  function giveAll(button) {
-    if (!button) { send({ call: 'failed', reason: 'noComposer' }); return; }
+  // Every file to button's file input. Without one, the app is told why, for its log: [after], the
+  // box's reason when the composer opened from it came first (composerFromBox), and the page's path
+  // (2026-12-11: a group share's "noComposer" alone didn't say whether the box was ever tapped).
+  function giveAll(button, after) {
+    if (!button) {
+      send({ call: 'failed', reason: 'noComposer',
+        why: (after ? after + ', then ' : '') + 'no Photo button at ' + window.location.pathname });
+      return;
+    }
     receiveFiles('all', function (files) {
       if (!files.length) { send({ call: 'finished' }); return; }
       answerFileClick(button, files);
@@ -482,7 +488,9 @@
   function shareToGroup() {
     waitFor(groupPhotoButton, GROUP_PICK_MS, function (button) {
       if (!button) return;
-      composerFromBox(giveAll, function () { giveAll(groupPhotoButton() || (onComposerPage() ? addPhotoButton() : null)); });
+      composerFromBox(giveAll, function (reason) {
+        giveAll(groupPhotoButton() || (onComposerPage() ? addPhotoButton() : null), 'box ' + reason);
+      });
     });
   }
 
