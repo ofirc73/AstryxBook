@@ -114,6 +114,15 @@ function Get-StandbyMinutes($Events, [datetime]$Start, [datetime]$End) {
     [int][Math]::Round($minutes)
 }
 
+# Whether the checks never started because the app's process didn't start in time ($Output, the
+# test runner's text: "Process ProcessRecord{...} failed to attach"). On 2026-12-11 the 4:00 run
+# cold-booted the emulator with the PC in Modern Standby: Android's own apps froze for the first
+# minute after boot (Play services, the phone app, the media provider: ANRs, killed), and the debug
+# app's process, started at 04:13, never attached. canary.ps1 runs the checks once more then.
+function Test-AttachFailed([string]$Output) {
+    $Output -match 'shortMsg=failed to attach'
+}
+
 # What a finished run's checks ($Output, the test runner's text) say failed, or '' when they
 # passed: the failing checks and their messages, without stack traces (a crash's line follows the
 # passed checks' dots, and the class's name when it crashed in the first check). Every check stops

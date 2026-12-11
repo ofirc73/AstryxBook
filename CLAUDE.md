@@ -170,7 +170,10 @@ user-visible change.
   again. A failed run's issue says the minutes it spent in standby (`Get-StandbyMinutes`), as a
   fact. A cold-booted emulator's Play Store updates apps a few minutes in, and an update of Android
   System WebView stops the app under test ("Process crashed"; the device log names
-  `installPackageLI`, 2026-12-08): rerun before chasing those failures. It reports through
+  `installPackageLI`, 2026-12-08): rerun before chasing those failures. A cold boot in standby (the 4:00
+  run's usual case) starved Android's own apps for a minute (ANRs) and the debug app's process
+  "failed to attach", so no check ran (2026-12-11): the checks then run once more two minutes on
+  (`Test-AttachFailed`), with a `[attach]` note. It reports through
   `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
   reel check's second Home) prints a `CANARY NOTE:` line (`note(key, …)`), listed in the issue; the

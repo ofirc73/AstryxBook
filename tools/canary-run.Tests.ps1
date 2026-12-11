@@ -98,6 +98,20 @@ Describe 'Get-StandbyMinutes' {
 
 }
 
+Describe 'Test-AttachFailed' {
+
+    It "is true when the app's process never attached (the 2026-12-11 run's output)" {
+        $output = "INSTRUMENTATION_RESULT: longMsg=Process ProcessRecord{73ff5db 3531:com.astryx.book.test/u0a218} failed to attach`n" +
+            "INSTRUMENTATION_RESULT: shortMsg=failed to attach`nINSTRUMENTATION_CODE: 0"
+        Test-AttachFailed $output | Should Be $true
+    }
+
+    It 'is false when the checks ran, passing or failing' {
+        Test-AttachFailed "....`nOK (63 tests)" | Should Be $false
+        Test-AttachFailed "..E`nTests run: 63,  Failures: 2" | Should Be $false
+    }
+}
+
 Describe 'Get-ChecksFailure' {
 
     It 'says nothing when the checks passed' {
