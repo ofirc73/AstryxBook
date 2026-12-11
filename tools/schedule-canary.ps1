@@ -8,16 +8,18 @@
   The check runs on this PC's emulator, where the debug app is logged in to the test account
   (log in by hand once): no cookies to copy, so nothing to renew. GitHub's emulators replayed that
   login's cookies from a new machine each run, and Facebook ended the session every few days.
-  The task runs while you're logged on, hidden. It starts at -At and at every logon and unlock,
-  and the run (canary.ps1 -Daily) goes once a day, from -At on, locked or asleep alike: this
-  laptop's Modern Standby keeps the network and runs it (all checks passed in 13 minutes there,
-  2026-12-08). The task doesn't wake the PC (its wake came 46 minutes late, 2026-12-04 to -07) and
-  nothing keeps it awake; a PC switched off or hibernating at -At runs it when it's back (logon,
-  unlock, StartWhenAvailable). A run takes about 15-25 minutes; it starts the emulator headless and
-  stops it after (an emulator already running is used and left running).
+  The task runs while you're logged on, hidden. It starts at every logon and unlock and at
+  $DailyFallback (canary-run.ps1), and the run (canary.ps1 -Daily) goes once a day, from $DailyFrom
+  on: at the day's first logon or unlock, or at the fallback time on a day with none by then.
+  Once started it runs on locked or asleep: this laptop's Modern Standby keeps the network (all
+  checks passed in 13 minutes there, 2026-12-08), but after a night in it the emulator was starved
+  (a 4:00 start, 2026-12-11). The task doesn't wake the PC (its wake came 46 minutes late,
+  2026-12-04 to -07) and nothing keeps it awake; a PC switched off or hibernating at the fallback
+  time runs it when it's back (StartWhenAvailable). A run takes about 15-25 minutes; it starts the
+  emulator headless and stops it after (an emulator already running is used and left running).
+  canary.ps1 reads $DailyFrom from main's copy as it runs; re-run this after changing the
+  fallback time or the arguments.
 
-.PARAMETER At
-  The time of day, local, the run may start from (default: $DailyAt in canary-run.ps1).
 .PARAMETER Chat
   The test account's chat for the Messages layer checks (canary.ps1 -Chat).
 .PARAMETER Pin
@@ -27,15 +29,13 @@
   Takes the task off.
 #>
 param(
-    [string]$At = '', # $DailyAt when not given
     [string]$Chat = '',
     [string]$Pin = '',
     [switch]$Remove
 )
 
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot\canary-run.ps1" # $DailyAt, $CanaryTask, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Update-CanaryWorktree
-if (-not $At) { $At = $DailyAt }
+. "$PSScriptRoot\canary-run.ps1" # $DailyFrom, $DailyFallback, $CanaryTask, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Update-CanaryWorktree
 
 if ($Remove) {
     Unregister-ScheduledTask -TaskName $CanaryTask -Confirm:$false
@@ -47,22 +47,22 @@ if ($Remove) {
 # newest main by -FromMain before each run (Update-CanaryWorktree).
 Write-Host "Moving $CanaryWorktree to main: $(Update-CanaryWorktree $CanaryRepo $CanaryWorktree)"
 $canary = Join-Path $CanaryWorktree 'tools\canary.ps1'
-$arguments = "-NoProfile -WindowStyle Hidden -File `"$canary`" -FromMain -Daily -NotBefore $At" +
+$arguments = "-NoProfile -WindowStyle Hidden -File `"$canary`" -FromMain -Daily" +
     $(if ($Chat) { " -Chat `"$Chat`"" } else { '' }) +
     $(if ($Pin) { " -Pin `"$Pin`"" } else { '' })
 $action = New-ScheduledTaskAction -Execute (Get-Command pwsh).Source -Argument $arguments -WorkingDirectory (Split-Path $canary -Parent)
-# At its time, and at each logon and unlock (canary.ps1 -Daily decides whether a start runs).
+# At each logon and unlock, and at the fallback time (canary.ps1 -Daily decides whether a start runs).
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $unlockClass = Get-CimClass -Namespace ROOT\Microsoft\Windows\TaskScheduler -ClassName MSFT_TaskSessionStateChangeTrigger
 $triggers = @(
-    (New-ScheduledTaskTrigger -Daily -At $At),
     (New-ScheduledTaskTrigger -AtLogOn -User $user),
-    (New-CimInstance -CimClass $unlockClass -ClientOnly -Property @{ StateChange = 8; UserId = $user }) # 8: session unlock
+    (New-CimInstance -CimClass $unlockClass -ClientOnly -Property @{ StateChange = 8; UserId = $user }), # 8: session unlock
+    (New-ScheduledTaskTrigger -Daily -At $DailyFallback)
 )
 $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfNetworkAvailable -MultipleInstances IgnoreNew `
     -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive
 Register-ScheduledTask -TaskName $CanaryTask -Action $action -Trigger $triggers -Settings $settings -Principal $principal `
     -Description 'Runs Astryxbook''s live checks against Facebook on the emulator and reports to GitHub (tools/canary.ps1).' -Force | Out-Null
-Write-Host "Registered '$CanaryTask': daily from $At, locked or asleep alike. Logs: $CanaryLogDir"
+Write-Host "Registered '$CanaryTask': at the first logon or unlock from $DailyFrom, else at $DailyFallback. Logs: $CanaryLogDir"
 Write-Host "Run it now: Start-ScheduledTask -TaskName '$CanaryTask'"

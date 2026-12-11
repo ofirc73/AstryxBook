@@ -124,12 +124,13 @@ user-visible change.
   (`aPostThenAReelFromAChat_backEndsOnTheFeed_withNothingLeftBehind`) catches one flow breaking the
   next (v1.35.16 shipped a reel that replayed on every Back that way). The daily check runs on the
   owner's PC since 2026-11-01: a Windows scheduled task (`tools/schedule-canary.ps1`, registers it;
-  `-Remove`) runs `tools/canary.ps1 -FromMain -Daily -Chat … -Pin …` once a day: started at 4:00
-  (since 2026-12-10, so the result is in by morning; 11:30 before; `$DailyAt` in
-  `tools/canary-run.ps1`, with the check's other shared values) and at every logon and unlock, a
-  run goes only from 4:00 on, once a day, locked or asleep alike
-  (`Get-DailySkipReason`: this laptop's Modern Standby keeps the network and ran a whole run, all
-  passing, in 13 minutes, 2026-12-08; waiting for an unlock, 12-07, skipped the days the user was away)
+  `-Remove`) runs `tools/canary.ps1 -FromMain -Daily -Chat … -Pin …` once a day: at the first logon
+  or unlock from 4:00 on, or at 11:30 on a day with none by then (since 2026-12-11; `$DailyFrom`
+  and `$DailyFallback` in `tools/canary-run.ps1`, with the check's other shared values;
+  `Get-DailySkipReason`), and once started it runs on locked or asleep (this laptop's Modern Standby
+  keeps the network and ran a whole run, all passing, in 13 minutes, 2026-12-08; waiting for an
+  unlock alone, 12-07, skipped the days the user was away; a 4:00 start, 12-11, failed: after hours
+  of night-time standby the emulator was starved, Android's own apps froze, a rerun's never came up),
   from the check's worktree `../astryx-canary`: `-FromMain` moves it to the newest `origin/main` and
   runs its copy (`Update-CanaryWorktree`, `tools/canary-run.ps1`), whatever branch this checkout is
   on (it ran this checkout's copy until 2026-11-30, and a fix merged to main waited for the branch);
@@ -171,7 +172,7 @@ user-visible change.
   fact. A cold-booted emulator's Play Store updates apps a few minutes in, and an update of Android
   System WebView stops the app under test ("Process crashed"; the device log names
   `installPackageLI`, 2026-12-08): rerun before chasing those failures. A cold boot in standby (the 4:00
-  run's usual case) starved Android's own apps for a minute (ANRs) and the debug app's process
+  run of 12-11) starved Android's own apps for a minute (ANRs) and the debug app's process
   "failed to attach", so no check ran (2026-12-11): the checks then run once more two minutes on
   (`Test-AttachFailed`), with a `[attach]` note. It reports through
   `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check

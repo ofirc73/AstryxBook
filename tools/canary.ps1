@@ -51,10 +51,10 @@
   Move ../astryx-canary to the newest origin/main first and run its copy of this script (the
   scheduled task's way: it runs main's script whatever branch this checkout is on).
 .PARAMETER Daily
-  The scheduled task's run: started at its time and at every logon and unlock, it goes once a day,
-  from -NotBefore on (Get-DailySkipReason); otherwise it ends at once.
+  The scheduled task's run: started at every logon and unlock and at its fallback time, it goes
+  once a day, from -NotBefore on (Get-DailySkipReason); otherwise it ends at once.
 .PARAMETER NotBefore
-  The time of day a -Daily run may start from ($DailyAt in canary-run.ps1).
+  The time of day a -Daily run may start from ($DailyFrom in canary-run.ps1).
 .PARAMETER ChecksMinutes
   How long the checks may run before they're stopped as hung (60: with the build, the boot and a
   busy emulator's half hour, inside the scheduled task's 2 hours).
@@ -68,15 +68,15 @@ param(
     [switch]$NoIssue,
     [switch]$FromMain,
     [switch]$Daily,
-    [string]$NotBefore = '' # $DailyAt when not given
+    [string]$NotBefore = '' # $DailyFrom when not given
 )
 
 $ErrorActionPreference = 'Stop'
 $issueTitle = 'Daily Facebook check failed'
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, $ghRepo, $debugApp, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # $DailyAt, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Test-AttachFailed, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
+. "$PSScriptRoot\canary-run.ps1" # $DailyFrom, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Test-AttachFailed, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
 $env:GH_REPO = $ghRepo
-if (-not $NotBefore) { $NotBefore = $DailyAt }
+if (-not $NotBefore) { $NotBefore = $DailyFrom }
 
 # -FromMain (the scheduled task's): the worktree moved to the newest main first, and its copy of
 # this script run instead, in this same process (so the run's Windows job, Add-ToRunJob, is still
@@ -102,8 +102,8 @@ $repeats = @(
 )
 foreach ($r in $repeats) { New-Item -ItemType Directory -Force $r.Dir | Out-Null }
 
-# The scheduled task's run, started at its time and at every logon and unlock: once a day, from
-# -NotBefore, locked or asleep alike (Get-DailySkipReason). A start it skips ends here, its
+# The scheduled task's run, started at every logon and unlock and at its fallback time: once a
+# day, from -NotBefore (Get-DailySkipReason). A start it skips ends here, its
 # reason kept in last-daily-skip.txt (the task starts many times a day; no log for each).
 $lastDailyRun = Join-Path $CanaryLogDir 'last-daily-run.txt'
 if ($Daily) {

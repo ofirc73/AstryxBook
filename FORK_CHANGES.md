@@ -2269,6 +2269,16 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   closing the failure issue; the task ended with code 2). The step is now `Get-Repeated` in
   `tools/canary-run.ps1`, given each file's text as a string, with Pester tests in
   `tools/canary-run.Tests.ps1`; replayed on that run's gap files, it found no long gaps.
+- **The daily check runs at the day's first unlock instead of 4:00.** Both 4:00 attempts failed on
+  2026-12-11 (the run, then a by-hand rerun at 4:33): after hours of the PC's night-time Modern
+  Standby the emulator was starved (Android's own apps froze and the app never started; the
+  rerun's emulator never came up in its 6 minutes), where a daytime run in standby had passed
+  (12-08). The task (`tools/schedule-canary.ps1`) now starts at every logon and unlock and at 11:30,
+  and `canary.ps1 -Daily` runs at the first of them from 4:00 on (`$DailyFrom`; a late night's
+  unlock leaves it for the morning), or at 11:30 on a day without one (`$DailyFallback`, both in
+  `tools/canary-run.ps1`). Once started it runs on with the PC locked. The task no longer passes
+  `-NotBefore`: the script reads `$DailyFrom` from main's copy as it runs. No live check: it's the
+  PC's tooling.
 - **The daily check runs its checks again when the app never started.** The first 4:00 run
   (2026-12-11) cold-booted the emulator with the PC in Modern Standby: for a minute after boot
   Android's own apps froze (Play services, the phone app, the media provider: ANRs, killed), and the
