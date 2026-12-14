@@ -384,18 +384,23 @@ rewritten to the new one, keeping its schedule.
   by the evening). Home's posts are rows of its list with a `data-tracking-duration-id`, drawn a
   moment after the page loads (0.2-1 s on the emulator); the tab bar, composer and stories rows have
   none, and the feed's end cards carry a `data-on-first-visibility-action-id`, which posts don't. When
-  Home's list has had no post and hasn't changed for 10 s, the page is loaded again, at most once in
+  Home's list has had no post and hasn't changed for 10 s on screen, the page is loaded again, at most once in
   10 minutes (sessionStorage), so a Home that's really empty isn't loaded over and over. Posts the
   app hides (Remove ads, Hide suggested posts) still count, so a Home whose every post is hidden is
   left alone. Each reload is logged (`Home came with no posts (N rows): loading it again` under
   `Astryxbook`). Tried in the app on the emulator by removing Home's posts over DevTools: logged and
-  reloaded 10 s later, posts back.
+  reloaded 10 s later, posts back. Only time on screen counts (v1.64.2): a Home loaded with the
+  screen off gets its posts only once it's shown, and v1.64.1 loaded such a Home again the moment
+  the phone was unlocked (the user's phone, 2026-12-14 20:28: window shown, reload 0.45 s later).
   Testing: `EmptyHomeJsTest` (an empty Home loaded again once, not again within 10 minutes; a Home
-  whose only post is hidden, posts coming during the wait and another page left alone),
+  whose only post is hidden, posts coming during the wait and another page left alone; a Home
+  loaded off screen waits its whole time on screen, which failed on v1.64.1's script),
   `PageBridgeTest.emptyHome_isTaken_fromAnyPage`. Live:
-  `theFeedsPosts_areWhatEmptyHomeCounts_andTheStoriesRowIsNot` (Home's posts still match the
-  script's selector, and the stories row doesn't). The empty Home itself can't be brought on the
-  test account.
+  `theFeedsPosts_areWhatEmptyHomeCounts_andHomeLoadedAwayIsntLoadedAgain` (Home's posts still match
+  the script's selector, the stories row doesn't, and a Home loaded with the app away isn't loaded
+  again once shown, read in the app's log). On the emulator a Home loaded away gets its posts while
+  away, so the live check passes on v1.64.1's script too: the page test is what catches that. The
+  empty Home itself can't be brought on the test account.
 - Reels: Facebook's blue "Open app" button showed in the top bar when *Download* was off (only
   `download_content.js` hid it). `scripts.js`, which always runs, now hides "Open app" buttons,
   found by their icon in any language. The copy button no longer shows on Reels pages: a Like
