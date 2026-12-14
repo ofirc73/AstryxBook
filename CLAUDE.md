@@ -507,6 +507,10 @@ user-visible change.
   `data-markup-text-ref-key` (`….count`). Facebook's updater sets every badge's hidden state on each
   update but a number only when it changed, and empties Home's count on a tap on Home, so a badge
   can come back empty (a red blob): `empty_badges.js` hides a tab badge with no number.
+- m.facebook.com now and then sends Home with no posts ("Add friends to see more", only Create story;
+  the user's phone, 2026-12-14): `empty_home.js` loads it again when Home's list has had no post (a
+  `vscroller` row with a `data-tracking-duration-id` and no `data-on-first-visibility-action-id`, the
+  end cards' mark) and no change for 10 s, once in 10 minutes; logged `Home came with no posts`.
 - m.facebook.com draws a group (`/groups/<id>/…`), a profile, a Page and a post opened by a tap
   (`/story.php`) with their own top bar and no tab bar at all (a profile and a Page have their sections' tab list, Posts/About, which is
   `role="tablist"` too: Facebook's own is the one with a `feed` tab). `tab_bar_copy.js` keeps the

@@ -129,4 +129,9 @@ class PageBridgeTest {
         assertEquals(feed + 2, AdsHidden.feed)
         assertEquals(reels + 1, AdsHidden.reels)
     }
+
+    @Test
+    fun emptyHome_isTaken_fromAnyPage() {
+        assertTrue(dispatchPageMessage("""{"call":"emptyHome","rows":4}""", PageBridges()))
+    }
 }

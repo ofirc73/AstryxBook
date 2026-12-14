@@ -378,6 +378,24 @@ rewritten to the new one, keeping its schedule.
   at the start of a session, 15 s in another), so the pause before it filled nothing. Facebook took
   repeated asks for the same row (11 in that session) without sending a post twice. At the feed's
   end the list stops growing, and it's asked again only once. Covered by `FeedPrefetchJsTest`.
+- **Home that comes with no posts is loaded again** (`empty_home.js`, main view). Now and then
+  m.facebook.com draws Home as for an account with nothing to show: no posts, a stories row with only
+  Create story, and "Add friends to see more" (the user's phone, 2026-12-14 08:01; the feed was back
+  by the evening). Home's posts are rows of its list with a `data-tracking-duration-id`, drawn a
+  moment after the page loads (0.2-1 s on the emulator); the tab bar, composer and stories rows have
+  none, and the feed's end cards carry a `data-on-first-visibility-action-id`, which posts don't. When
+  Home's list has had no post and hasn't changed for 10 s, the page is loaded again, at most once in
+  10 minutes (sessionStorage), so a Home that's really empty isn't loaded over and over. Posts the
+  app hides (Remove ads, Hide suggested posts) still count, so a Home whose every post is hidden is
+  left alone. Each reload is logged (`Home came with no posts (N rows): loading it again` under
+  `Astryxbook`). Tried in the app on the emulator by removing Home's posts over DevTools: logged and
+  reloaded 10 s later, posts back.
+  Testing: `EmptyHomeJsTest` (an empty Home loaded again once, not again within 10 minutes; a Home
+  whose only post is hidden, posts coming during the wait and another page left alone),
+  `PageBridgeTest.emptyHome_isTaken_fromAnyPage`. Live:
+  `theFeedsPosts_areWhatEmptyHomeCounts_andTheStoriesRowIsNot` (Home's posts still match the
+  script's selector, and the stories row doesn't). The empty Home itself can't be brought on the
+  test account.
 - Reels: Facebook's blue "Open app" button showed in the top bar when *Download* was off (only
   `download_content.js` hid it). `scripts.js`, which always runs, now hides "Open app" buttons,
   found by their icon in any language. The copy button no longer shows on Reels pages: a Like

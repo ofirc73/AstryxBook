@@ -799,6 +799,20 @@ class LiveFacebookCanaryTest {
         assertEquals("a tab badge with its number is hidden (empty_badges.js)", "0", eval(hiddenWithANumber))
     }
 
+    // empty_home.js loads Home again when its list has no post: posts must still be rows with a
+    // data-tracking-duration-id (else every Home would be loaded again), and the stories row, above
+    // them, must not be one (else a Home sent empty would never be).
+    @Test
+    fun theFeedsPosts_areWhatEmptyHomeCounts_andTheStoriesRowIsNot() {
+        openFeed()
+        val posts = "document.querySelectorAll(window.__astryxEmptyHome.posts).length"
+        assertTrue({ "no post on Home as empty_home.js counts them (${pageShape()})" },
+            app.waitFor(30_000) { eval("$posts > 0") == "true" })
+        assertEquals("the stories row counts as a post (empty_home.js), or there's none", "\"no\"",
+            eval("(function () { var row = document.querySelector('[data-srat=\"43\"]');" +
+                " return !row ? 'no stories row' : row.matches(window.__astryxEmptyHome.posts) ? 'yes' : 'no'; })()"))
+    }
+
     // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
     // tap on a story's "Send message" bar with "Reply to Stories on the app"; the app opens the story
     // in the desktop viewer in the layer, presses its "Click to view story", fits its reply bar
