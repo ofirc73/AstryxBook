@@ -17,17 +17,20 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EmptyHomeJsTest {
 
-    private val page = PageFixture(domStorage = true)
+    private val page = PageFixture(width = 1080, height = 2000, domStorage = true)
 
-    private fun open(vararg rows: String, home: Boolean = true) {
+    private fun open(vararg rows: String, home: Boolean = true, visibility: String = "visible") {
         page.load(
             "https://m.facebook.com/",
             "<html><body><div data-type='vscroller'><div>tab bar</div><div>What's on your mind?</div>" +
                 "<div data-srat='43'>Create story</div>${rows.joinToString("")}</div></body></html>"
         )
         page.stubPageCalls()
-        page.eval("window.isFeed = function () { return $home; }; 1")
-        page.eval("window.__reloads = 0; 1")
+        // The page's visibility, as the test sets it in window.__visibility (a test WebView's is its own).
+        page.eval(
+            "window.isFeed = function () { return $home; }; window.__reloads = 0; window.__visibility = '$visibility';" +
+                " Object.defineProperty(document, 'visibilityState', { configurable: true, get: function () { return window.__visibility; } }); 1"
+        )
         runScript()
     }
 
@@ -72,6 +75,20 @@ class EmptyHomeJsTest {
         page.eval("document.querySelector('[data-type=vscroller]').insertAdjacentHTML('beforeend', \"$POST\"); 1")
         Thread.sleep(3_000)
         assertEquals(0, reloads())
+    }
+
+    // Loaded with the screen off, Home gets its posts only once it's shown: v1.64.1 reloaded it the
+    // moment the phone was unlocked (the user's phone, 2026-12-14).
+    @Test
+    fun homeLoadedOffScreen_waitsItsWholeTimeOnScreen() {
+        open(END_CARD, visibility = "hidden")
+        Thread.sleep(4_000) // longer off screen than the wait below
+        assertEquals("Home was loaded again while off screen", 0, reloads())
+
+        page.eval("window.__astryxEmptyHome.quietMs = 2500; window.__visibility = 'visible'; 1")
+        Thread.sleep(1_500)
+        assertEquals("Home was loaded again as soon as it was shown", 0, reloads())
+        assertTrue("Home still with no posts on screen wasn't loaded again", page.waitFor { reloads() == 1 })
     }
 
     @Test

@@ -7,8 +7,10 @@
 // 2026-12-14); the rows above them (the tab bar, the composer, the stories row) have none, and
 // the cards at the feed's end ("Something went wrong", "Add friends to see more") carry a
 // data-on-first-visibility-action-id, which posts don't. So Home whose list has had no post and
-// hasn't changed for QUIET_MS is loaded again, once in AGAIN_MS at most: a Home that's really
-// empty isn't loaded over and over. Posts hidden by the app's own settings (Remove ads, Hide
+// hasn't changed for QUIET_MS on screen is loaded again, once in AGAIN_MS at most: a Home that's
+// really empty isn't loaded over and over. Only time on screen counts: a Home loaded with the
+// screen off gets its posts only once it's shown, and v1.64.1 reloaded such a Home the moment the
+// phone was unlocked (the user's phone, 2026-12-14 20:28; window shown, reload 0.45 s later). Posts hidden by the app's own settings (Remove ads, Hide
 // suggested posts) are still rows, so a Home whose every post is hidden is left as it is. The app
 // logs each reload (AstryxPage call emptyHome). Needs scripts.js (isFeed). ES5, like the other
 // main-view scripts.
@@ -38,8 +40,9 @@
     var now = Date.now();
     var shown = document.querySelector('[data-type="vscroller"]');
     var count = shown ? shown.children.length : -1;
-    if (shown !== list || count !== rows) { list = shown; rows = count; since = now; return; }
-    if (!list || now - since < self.quietMs || document.visibilityState !== 'visible') return;
+    var hidden = document.visibilityState !== 'visible';
+    if (shown !== list || count !== rows || hidden) { list = shown; rows = count; since = now; return; }
+    if (!list || now - since < self.quietMs) return;
     if (now - lastReload() < AGAIN_MS) { clearInterval(timer); return; }
     clearInterval(timer);
     try { sessionStorage.setItem(KEY, String(now)); } catch (e) {}

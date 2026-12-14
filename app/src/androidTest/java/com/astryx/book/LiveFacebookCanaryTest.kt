@@ -226,9 +226,9 @@ class LiveFacebookCanaryTest {
 
     // [url] in the main view as the app opens a link (loadUrl): a page Back stops at, unlike one a
     // script opens by location.href without a tap (Chromium's history intervention skips those).
-    private fun loadInMain(url: String) {
-        val main = app.mainWebView()
-        app.onActivity { main.loadUrl(url) }
+    // [main], found while the app is on screen, takes a load with the app away too.
+    private fun loadInMain(url: String, main: WebView = app.mainWebView()) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { main.loadUrl(url) }
     }
 
     // The main view's history: each page's address now and as it was loaded, and the current one.
@@ -801,16 +801,38 @@ class LiveFacebookCanaryTest {
 
     // empty_home.js loads Home again when its list has no post: posts must still be rows with a
     // data-tracking-duration-id (else every Home would be loaded again), and the stories row, above
-    // them, must not be one (else a Home sent empty would never be).
+    // them, must not be one (else a Home sent empty would never be). A Home loaded while the app is
+    // away gets its posts once it's shown, and isn't loaded again for it (v1.64.1 was, the moment
+    // the phone was unlocked, 2026-12-14): read in the app's log.
     @Test
-    fun theFeedsPosts_areWhatEmptyHomeCounts_andTheStoriesRowIsNot() {
+    fun theFeedsPosts_areWhatEmptyHomeCounts_andHomeLoadedAwayIsntLoadedAgain() {
         openFeed()
         val posts = "document.querySelectorAll(window.__astryxEmptyHome.posts).length"
         assertTrue({ "no post on Home as empty_home.js counts them (${pageShape()})" },
             app.waitFor(30_000) { eval("$posts > 0") == "true" })
+        // The stories row can come after the first posts (hide_stories.js finds it the same way).
+        app.waitFor(15_000) { eval("!!document.querySelector('[data-srat=\"43\"]')") == "true" }
         assertEquals("the stories row counts as a post (empty_home.js), or there's none", "\"no\"",
             eval("(function () { var row = document.querySelector('[data-srat=\"43\"]');" +
                 " return !row ? 'no stories row' : row.matches(window.__astryxEmptyHome.posts) ? 'yes' : 'no'; })()"))
+
+        app.shell("logcat -c")
+        val main = app.mainWebView()
+        app.pressHome()
+        Thread.sleep(2_000)
+        if (app.isInPip()) {
+            // A video on Home was playing: PiP keeps the page on screen, so there's no away to check.
+            gap("empty-home-away", "Home went to PiP on Home (a video was playing): a Home loaded away wasn't checked")
+            return
+        }
+        loadInMain("https://m.facebook.com/", main)
+        Thread.sleep(15_000) // longer than empty_home.js's wait, all of it away
+        app.start()
+        assertTrue({ "Home loaded away got no post once shown (${pageShape()})" },
+            app.waitFor(30_000) { eval("$posts > 0") == "true" })
+        Thread.sleep(3_000) // v1.64.1 loaded it again within a second of it being shown
+        assertEquals("Home loaded away was loaded again once shown (empty_home.js)", emptyList<String>(),
+            logLines("Astryxbook").filter { "Home came with no posts" in it })
     }
 
     // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
