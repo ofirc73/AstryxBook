@@ -2864,7 +2864,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   backgrounds still skipped, the phone kept in portrait; Share with nothing drawn only presses, with a
   text hands the drawn photo over; ♪ keeps the editor and its photo); `StoryMusicTest` (a description
   no longer wanted isn't asked for again). Live: `aStorysMusic_fromTheShareScreen_worksFacebooksMusicPanel`
-  now runs on the photo the editor took as the screen opened.
+  now runs on the photo the editor took as the screen opened. Since then a story share's first photo
+  is in the queue as soon as the screen opens, so a test's wait for the queue no longer waited for
+  Edit in Facebook, whose hand-over draws the photos off the main thread first: a test that cleared
+  the queue then saw the hand-over fill it again (`aStoryShare_skipsTheCreatorsBackgrounds_untilItsFilesAreTaken`
+  on CI, 2026-12-14; brought back on the emulator with a delay before the hand-over).
+  `AppHarness.editInFacebook` waits until the share is handed over (the screen gone).
 - **Candles alone no longer give birthday songs, and flowers get brighter ones** (the user's photos on
   the phone, 2026-12-11, v1.60.0: a lit Hanukkah menorah got "Happy Birthday" songs; white narcissus
   flowers got only nature's calm moods). A birthday now takes a cake, balloons or the word itself;
