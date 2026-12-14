@@ -124,6 +124,8 @@ fun dispatchPageMessage(data: String, bridges: PageBridges): Boolean {
             ?: return false
         // adblock.js: an ad it hid, for the app's count. Any page with the listener may say so.
         "adHidden" -> if (!AdsHidden.count(msg.optString("kind"))) return false
+        // empty_home.js: Home came with no posts and is loaded again, for the log.
+        "emptyHome" -> Log.i("Astryxbook", "Home came with no posts (${msg.optInt("rows")} rows): loading it again")
         else -> return false
     }
     return true
