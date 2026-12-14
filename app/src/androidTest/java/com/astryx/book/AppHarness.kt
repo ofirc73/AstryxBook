@@ -252,10 +252,17 @@ class AppHarness {
         return NativeShareController.current!!
     }
 
-    /** "Edit in Facebook" on the native share screen: Facebook's own editor or composer gets the files. */
+    /**
+     * "Edit in Facebook" on the native share screen: Facebook's own editor or composer gets the files.
+     * Waits until they're handed over (the screen gone): the photos are drawn off the main thread
+     * first, and a story's first photo is already in the queue as the screen opens (its
+     * description), so a test that went on at once cleared the queue before the hand-over filled it
+     * again (CI, 2026-12-14).
+     */
     fun editInFacebook() {
         nativeShare()
         onActivity { it.nativeShare.onEditInFacebook() }
+        assertTrue("Edit in Facebook never handed the share over", waitFor(15_000) { NativeShareController.current == null })
     }
 
     /** Whether the on-screen keyboard is up. */
