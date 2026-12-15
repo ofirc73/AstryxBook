@@ -54,6 +54,22 @@
         return;
     }
 
+    // Down the feed Facebook slides its top bar away (transform: translateY(-its height), then
+    // position: absolute !important, inline; read 2026-12-15): each time it does, the bar is put
+    // back, fixed at the top. Set only when different, so the watch doesn't wake itself.
+    const watchedBars = new WeakSet();
+    const PINNED = { position: 'fixed', top: '0px', transform: 'none' };
+    const keepOnScreen = bar => {
+        for (const [property, value] of Object.entries(PINNED)) {
+            if (bar.style.getPropertyValue(property) !== value || bar.style.getPropertyPriority(property) !== 'important') {
+                bar.style.setProperty(property, value, 'important');
+            }
+        }
+        if (watchedBars.has(bar)) return;
+        watchedBars.add(bar);
+        new MutationObserver(() => keepOnScreen(bar)).observe(bar, { attributes: true, attributeFilter: ['style'] });
+    };
+
     const applyStyles = () => {
         const navbar = document.querySelector('div[data-tti-phase="-1"][data-mcomponent="MContainer"][data-type="container"][data-focusable="true"].m');
         const tabbar = document.querySelector('div[role="tablist"][data-tti-phase="-1"][data-type="container"][data-mcomponent="MContainer"].m');
@@ -62,10 +78,19 @@
         const hasLogo = navbar?.querySelector('div[aria-label*="Facebook"]');
         const hasFeed = tabbar?.querySelector('div[aria-label*="feed"]');
 
+        // Since 2026-12-15 some accounts get the tab bar inside Facebook's own top bar
+        // (.fixed-container.top), with the list padded for both by the server: moved under that bar
+        // and offset again, the tab bar left a see-through band under the header (the resting
+        // pull-to-refresh spinner showed through it) and the feed a gap above it. Then the tab bar, the list and
+        // the spinner stay as Facebook has them, and only that bar is kept on screen.
+        const facebooksBar = tabbar?.closest('.fixed-container');
+        const pinnedByFacebook = !!facebooksBar;
+        if (hasFeed && pinnedByFacebook) keepOnScreen(facebooksBar);
+
         const navbarHeight = navbar ? parseFloat(getComputedStyle(navbar).height) || parseFloat(navbar.style.height) || 0 : 0;
         const tabbarHeight = tabbar ? parseFloat(getComputedStyle(tabbar).height) || parseFloat(tabbar.style.height) || 0 : 0;
 
-        if (hasLogo) Object.assign(navbar.style, {
+        if (hasLogo && !pinnedByFacebook) Object.assign(navbar.style, {
             position: 'fixed',
             top: '0',
             left: '0',
@@ -74,7 +99,7 @@
             pointerEvents: 'auto'
         });
 
-        if (hasFeed) Object.assign(tabbar.style, {
+        if (hasFeed && !pinnedByFacebook) Object.assign(tabbar.style, {
             position: 'fixed',
             top: hasLogo ? navbarHeight + 'px' : '',
             left: '0',
@@ -83,7 +108,7 @@
             pointerEvents: 'auto'
         });
 
-        if (scroller) {
+        if (scroller && !pinnedByFacebook) {
             const offset = (hasLogo ? navbarHeight : 0) + (hasFeed ? tabbarHeight : 0);
             const scrollContent = scroller.querySelector(':scope > div:not(.pull-to-refresh-spinner-container)');
             scrollContent ? scrollContent.style.marginTop = offset + 'px' : scroller.style.paddingTop = offset + 'px';

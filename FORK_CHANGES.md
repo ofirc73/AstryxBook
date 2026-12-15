@@ -1000,8 +1000,9 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
 - `backOnTheFeed_scrollsToTheTop_thenLeavesTheApp`: `scripts.js` `isFeed()` still recognising the
   feed, and Back on it scrolling to the top, then sending the app to the background
   (`BackHandlerJsTest`).
-- `stickyNavbar_keepsTheTabBarOnScreen_downTheFeed`: the tab bar still on screen three screens down
-  (`sticky_navbar.js`; on by default).
+- `stickyNavbar_keepsTheTabBarOnScreen_downTheFeed`: at the feed's top, the tab bar right under the
+  header's logo row and the feed's first row right under the tab bar; the tab bar still on screen
+  three screens down (`sticky_navbar.js`; on by default).
 - `theMessagesTab_opensMessagesInTheLayer`: a real tap on the Messages tab (its "messages, …" label,
   which `messages_tab.js` finds it by) opening Messages in the layer.
 - `keepScreenOnWhileVideo_keepsItOnWhileAReelPlays`: Keep screen on (while a video plays) keeping
@@ -3239,3 +3240,25 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   account's own profile's). Dark mode and a right-to-left Facebook have no live check: each is a
   setting of the test account's Facebook (its menu's Dark mode and Language), which every other
   check reads in English and light; they were checked by hand on the emulator, as above.
+
+## Sticky navbar: Facebook's own top bar
+
+- **No black band under the header and no gap above Home's feed** (the user's phone, 2026-12-15:
+  Facebook's pull-to-refresh spinner in a black band over the tab bar, an empty block under it).
+  Facebook now gives some accounts (the owner's phone; not yet the test account) Home with the tab
+  bar inside its own top bar (`.fixed-container.top`, 93 CSS px: the 43 px header and the 50 px
+  tab bar), the feed's list padded 93 px by the server. Sticky navbar (`sticky_navbar.js`, on by
+  default) took that whole bar for the header: it pinned the tab bar again under its 93 px, leaving
+  the bar's see-through lower half under the header (the resting spinner showed through it), and
+  pushed the feed down a further 143 px. Where the tab bar is inside Facebook's own bar, the script
+  now leaves the tab bar, the list and the spinner as Facebook has them, and only keeps that bar on
+  screen: down the feed Facebook slides it away (`transform: translateY(-93px)`, then `position:
+  absolute !important`, inline), and the script puts it back, fixed at the top, each time (read on
+  the phone with real swipes: the bar at the top in every frame, 7 put-backs in three swipes). The
+  old layout is handled as before.
+- Testing: `StickyNavbarJsTest` (the new layout: the tab bar right under the header, the feed right
+  under the tab bar, nothing of Facebook's moved; the bar kept at the top when Facebook slides it
+  away down the feed). Live: `stickyNavbar_keepsTheTabBarOnScreen_downTheFeed` now also checks, at
+  the feed's top, that the tab bar sits right under the header's logo row and the feed's first row
+  right under the tab bar, in whichever layout the account gets (on the owner's phone with v1.64.5
+  it read a 60 px band and a 93 px gap; on the test account's old layout, ok).

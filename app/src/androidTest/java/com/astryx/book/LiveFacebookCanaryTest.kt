@@ -2179,6 +2179,11 @@ class LiveFacebookCanaryTest {
     fun stickyNavbar_keepsTheTabBarOnScreen_downTheFeed() {
         runBlocking { SettingsDataStore(app.context).setStickyNavbar(true) }
         openFeed()
+        // At the feed's top first: on 2026-12-15 the tab bar moved into Facebook's own top bar for
+        // some accounts, and the script's old offsets left a band under the header and a gap above
+        // the feed (the test account still had the old layout; this checks whichever it gets).
+        assertTrue({ "Sticky navbar left the bars or the feed out of place at the top: ${eval(TOP_BARS_JS)} " +
+            "(sticky_navbar.js; ${pageShape()})" }, app.waitFor(15_000) { eval(TOP_BARS_JS).trim('"') == "ok" })
         for (screen in 1..3) {
             scrollDown(1500)
         }
@@ -2710,6 +2715,28 @@ class LiveFacebookCanaryTest {
               var r = bar.getBoundingClientRect();
               var on = r.height > 0 && r.top >= -1 && r.bottom <= innerHeight + 1;
               return (on ? 'on ' : 'off ') + Math.round(r.top) + ',' + Math.round(r.bottom);
+            })()
+        """
+
+        // "ok" when, at the feed's top, the tab bar sits right under the header's logo row and the
+        // feed's first row right under the tab bar; else what's out of place.
+        private const val TOP_BARS_JS = """
+            (function () {
+              window.scrollTo(0, 0);
+              var logo = document.querySelector('div[aria-label*="Facebook"]'), bar = document.querySelector('[role="tablist"]');
+              var list = document.querySelector('[data-type="vscroller"]');
+              if (!logo || !bar || !list) return 'missing: logo ' + !!logo + ', tab bar ' + !!bar + ', list ' + !!list;
+              // In the old layout the header and the tab bar are rows of the list themselves.
+              var row = [].filter.call(list.children, function (c) {
+                return !c.classList.contains('pull-to-refresh-spinner-container') && !c.contains(logo) && !c.contains(bar) &&
+                  c.getBoundingClientRect().height > 0;
+              })[0];
+              if (!row) return 'no feed row';
+              var b = bar.getBoundingClientRect(), problems = [];
+              var band = Math.round(b.top - logo.getBoundingClientRect().bottom), gap = Math.round(row.getBoundingClientRect().top - b.bottom);
+              if (band > 25) problems.push('a ' + band + ' px band between the logo and the tab bar');
+              if (Math.abs(gap) > 2) problems.push('the feed starts ' + gap + ' px from the tab bar');
+              return problems.length ? problems.join('; ') : 'ok';
             })()
         """
 
