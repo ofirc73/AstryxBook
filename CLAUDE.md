@@ -503,7 +503,8 @@ user-visible change.
   also keeps ONE reel (`KEPT_REEL_URL`, Only me, posted 2026-12-15 with the owner's OK), which the
   reel checks open since its Reels tab has none: never delete it, never post another. The daily run
   posts the day's story (`-e postStory true`, `postTheDaysStory`: the own-story checks need one and
-  a story lasts 24 hours; audience Friends, and the account has none); nothing else posts.
+  a story lasts 24 hours; audience Friends, its one friend the owner's own account since 2026-12-15);
+  nothing else posts.
 - m.facebook.com has no URL for Feeds (`?sk=h_chr` redirects to Home). *Start on Feeds* opens the
   menu at `/bookmarks/#astryx-feeds` and `open_feeds.js` presses its Feeds entry, found by its icon.
 - m.facebook.com's tab bar keeps each badge in the page: its layers under one `data-hidden-ref-key`

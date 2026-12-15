@@ -121,7 +121,7 @@ class LiveFacebookCanaryTest {
     // The test account's story for the day, for the own-story checks: a photo shared from the
     // native share screen and posted by the app itself, as a user's Share there does (share_media.js
     // presses Share to story, story_posting.js and Posting see it posted). Its audience is the
-    // account's story privacy, Friends, and the account has none: only it sees the story. Posted by
+    // account's story privacy, Friends: its one friend is the owner's own account. Posted by
     // the first check of the run that needs it; once a run.
     private fun postTheDaysStory() {
         if (storyPosted) return

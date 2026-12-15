@@ -915,8 +915,9 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   and presses the native share screen's Share, so the app posts it itself (`share_media.js` presses
   Share to story, `story_posting.js` and `Posting` see it posted, `Posting.lastPosted`): the auto
   share checked end to end, against the real page, where the other story checks stop before Share.
-  Its audience is the account's story privacy, Friends; the account has no friends, so only it sees
-  the story. The only thing the checks post.
+  Its audience is the account's story privacy, Friends; the account's one friend is the owner's own
+  account (since 2026-12-15; before then it had none), so only the owner sees the story besides it.
+  The only thing the checks post.
 - The reel checks' reel: the test account's Reels tab says "Content not found" (still so after it
   posted a reel of its own), so `openPlayingReel` opens the account's kept reel instead
   (`KEPT_REEL_URL`: a 45 s test video with a tone, caption "Astryxbook reel check, kept, only me",
