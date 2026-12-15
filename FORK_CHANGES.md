@@ -3270,3 +3270,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   bar sits right under the header's logo row and the feed's first row right under the tab bar, in
   whichever layout the account gets (on the owner's phone with v1.64.5 it read a 60 px band and a
   93 px gap; on the test account's old layout, ok).
+
+## CI: the device log says why a process didn't start
+
+- On 2026-12-15 a CI part's emulator stopped starting processes for 12 minutes (no WebView renderer,
+  no test activity of its own process), and every fixed-page test after that failed with "page never
+  finished loading". It passed on rerun, and it's the only time in the 58 failed parts' logs kept on
+  GitHub (from 2026-10-27). The log a failed part keeps (`.github/scripts/device-log.sh`, also a
+  failed daily check's) now has the zygotes' lines (`Zygote`, `ZygoteProcess`, `WebViewZygote`,
+  `WebViewZygoteInit`, `ChildZygoteInit`) and Chromium's side of a renderer's start
+  (`cr_ChildProcessConn`, `cr_ChildConnAllocator`, `cr_ChildProcLH`, `cr_ChildProcLauncher`, `chromium`
+  warnings, the tags as the WebView APK spells them), so the
+  next one shows what hung. Tools only, no release.
