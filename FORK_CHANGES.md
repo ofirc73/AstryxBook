@@ -917,7 +917,11 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   share checked end to end, against the real page, where the other story checks stop before Share.
   Its audience is the account's story privacy, Friends; the account's one friend is the owner's own
   account (since 2026-12-15; before then it had none), so only the owner sees the story besides it.
-  The only thing the checks post.
+  The only thing the checks post. Once posted, the check forgets it (`Posting.lastPosted`, as a new
+  process would): the app reloads Home for its stories row for up to 15 minutes after a story, and
+  under the next checks that took the group share away from its group (twice on 2026-12-15). The
+  notification check takes the story already open as well as the Add to story link (the viewer hides
+  the link, and `open_own_story.js` can open the story before the check looks).
 - The reel checks' reel: the test account's Reels tab says "Content not found" (still so after it
   posted a reel of its own), so `openPlayingReel` opens the account's kept reel instead
   (`KEPT_REEL_URL`: a 45 s test video with a tone, caption "Astryxbook reel check, kept, only me",

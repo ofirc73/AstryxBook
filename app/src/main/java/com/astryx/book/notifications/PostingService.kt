@@ -137,7 +137,7 @@ object Posting {
     data class Posted(val kind: Kind, val at: Long)
 
     var lastPosted by mutableStateOf<Posted?>(null)
-        private set
+        internal set // the live checks forget the day's story once posted
 
     // What's posting now, latest last: the ongoing notification shows the latest.
     private val active = mutableListOf<Kind>()

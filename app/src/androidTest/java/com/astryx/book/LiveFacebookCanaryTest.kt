@@ -134,6 +134,11 @@ class LiveFacebookCanaryTest {
             Posting.lastPosted?.let { it.kind == Posting.Kind.STORY && it.at > before } == true
         })
         storyPosted = true
+        // Posted, the app reloads Home for the stories row for up to 15 minutes (PostedStoryEffects),
+        // which it would do under the next checks: the group share after it ended on Home or another
+        // page twice on 2026-12-15. The posting is forgotten, as a new process would.
+        // (On the main thread, as the app sets it; after the auto share the app is in the background.)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { Posting.lastPosted = null }
         app.finish()
     }
 
@@ -1630,9 +1635,11 @@ class LiveFacebookCanaryTest {
             app.layerWebView()?.let { app.url(it).startsWith("https://www.facebook.com/stories") } == true
         })
         val layer = app.layerWebView()!!
+        // The link, or the day's story already opened by it: the viewer then hides the link (0x0), and
+        // open_own_story.js can be that quick (2026-12-15).
         assertTrue({ "Facebook's stories page has no Add to story link, which open_own_story.js finds your card by " +
             "(${app.eval(STORIES_SHAPE_JS, layer)})" }, app.waitFor(45_000) {
-            app.eval(ADD_TO_STORY_SHOWN_JS, layer) == "true"
+            app.eval("$ADD_TO_STORY_SHOWN_JS || window.__astryxSharedStoryOpen === true", layer) == "true"
         })
         if (!postsStory) {
             untestable("no story of the test account's own without -e postStory: that open_own_story.js opens it from the notification wasn't checked")
