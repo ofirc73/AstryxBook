@@ -1771,6 +1771,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
     the check had just left). Testing: `ShareMediaJsTest` (`feed_withoutAComposer_saysSo`,
     `group_whenTheBoxOpensNoComposer_andThePhotoButtonIsGone_saysWhy`); live, the same group share
     check, whose failure now names the page then.
+  - **A group share's tap reaches the group's box** (2026-12-15: the daily check failed in three
+    runs of four, its composer never opened, the page left on Facebook's "Buy and Sell"). The app's
+    copy of the tab bar comes a frame after a group's page is drawn and pads the page down by its
+    height (about 50 px); the box's place read before it put the tap on the row above, which since
+    2026-12-15 is the group's Buy and Sell, opening its own screen (earlier the tap hit nothing and
+    the Photo button fallback hid it: 12-11's `box notOpened`). The tap now waits for the box to
+    hold still (three reads 0.2 s apart; 3 s at most). Testing: `ShareMediaJsTest`
+    (`group_tapsItsBox_onlyOnceItHoldsStill`: the row moves down after the script starts); live,
+    the same group share check.
   - Reels (one video): m.facebook.com sends reel creation to the Facebook app, so the layer opens
     the desktop site's reels page (`www.facebook.com/reels/create`, which redirects to `/reel/`),
     laid out wide like the story creator; for a reel share the layer keeps that page instead of
@@ -2737,6 +2746,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `<audio>`, looping over 15 s.
 - Share to story isn't held by the song sticker's icon-only style menu, which Facebook leaves on
   screen once a song is added: only a dialog with something to read holds it (`storyShareButton`).
+- **A song played right after a search plays** (the live check failed now and then, 2026-12-13 and
+  12-15: the preview never started). A search made before shows its songs in the picker at once,
+  while Facebook's panel is still going back to its first page and searching; a ▶ tapped then
+  searched again to bring the song's row in, and the two searches' Backs and typing undid each
+  other. A search now holds the song's ▶ and choosing until the panel shows its songs' rows
+  (`StoryMusic.search`, one at a time with `showRow`).
 - Testing: `StoryMusicJsTest` (a fake creator: songs from a GraphQL answer reported by their search,
   none outside the creator, Add music pressed only once the editor shows the story, a search typed
   with Enter, a song previewed and chosen by its row, the previewing song and its Audio read, the
