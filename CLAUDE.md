@@ -723,3 +723,15 @@ limitations in `FORK_CHANGES.md`.
   never merge it into `main`.
 - On Windows, `git worktree remove` can fail with "Filename too long"; delete
   the folder with PowerShell, then `git worktree prune`.
+- Every task ends with a cleanup, unasked (the owner, 2026-12-16), once its PR has merged or its
+  work is done:
+  - this checkout goes back to `main`, pulled;
+  - the task's merged local branches are deleted (`git fetch -p`; `[gone]` in `git branch -vv`),
+    and so are the worktrees it made;
+  - an emulator it started is stopped, with no `qemu-system-*` left;
+  - its `adb forward`s are removed;
+  - its by-hand test drafts are discarded;
+  - its done items come out of the session's notes.
+
+  Leave what isn't the task's: the daily check's `../astryx-canary`, and another session's
+  worktree or branch. Say in the closing message what was cleaned up and what was left, and why.
