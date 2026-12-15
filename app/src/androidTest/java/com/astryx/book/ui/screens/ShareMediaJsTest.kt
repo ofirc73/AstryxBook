@@ -111,6 +111,14 @@ class ShareMediaJsTest {
     fun group_opensItsComposerFromItsBox_andGivesItEveryPhotoAtOnce() =
         assertTheComposerOpensFromItsBox("https://m.facebook.com/groups/355723031242469/", "group")
 
+    // The app's tab bar copy pads a group's page down a frame after it's drawn: a tap measured before
+    // that landed on the row above the box (the group's Buy and Sell, the live check 2026-12-15). The
+    // box's row moves down meanwhile here, and the tap waits for it to hold still.
+    @Test
+    fun group_tapsItsBox_onlyOnceItHoldsStill() =
+        assertTheComposerOpensFromItsBox("https://m.facebook.com/groups/355723031242469/", "group",
+            "setTimeout(function () { document.getElementById('home').style.marginTop = '50px'; }, 300);")
+
     // A feed share run on Home whose box can't open the composer: the app's asked to load it, for
     // [reason]; the page is [page], changed by [change], and the script runs after [setup].
     private fun assertTheAppLoadsTheComposer(reason: String, page: String, change: String = "", setup: String = "") {

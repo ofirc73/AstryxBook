@@ -132,7 +132,19 @@ object StoryMusic {
         true
     } == true
 
-    suspend fun search(text: String) = call("search", text)
+    /**
+     * [text] searched for in Facebook's panel, held until its rows show there (SEARCH_MS): a search
+     * made before shows its songs in the picker at once, while the panel still goes back and searches,
+     * and a play then searched again over it, the two searches' Backs and typing undoing each other
+     * (the preview never played, the live check 2026-12-13 and 12-15). One at a time with [showRow].
+     */
+    suspend fun search(text: String) = rowLock.withLock { searchShown(text) }
+
+    // [text] searched for, and its first song's row (once its songs are known) waited for.
+    private suspend fun searchShown(text: String) = call("search", text).also {
+        if (it == "searching") rowShown { songs(text)?.firstOrNull()?.id }
+    }
+
     suspend fun play(song: Song) = if (showRow(song)) untilRow { call("play", song.id) } else "noRow"
     suspend fun choose(song: Song) = showRow(song) && untilRow { call("choose", song.id) } == "ok"
 
@@ -147,19 +159,19 @@ object StoryMusic {
     private suspend fun showRow(song: Song): Boolean = rowLock.withLock {
         if (hasRow(song.id)) return true
         val tag = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.startsWith("#") && key !in MADE && songs.any { it.id == song.id } }?.key }
-        if (tag != null && call("showTag", tag.removePrefix("#")) == "asking" && rowShown(song.id)) return true
+        if (tag != null && call("showTag", tag.removePrefix("#")) == "asking" && rowShown { song.id }) return true
         val searched = synchronized(lists) { lists.entries.firstOrNull { (key, songs) -> key.isNotEmpty() && !key.startsWith("#") && songs.any { it.id == song.id } }?.key }
         val queries = (if (pageHas("", song.id)) listOf("") else emptyList()) + listOfNotNull(searched) + listOf(song.title, "${song.title} ${song.artist}")
-        queries.distinct().any { query -> search(query); rowShown(song.id) }
+        queries.distinct().any { query -> searchShown(query); rowShown { song.id } }
             .also { if (!it) Log.d(TAG, "Music: ${song.id} not found by its tag or its title") }
     }
 
     // One song's row brought in at a time: another's search or Back undid the last one's (two taps).
     private val rowLock = Mutex()
 
-    // Whether [id]'s row shows in the panel within SEARCH_MS.
-    private suspend fun rowShown(id: String) = withTimeoutOrNull(SEARCH_MS) {
-        while (!hasRow(id)) delay(ROW_RETRY_MS)
+    // Whether the row of the song [id] names (null while it's not known) shows in the panel within SEARCH_MS.
+    private suspend fun rowShown(id: () -> String?) = withTimeoutOrNull(SEARCH_MS) {
+        while (id()?.let { hasRow(it) } != true) delay(ROW_RETRY_MS)
         true
     } == true
 

@@ -441,13 +441,32 @@
   // The composer opened by the app's tap on its box: done(its Photos button), or otherwise(reason)
   // with the box off screen ('boxHidden', 'noBox') or no composer COMPOSER_MS after the tap
   // ('notOpened').
+  // The tap goes once the box has held still for STILL_CHECKS checks in a row (STILL_MS at most): the
+  // app's tab bar copy (tab_bar_copy.js) comes a frame after a group's page is drawn and pads it down
+  // by its height, and a tap measured before it landed on the row above the box, the group's "Buy and
+  // Sell", which opened its own screen (the live check, 2026-12-15).
+  var STILL_CHECKS = 3;
+  var STILL_MS = 3000;
   function composerFromBox(done, otherwise) {
-    var found = composerBox();
-    var point = found && screenPoint(found.box, found.row);
-    if (!point) { otherwise(found ? 'boxHidden' : 'noBox'); return; }
-    send({ call: 'tap', x: point.x, y: point.y, width: point.width });
-    waitFor(function () { return onComposerPage() && addPhotoButton(); }, COMPOSER_MS, function (button) {
-      if (button) done(button); else otherwise('notOpened');
+    var last = null;
+    var still = 0;
+    function point() {
+      var found = composerBox();
+      return found && screenPoint(found.box, found.row);
+    }
+    if (!point()) { otherwise(composerBox() ? 'boxHidden' : 'noBox'); return; }
+    waitFor(function () {
+      var now = point();
+      still = now && last && now.x === last.x && now.y === last.y && now.width === last.width ? still + 1 : 0;
+      last = now;
+      return still >= STILL_CHECKS ? now : null;
+    }, STILL_MS, function (now) {
+      now = now || last;
+      if (!now) { otherwise(composerBox() ? 'boxHidden' : 'noBox'); return; }
+      send({ call: 'tap', x: now.x, y: now.y, width: now.width });
+      waitFor(function () { return onComposerPage() && addPhotoButton(); }, COMPOSER_MS, function (button) {
+        if (button) done(button); else otherwise('notOpened');
+      });
     });
   }
 
