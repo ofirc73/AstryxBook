@@ -29,11 +29,12 @@ sealed interface CountAction {
 
 object FacebookCounts {
 
-    // A tab's aria-label: "notifications, 3 new, 4 of 5", with Left-to-Right Marks around it.
-    // A tab without unread items has no "N new".
-    private const val LABEL = """[\u200E\u200F]?([a-z]+), (?:(\d+)(\+)? new, )?\d+ of \d+[\u200E\u200F]?"""
-    private val TAB_LABEL_IN_HTML = Regex("""aria-label="$LABEL"""")
-    private val TAB_LABEL = Regex("^$LABEL$")
+    // A tab's aria-label: "Notifications, 3 new, 4 of 5" ("Home feed, 1 of 5"; lower case and one
+    // word, "notifications, …", until 2026-12-15), with Left-to-Right Marks around it. A tab
+    // without unread items has no "N new". Its tab is the name's last word, in lower case.
+    private const val LABEL = """[\u200E\u200F]?(?:[a-z]+ )*([a-z]+), (?:(\d+)(\+)? new, )?\d+ of \d+[\u200E\u200F]?"""
+    private val TAB_LABEL_IN_HTML = Regex("""aria-label="$LABEL"""", RegexOption.IGNORE_CASE)
+    private val TAB_LABEL = Regex("^$LABEL$", RegexOption.IGNORE_CASE)
 
     /** JavaScript that lists the tab bar's labels on the page that's open, as a JSON array. */
     const val TAB_LABELS_JS =
@@ -53,7 +54,7 @@ object FacebookCounts {
     private fun counts(matches: Sequence<MatchResult>): Map<FacebookCounter, UnreadCount>? {
         val tabs = matches.associate { match ->
             val (tab, count, plus) = match.destructured
-            tab to UnreadCount(count.toIntOrNull() ?: 0, plus.isNotEmpty())
+            tab.lowercase() to UnreadCount(count.toIntOrNull() ?: 0, plus.isNotEmpty())
         }
         if (FacebookCounter.entries.none { it.tab in tabs }) return null
         return FacebookCounter.entries.associateWith { tabs[it.tab] ?: UnreadCount(0) }
