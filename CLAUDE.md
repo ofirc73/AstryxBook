@@ -499,7 +499,12 @@ user-visible change.
   `#astryx-edit=`: `find_edited_post.js` scrolls the profile to the post and opens its ⋯ > Edit post.
   The main view's `layerUrl` opens only the story creator and that address (`mainViewOpensInLayer`).
   The test account keeps ONE post for its live check (`EDIT_PHOTOS_POST`: one photo, Only me, posted
-  2026-12-02 with the owner's OK): never delete it, never post another; the check never saves.
+  2026-12-02 with the owner's OK): never delete it, never post another; the check never saves. It
+  also keeps ONE reel (`KEPT_REEL_URL`, Only me, posted 2026-12-15 with the owner's OK), which the
+  reel checks open since its Reels tab has none: never delete it, never post another. The daily run
+  posts the day's story (`-e postStory true`, `postTheDaysStory`: the own-story checks need one and
+  a story lasts 24 hours; audience Friends, its one friend the owner's own account since 2026-12-15);
+  nothing else posts.
 - m.facebook.com has no URL for Feeds (`?sk=h_chr` redirects to Home). *Start on Feeds* opens the
   menu at `/bookmarks/#astryx-feeds` and `open_feeds.js` presses its Feeds entry, found by its icon.
 - m.facebook.com's tab bar keeps each badge in the page: its layers under one `data-hidden-ref-key`
@@ -605,7 +610,7 @@ user-visible change.
   for testing group shares; never post there, discard drafts. A group page's Photo button has no
   `role="button"` (a `data-action-id` container), so composer buttons are looked up by both.
   Nothing presses Post/Share except the native share screen's auto share (below), after the user's
-  own Share there: when testing, discard drafts, and run an auto share with `ShareMediaQueue.noPress`
+  own Share there, and the daily run's story (`postTheDaysStory`, only with `-e postStory true`): when testing, discard drafts, and run an auto share with `ShareMediaQueue.noPress`
   (`window.__astryxShareNoPress`), checked in the page's script before Share is pressed (a dry run
   posted for real on 2026-11-17 when its guard hadn't gone in). A story posting
   (`story_posting.js`, Share to story's `aria-busy`) hides the layer and keeps it, with

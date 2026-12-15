@@ -60,7 +60,9 @@ import java.util.concurrent.atomic.AtomicReference
  * `tools/canary.ps1` runs it on an emulator that is logged in already.
  *
  * Nothing here posts or shares: the share and story checks stop at the open editor, and the app
- * is closed with the draft unsent.
+ * is closed with the draft unsent. The one exception is the day's story, posted only with
+ * `-e postStory true` (the daily check's run, `tools/canary.ps1`): stories last 24 hours, so the
+ * own-story checks need a new one each day (postTheDaysStory).
  */
 @RunWith(AndroidJUnit4::class)
 class LiveFacebookCanaryTest {
@@ -112,6 +114,28 @@ class LiveFacebookCanaryTest {
     }
 
     private fun eval(js: String) = app.eval(js)
+
+    // -e postStory true: the daily check's run (tools/canary.ps1), which posts the day's story.
+    private val postsStory = InstrumentationRegistry.getArguments().getString("postStory") == "true"
+
+    // The test account's story for the day, for the own-story checks: a photo shared from the
+    // native share screen and posted by the app itself, as a user's Share there does (share_media.js
+    // presses Share to story, story_posting.js and Posting see it posted). Its audience is the
+    // account's story privacy, Friends: its one friend is the owner's own account. Posted by
+    // the first check of the run that needs it; once a run.
+    private fun postTheDaysStory() {
+        if (storyPosted) return
+        val before = Posting.lastPosted?.at ?: 0L
+        sharePictures("ShareToStory", 1, 720, 1280, edit = false)
+        app.nativeShare()
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue({ "the day's story never posted (share_media.js pressing Share to story, then story_posting.js; " +
+            "posting now: ${Posting.current}; ${appState()})" }, app.waitFor(180_000) {
+            Posting.lastPosted?.let { it.kind == Posting.Kind.STORY && it.at > before } == true
+        })
+        storyPosted = true
+        app.finish()
+    }
 
     // The video PiP would take plays on for [ms], by pip_video_detector.js's idea of playing.
     private fun playsOnFor(ms: Long): Boolean {
@@ -308,11 +332,12 @@ class LiveFacebookCanaryTest {
         })
     }
 
-    // The Reels tab with a reel playing. The test account on GitHub gets "Content not found" for
-    // the Reels tab (no reels for it there): a public reel, opened by its address, is used instead.
+    // The Reels tab with a reel playing. The test account gets "Content not found" for the Reels
+    // tab (no reels for it there; still so after it posted its own): its kept reel (KEPT_REEL_URL),
+    // opened by its address, is used instead.
     private fun openPlayingReel() {
         open("https://m.facebook.com/reels/")
-        // A public reel when the tab has none to show, by 20 s: "Content not found" (which came
+        // The kept reel when the tab has none to show, by 20 s: "Content not found" (which came
         // later than that once, 2026-10-25, failing the check on /reels/), or no video yet.
         // It also came after a video had shown for a moment (2026-11-11): looked for again while
         // waiting for the reel to play.
@@ -328,9 +353,9 @@ class LiveFacebookCanaryTest {
             playing = eval(noReels) != "true"
         }
         if (!playing && eval(noReels) == "true") {
-            eval("location.href = '$PUBLIC_REEL_URL'; 1")
+            eval("location.href = '$KEPT_REEL_URL'; 1")
             Thread.sleep(3000)
-            awaitPage("the public reel never showed its video", "!!document.querySelector('video')")
+            awaitPage("the kept reel never showed its video", "!!document.querySelector('video')")
             playing = app.waitFor(30_000) { eval("!!document.querySelector('video') && $PLAYING_JS") == "true" }
         }
         if (!playing) {
@@ -695,10 +720,9 @@ class LiveFacebookCanaryTest {
     @Test
     fun editPhotos_opensTheOwnProfileOnTheDesktopSite_inTheLayer() {
         // edit_post_photos.js's button (on Edit post, whose photos the mobile site can't change) asks
-        // for the user's own profile on the desktop site in the Messages layer. The Edit post screen
-        // itself needs a post of the test account's own, which it never has (the checks don't post):
-        // the button's call is made from Home.
-        untestable("Edit post needs a post of the test account's own: Edit photos on its screen wasn't checked")
+        // for the user's own profile on the desktop site in the Messages layer. Here the button's
+        // call is made from Home; the button on Edit post's own screen is checked on the kept post
+        // (editPhotos_opensTheDesktopEditPost_ofThePost).
         open("https://m.facebook.com/")
         eval("window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: '$OWN_PROFILE_URL' })); 1")
         assertTrue({ "the profile never opened in the Messages layer (mainViewOpensInLayer; ${appState()})" },
@@ -1265,13 +1289,13 @@ class LiveFacebookCanaryTest {
         // Facebook answers some accounts' full loads of a reel with a redirect to its app
         // (intent://…, the app opens the web fallback): Back to such a reel then landed on a new
         // copy of it on top, and every further Back added another (BackHistory; a Galaxy A56,
-        // 2026-10-30; the test account's reel loaded normally then). Home, the public reel and
+        // 2026-10-30; the test account's reel loaded normally then). Home, the kept reel and
         // Notifications, each opened by the app as a link is; Back twice must end on Home.
         openFeed()
         val main = app.mainWebView()
-        loadInMain(PUBLIC_REEL_URL)
-        awaitPage("the public reel never showed its video", "!!document.querySelector('video')")
-        if (loadedFromIntentFallback()) note("reel-intent-fallback", "Facebook sent the public reel's page to its app (intent://): the app opened its web fallback")
+        loadInMain(KEPT_REEL_URL)
+        awaitPage("the kept reel never showed its video", "!!document.querySelector('video')")
+        if (loadedFromIntentFallback()) note("reel-intent-fallback", "Facebook sent the kept reel's page to its app (intent://): the app opened its web fallback")
         loadInMain("https://m.facebook.com/notifications/")
         awaitPage("Notifications never loaded", "location.pathname.indexOf('/notifications') === 0 && $FEED_SHOWN_JS")
 
@@ -1279,7 +1303,7 @@ class LiveFacebookCanaryTest {
         assertTrue({ "Back on Notifications didn't go back to the reel (history: ${mainHistory()}; the app's Back: " +
             "${logLines("Astryxbook").lastOrNull { it.startsWith("Back: ") }}; dialogs: " +
             "${eval("document.querySelectorAll('[role=dialog]').length")})" }, app.waitFor(30_000) {
-            app.url(main).startsWith(PUBLIC_REEL_URL) && app.onActivity { main.progress } == 100
+            app.url(main).startsWith(KEPT_REEL_URL) && app.onActivity { main.progress } == 100
         })
         val bouncedOnBack = loadedFromIntentFallback()
         if (bouncedOnBack) note("reel-intent-on-back", "Facebook sent the reel's page to its app when Back loaded it again (intent://)")
@@ -1597,7 +1621,9 @@ class LiveFacebookCanaryTest {
     fun aPostedStorysNotification_opensYourStoriesInTheLayer() {
         // A tap on "Your story is posted" (its notification or the snackbar's View): Facebook's
         // stories page loaded in the layer (OWN_STORY_URL, a full load the app's routing lets stay),
-        // with the Add to story link open_own_story.js finds the user's own card by.
+        // with the Add to story link open_own_story.js finds the user's own card by, and with the
+        // day's story (postTheDaysStory) that card opened there.
+        if (postsStory) postTheDaysStory()
         open("https://m.facebook.com/")
         app.start(Posting.ACTION_VIEW_STORY)
         assertTrue({ "the notification didn't open Facebook's stories page in the layer (${appState()})" }, app.waitFor(30_000) {
@@ -1608,7 +1634,14 @@ class LiveFacebookCanaryTest {
             "(${app.eval(STORIES_SHAPE_JS, layer)})" }, app.waitFor(45_000) {
             app.eval(ADD_TO_STORY_SHOWN_JS, layer) == "true"
         })
-        untestable("the test account has no story of its own: that open_own_story.js opens it from the notification wasn't checked")
+        if (!postsStory) {
+            untestable("no story of the test account's own without -e postStory: that open_own_story.js opens it from the notification wasn't checked")
+            return
+        }
+        assertTrue({ "the day's story didn't open from the notification (open_own_story.js: the card the Add to story link " +
+            "is drawn on; ${app.eval(STORIES_SHAPE_JS, layer)}; ${appState()})" }, app.waitFor(15_000) {
+            app.layerOpen() && app.eval("window.__astryxSharedStoryOpen === true", layer) == "true"
+        })
     }
 
     @Test
@@ -1618,6 +1651,8 @@ class LiveFacebookCanaryTest {
         // www.facebook.com/stories, with the Add to story link open_own_story.js finds the user's
         // own card by; the user's stories open there (laid out full screen, layer_story_viewer.js)
         // and Back closes the story screen, or, with no story of the account's own, it closes at once.
+        // With the day's story (postTheDaysStory) the account has one, and it must open.
+        if (postsStory) postTheDaysStory()
         val layer = shareToStory()
         // With the photo still waiting, the stories page would open the creator again for it.
         assertTrue("the story creator never took the shared photo (share_media.js)", app.waitFor(60_000) {
@@ -1647,7 +1682,9 @@ class LiveFacebookCanaryTest {
             opened || !app.layerOpen()
         })
         if (!opened) {
-            untestable("the test account has no story of its own: only checked that the stories page closes the story screen")
+            if (postsStory) fail("the day's story wasn't opened on Facebook's stories page (open_own_story.js; " +
+                "${app.eval(STORIES_SHAPE_JS, layer)}; ${appState()})")
+            untestable("no story of the test account's own without -e postStory: only checked that the stories page closes the story screen")
             return
         }
         // Laid out at phone width only: the creator's wide layout (story_layout.js's viewport) can
@@ -2574,6 +2611,10 @@ class LiveFacebookCanaryTest {
             })()
         """
 
+        // The day's story is posted (postTheDaysStory): once a run, by whichever check needs it first.
+        @Volatile
+        private var storyPosted = false
+
         // A public Page (NASA's), opened as a link from outside the feed.
         private const val PUBLIC_PAGE_URL = "https://m.facebook.com/NASA/"
         // The text of the test account's kept post for Edit photos (one photo, audience Only me).
@@ -2753,10 +2794,13 @@ class LiveFacebookCanaryTest {
         private const val NO_NARROW_VPD_JS =
             "(function () { var w = $VPD_WIDTHS_JS.split(','); return w.every(function (x) {" +
                 " return !x || x === '?' || Number(x) >= window.outerWidth * 0.6; }); })()"
-        // A public reel (shared with Public), for when the Reels tab has nothing for the account.
         // How long the Reels tab's reel must stay before a check counts on it (openPlayingReel).
         private const val REELS_TAB_SETTLE_MS = 4000L
-        private const val PUBLIC_REEL_URL = "https://m.facebook.com/reel/1360854416127071/"
+        // The test account's kept reel, for the Reels tab it never gets (openPlayingReel): a 45 s test
+        // video with a tone, audience Only me, posted 2026-12-15 with the owner's OK; never delete
+        // it, never post another. A stranger's public reel stood in before, which its owner could
+        // have taken down under every reel check.
+        private const val KEPT_REEL_URL = "https://m.facebook.com/reel/1913129533152926/"
         // The page's shape, for a failure message in the public issue (no page text and nothing of
         // the account's: the address without values, the title, counts, and the ids of Facebook's
         // own static icons, which open_feeds.js and scripts.js look for).

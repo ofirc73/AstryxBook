@@ -821,7 +821,7 @@ on their own can't:
 Facebook changing what the scripts rely on. The fixed-page tests above run each script on Facebook's
 markup as it was when the test was written, so they keep passing when Facebook changes it. Every
 test added or changed gets its live check here, or a reason below why it has none. A page Facebook
-leaves blank on GitHub's emulator (Home, or the public reel the reel checks fall back to there) is
+leaves blank on GitHub's emulator (Home, or the kept reel the reel checks fall back to) is
 reloaded once, with a note, before the check fails (`awaitPage`). A check's page counts as open
 only once it has replaced the app's start page (`open`, by the page's own start time), or the
 Messages layer has opened: the start page is Home, so a check on Home read the start page and then
@@ -900,14 +900,31 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   still at `www.facebook.com/stories`, with the Add to story link `open_own_story.js` finds your
   card by; on the real page the account's own stories open (full screen, Back closes the story
   screen) or, with none, the story screen closes (`OpenOwnStoryJsTest`, `LayerStoryViewerJsTest`,
-  `ShareIntoFacebookTest`). The test account has no story of its own (the checks never post), so
-  that case is noted, not failed. That Facebook goes there after Share to story isn't checked:
-  only a real post gets there.
+  `ShareIntoFacebookTest`). With the day's story (below) the account has one, and it must open;
+  without `-e postStory true` (GitHub, a run by hand) it has none, and that case is untestable.
+  That Facebook goes there after Share to story isn't checked here: only a real post gets there.
 - `aPostedStorysNotification_opensYourStoriesInTheLayer`: a tap on "Your story is posted" loading
   Facebook's real stories page in the layer (`OWN_STORY_URL`), still at `www.facebook.com/stories`
   with the Add to story link `open_own_story.js` finds your card by (`ShareIntoFacebookTest`). The
-  test account has no story of its own, so that its card opens is reported untestable. The posting
-  bar and Home's reload don't depend on Facebook's page (`PostingTest`, `ShareIntoFacebookTest`).
+  day's story must then open there (`open_own_story.js` marks `__astryxSharedStoryOpen`); without
+  `-e postStory true`, untestable. The posting bar and Home's reload don't depend on Facebook's page
+  (`PostingTest`, `ShareIntoFacebookTest`).
+- The day's story (`postTheDaysStory`, with `-e postStory true`, which only the daily run on the PC
+  passes, `tools/canary.ps1`; since 2026-12-15): stories last 24 hours, so the two own-story checks
+  above need a new one every day. The first of them to run shares a 720x1280 picture to Your story
+  and presses the native share screen's Share, so the app posts it itself (`share_media.js` presses
+  Share to story, `story_posting.js` and `Posting` see it posted, `Posting.lastPosted`): the auto
+  share checked end to end, against the real page, where the other story checks stop before Share.
+  Its audience is the account's story privacy, Friends; the account's one friend is the owner's own
+  account (since 2026-12-15; before then it had none), so only the owner sees the story besides it.
+  The only thing the checks post.
+- The reel checks' reel: the test account's Reels tab says "Content not found" (still so after it
+  posted a reel of its own), so `openPlayingReel` opens the account's kept reel instead
+  (`KEPT_REEL_URL`: a 45 s test video with a tone, caption "Astryxbook reel check, kept, only me",
+  audience Only me, posted 2026-12-15 with the user's OK, never deleted). It has to be long: the
+  comments check moves the reel to 5 s and wants 12 s left (a 6 s one, posted first, looped and
+  failed it, and was deleted). A stranger's public reel stood in until then, which its owner could
+  have taken down under every reel check.
 - `removeAds_hidesTheFeedsAds`, `removeAds_emptiesTheReelsAds`: `adblock.js` (`ReelAdsJsTest`,
   `FeedPostJsTest`). An ad label it missed, found by its text, fails the check; a run that saw no
   ad says so as untestable (it reported a gap, `feed-ads`, `reel-ads`, until 2026-11-25: the test
@@ -948,7 +965,7 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   `sessionStorage`, which the re-layout after an empty PiP window removes.
 - `startOnFeeds_pressesTheMenusFeedsEntry`, `facebookNotifications_readTheCountsFromTheTabBar`:
   `open_feeds.js` (`OpenFeedsJsTest`) and the notification counts (`FacebookCountsNotificationTest`).
-- `backToAReelLoadedAgain_thenBack_endsOnThePageBeforeIt`: Home, the public reel and Notifications
+- `backToAReelLoadedAgain_thenBack_endsOnThePageBeforeIt`: Home, the kept reel and Notifications
   opened by the app, then Back twice ends on Home (`BackHistory`, `BackHistoryTest`). A reel load
   Facebook sent to its app (`intent://`) is noted. The test account's reel didn't bounce when it
   was written, so until it does the check only guards Back over a reel loaded again; the bounce
@@ -1075,7 +1092,7 @@ A green run says that nothing the checks could see broke, not that every part wa
   copied nothing the first time for everyone.
 - **Untestable** (`untestable(…)`, a `CANARY UNTESTABLE:` line in the run's output, no warning): a
   part no run can check, the same every day: People you may know and reels boxes on the feed
-  (Facebook doesn't show them to the test account), a story of its own (the checks never post), the
+  (Facebook doesn't show them to the test account), a story of its own (without `-e postStory`), the
   chat checks on GitHub (no `fbChat`), the feed's second batch (the test account gets one). Covered
   by fixed-page tests only. They were warnings at
   first, repeated on every run, and buried the ones that said something about that run.
