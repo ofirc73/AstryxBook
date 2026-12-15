@@ -2694,7 +2694,7 @@ class LiveFacebookCanaryTest {
         private const val TAB_BAR_COPY_JS = "document.getElementById('astryx-tab-bar-copy')"
         private const val TAB_KEYS_JS =
             "[].map.call(document.querySelectorAll('[role=tab][aria-label]'), function (t) {" +
-                " return t.getAttribute('aria-label').split(',')[0].toLowerCase().replace(/[^a-z_]/g, ''); }).join(' ')"
+                " return t.getAttribute('aria-label').split(',')[0].toLowerCase().replace(/[^a-z_ ]/g, '').trim().split(/ +/).pop(); }).join(' ')"
 
         private const val TAB_BAR_JS = """
             (function () {

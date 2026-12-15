@@ -15,7 +15,8 @@
   var STORE = 'astryxTabBar';
   var BAR_ID = 'astryx-tab-bar-copy';
   var PAD = 'data-astryx-tab-pad';
-  // A tab's page by its key, the first word of its aria-label ("notifications, 3 new, 4 of 5"),
+  // A tab's page by its key, the last word of its aria-label's name ("Notifications, 3 new, 4 of 5",
+  // "Home feed, 1 of 5": "feed"; lower case and one-word "feed, 1 of 5" until 2026-12-15),
   // English whatever Facebook's language. A tab whose key isn't here is left out of the copy. Reels'
   // tab opens a reel (/reel/<id>); /reels/ is Facebook's way into it by a load (read on a phone, 2026-12-09).
   var PAGES = {
@@ -28,7 +29,7 @@
   (document.head || document.documentElement).appendChild(style);
 
   function tabKey(tab) {
-    return (tab.getAttribute('aria-label') || '').split(',')[0].toLowerCase().replace(/[^a-z_]/g, '');
+    return (tab.getAttribute('aria-label') || '').split(',')[0].toLowerCase().replace(/[^a-z_ ]/g, '').trim().split(/ +/).pop();
   }
 
   // The tab's icon: its first glyph outside the badges (a badge's number is under a "hidden" key).

@@ -520,8 +520,8 @@ user-visible change.
 - m.facebook.com draws a group (`/groups/<id>/…`), a profile, a Page and a post opened by a tap
   (`/story.php`) with their own top bar and no tab bar at all (a profile and a Page have their sections' tab list, Posts/About, which is
   `role="tablist"` too: Facebook's own is the one with a `feed` tab). `tab_bar_copy.js` keeps the
-  tab bar from pages that have one (`localStorage` `astryxTabBar`: each tab's key, the first word of
-  its aria-label, English in any language, and plain icon) and draws a copy under the screen's bar
+  tab bar from pages that have one (`localStorage` `astryxTabBar`: each tab's key, the last word of
+  its aria-label's name, English in any language: "Home feed, 1 of 5" is `feed`, and plain icon) and draws a copy under the screen's bar
   (found through `scripts.js`'s `__astryxPageTopBar`; which screens: `wantsCopy`), in the page's
   theme colour and the icons' colour kept for that theme (Facebook's dark mode is its own menu's
   setting, not the phone's; in Hebrew its tabs run right to left, kept in their screen order). Facebook's page
@@ -531,7 +531,7 @@ user-visible change.
   new tab key goes in its `PAGES`.
 - *Facebook notifications* (`notifications/FacebookCountsWorker.kt`, WorkManager, 15 min) fetches
   `m.facebook.com/notifications/` with the WebView's cookies and reads the tab bar's English
-  `aria-label`s ("notifications, 3 new, 4 of 5"). Without WebView's navigation headers
+  `aria-label`s ("Notifications, 3 new, 4 of 5", in any case: lower case until 2026-12-15). Without WebView's navigation headers
   (`Sec-Fetch-*` etc.) Facebook answers 400. A periodic job can't be forced early (WorkManager
   delays it); turning the setting off and on runs it at once. Logs `Facebook counts:` under
   `Astryxbook`.

@@ -45,6 +45,21 @@ class FacebookCountsTest {
         assertNull(FacebookCounts.parseLabels(listOf("Close", "Menu")))
     }
 
+    // The labels since 2026-12-15: capitalized, Home's two words.
+    @Test
+    fun parse_readsTheCapitalizedLabels() {
+        val bar = tab("Home feed, 1 of 5") + tab("Friends, 1 new, 2 of 5") + tab("Messages, 3 of 5") +
+            tab("Notifications, 7 new, 4 of 5", selected = true) + tab("Marketplace, 10 new, 5 of 5")
+        assertEquals(
+            mapOf(
+                FacebookCounter.NOTIFICATIONS to UnreadCount(7),
+                FacebookCounter.MESSAGES to UnreadCount(0),
+                FacebookCounter.FRIEND_REQUESTS to UnreadCount(1),
+            ),
+            FacebookCounts.parse(bar)
+        )
+    }
+
     @Test
     fun moreUnread_thanLastTime_notifies() {
         assertEquals(CountAction.Notify(UnreadCount(3)), FacebookCounts.action(UnreadCount(1), UnreadCount(3)))

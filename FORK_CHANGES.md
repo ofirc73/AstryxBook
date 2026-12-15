@@ -1698,8 +1698,11 @@ From a hands-on pass through the app in light and dark mode on an emulator.
 - The check fetches `m.facebook.com/notifications/` with the app's own Facebook login (the
   WebView's cookies, user agent and navigation headers; cookies Facebook sets go back to the
   WebView) and reads the unread counts from the tab bar in the HTML. Facebook labels those tabs
-  in English in every language ("notifications, 3 new, 4 of 5"), so the count works whatever
-  Facebook's language; the notifications' own text isn't read. About 120 KB per check.
+  in English in every language ("Notifications, 3 new, 4 of 5"), so the count works whatever
+  Facebook's language; the notifications' own text isn't read. About 120 KB per check. On
+  2026-12-15 Facebook capitalized the labels ("notifications, …" until then) and named Home's
+  "Home feed": no count was read, so no notification came, until the labels were read in any case
+  and by their last word.
 - New unread means more than when the user last saw the app: the counts on the page's tab bar
   are recorded when the app leaves the screen (fetched once if that page has no tab bar, as on
   Feeds). Fewer unread updates a notification quietly; none removes it; opening the app removes
@@ -3163,8 +3166,9 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Messages, Notifications…), under the screen's own top bar, as Home has it under its header.
   m.facebook.com draws those screens with no tab bar at all (a profile and a Page have their sections' tabs, Posts,
   About, Photos, Reels, in its place), so the bar is the app's copy: `tab_bar_copy.js` (main view)
-  keeps the tab bar from the pages that have one (each tab's key, the first word of its aria-label,
-  English in any language; its icon, the plain one, as a selected tab shows a filled one; their
+  keeps the tab bar from the pages that have one (each tab's key, the last word of its aria-label's
+  name, English in any language: "Home feed, 1 of 5" is `feed`; until 2026-12-15 Facebook wrote it
+  as one lower-case word, "feed, 1 of 5", and the copy lost its Home tab when that changed; its icon, the plain one, as a selected tab shows a filled one; their
   order on the screen) and draws it on a group's screen (`/groups/<id>/…`) and on a profile's or a
   Page's (`/profile.php`, `/people/<name>/<id>/`, `/<name>/`, with its sections' tabs; not search
   results) and on a post's (`/story.php`, as a post opens from its time in the feed or on a Page,

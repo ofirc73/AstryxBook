@@ -222,9 +222,11 @@ class TabBarCopyJsTest {
         // Around a tab's aria-label in a right-to-left language.
         const val LRM = "\u200E"
 
-        // One tab: its badge (a number under a "hidden" key) before its icon, [glyph], in [color].
+        // One tab: its badge (a number under a "hidden" key) before its icon, [glyph], in [color]. Its
+        // label as Facebook writes it since 2026-12-15: "Home feed, 1 of 5", "Friends, 2 of 5".
         fun tab(key: String, index: Int, count: Int, glyph: String, selected: Boolean, color: String, rtl: Boolean): String {
-            val label = if (rtl) "$LRM$key, $index of $count$LRM" else "$key, $index of $count"
+            val name = if (key == "feed") "Home feed" else key.replaceFirstChar { it.uppercase() }
+            val label = if (rtl) "$LRM$name, $index of $count$LRM" else "$name, $index of $count"
             return "<div role='tab' aria-label='$label' aria-selected='$selected' style='width:100px;height:50px'>" +
                 "<div data-hidden-ref-key='$key.pill.jewel.hidden'><span>9</span></div>" +
                 "<span style='font-size:24px;color:$color'>$glyph</span></div>"
