@@ -230,8 +230,9 @@ try {
     $retried = $false
     while ($true) {
         & $adb logcat -c
+        # postStory: the day's story, for the own-story checks (a story lasts 24 hours).
         $run = Start-Process -FilePath $adb -PassThru -WindowStyle Hidden -RedirectStandardOutput $checks -RedirectStandardError "$checks.err" `
-            -ArgumentList (@('shell', 'am', 'instrument', '-w', '-e', 'canary', 'true') + $chatArgs + @('-e', 'class',
+            -ArgumentList (@('shell', 'am', 'instrument', '-w', '-e', 'canary', 'true', '-e', 'postStory', 'true') + $chatArgs + @('-e', 'class',
                 'com.astryx.book.LiveFacebookCanaryTest', "$debugApp.test/androidx.test.runner.AndroidJUnitRunner"))
         while (-not $run.WaitForExit(10000) -and (Get-Date) -lt $checksUntil) { }
         if (-not $run.HasExited) {
