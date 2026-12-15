@@ -65,6 +65,14 @@ class StickyNavbarJsTest {
             "bar.style.setProperty('transform', 'translateY(-93px)'); bar.style.setProperty('position', 'absolute', 'important'); 1")
         assertEquals("Facebook's top bar is kept at the top down the feed", 0, edge("nav", "top"))
         assertEquals("with the tab bar under the header", edge("nav", "bottom"), edge("tabs", "top"))
+
+        // Back up the feed it brings the bar in from above, as it did on the phone (its 200 ms made
+        // a minute here, so an animation would still be running when it's read).
+        page.eval("window.scrollTo(0, 1000); bar.style.transform = 'translateY(-93px)'; bar.offsetHeight;" +
+            "bar.style.transition = 'transform 60s'; bar.style.transform = 'none'; 1")
+        assertEquals("the bar doesn't slide in from above", "0",
+            page.eval("document.querySelector('.fixed-container.top').getAnimations().length"))
+        assertEquals("it stays at the top", 0, edge("nav", "top"))
     }
 
     @Test

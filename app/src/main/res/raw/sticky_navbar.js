@@ -56,9 +56,12 @@
 
     // Down the feed Facebook slides its top bar away (transform: translateY(-its height), then
     // position: absolute !important, inline; read 2026-12-15): each time it does, the bar is put
-    // back, fixed at the top. Set only when different, so the watch doesn't wake itself.
+    // back, fixed at the top. Back up the feed it brings the bar in from above it: translateY(-its
+    // height), a forced layout, then a 200 ms transition to none, which the put-back alone still
+    // played (the bar slid down on every swipe up, read on the phone 2026-12-15): its transition is
+    // pinned off too. Set only when different, so the watch doesn't wake itself.
     const watchedBars = new WeakSet();
-    const PINNED = { position: 'fixed', top: '0px', transform: 'none' };
+    const PINNED = { position: 'fixed', top: '0px', transform: 'none', transition: 'none' };
     const keepOnScreen = bar => {
         for (const [property, value] of Object.entries(PINNED)) {
             if (bar.style.getPropertyValue(property) !== value || bar.style.getPropertyPriority(property) !== 'important') {
