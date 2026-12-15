@@ -2726,8 +2726,10 @@ class LiveFacebookCanaryTest {
               var logo = document.querySelector('div[aria-label*="Facebook"]'), bar = document.querySelector('[role="tablist"]');
               var list = document.querySelector('[data-type="vscroller"]');
               if (!logo || !bar || !list) return 'missing: logo ' + !!logo + ', tab bar ' + !!bar + ', list ' + !!list;
+              // In the old layout the header and the tab bar are rows of the list themselves.
               var row = [].filter.call(list.children, function (c) {
-                return !c.classList.contains('pull-to-refresh-spinner-container') && c.getBoundingClientRect().height > 0;
+                return !c.classList.contains('pull-to-refresh-spinner-container') && !c.contains(logo) && !c.contains(bar) &&
+                  c.getBoundingClientRect().height > 0;
               })[0];
               if (!row) return 'no feed row';
               var b = bar.getBoundingClientRect(), problems = [];
