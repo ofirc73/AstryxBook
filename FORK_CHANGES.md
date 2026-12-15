@@ -3256,9 +3256,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   absolute !important`, inline), and the script puts it back, fixed at the top, each time (read on
   the phone with real swipes: the bar at the top in every frame, 7 put-backs in three swipes). The
   old layout is handled as before.
+- **The top bar no longer slides down on a swipe up** (v1.64.6 on the phone, read per frame: up to
+  91 px off the top for about 200 ms on each swipe up). Back up the feed Facebook brings its bar in
+  from above (`translateY(-93px)`, a forced layout, then a 200 ms `transition` to none): putting the
+  transform back didn't stop the transition it had started. The script pins the bar's `transition`
+  off as well (tried live on the phone first: six swipes, three of them up, the bar at the top in
+  every one of 912 frames).
 - Testing: `StickyNavbarJsTest` (the new layout: the tab bar right under the header, the feed right
   under the tab bar, nothing of Facebook's moved; the bar kept at the top when Facebook slides it
-  away down the feed). Live: `stickyNavbar_keepsTheTabBarOnScreen_downTheFeed` now also checks, at
-  the feed's top, that the tab bar sits right under the header's logo row and the feed's first row
-  right under the tab bar, in whichever layout the account gets (on the owner's phone with v1.64.5
-  it read a 60 px band and a 93 px gap; on the test account's old layout, ok).
+  away down the feed, and with no animation when it brings it back in from above; that slide-in has
+  no live check: the test account still gets the old layout, with no such bar to slide). Live:
+  `stickyNavbar_keepsTheTabBarOnScreen_downTheFeed` now also checks, at the feed's top, that the tab
+  bar sits right under the header's logo row and the feed's first row right under the tab bar, in
+  whichever layout the account gets (on the owner's phone with v1.64.5 it read a 60 px band and a
+  93 px gap; on the test account's old layout, ok).
