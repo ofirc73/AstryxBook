@@ -909,15 +909,17 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   day's story must then open there (`open_own_story.js` marks `__astryxSharedStoryOpen`); without
   `-e postStory true`, untestable. The posting bar and Home's reload don't depend on Facebook's page
   (`PostingTest`, `ShareIntoFacebookTest`).
-- The day's story (`postTheDaysStory`, with `-e postStory true`, which only the daily run on the PC
-  passes, `tools/canary.ps1`; since 2026-12-15): stories last 24 hours, so the two own-story checks
+- The day's story (`postTheDaysStory`, with `-e postStory true`, which `tools/canary.ps1` passes, the
+  daily run's and a by-hand run alike; since 2026-12-15): stories last 24 hours, so the two own-story checks
   above need a new one every day. The first of them to run shares a 720x1280 picture to Your story
   and presses the native share screen's Share, so the app posts it itself (`share_media.js` presses
   Share to story, `story_posting.js` and `Posting` see it posted, `Posting.lastPosted`): the auto
   share checked end to end, against the real page, where the other story checks stop before Share.
   Its audience is the account's story privacy, Friends; the account's one friend is the owner's own
   account (since 2026-12-15; before then it had none), so only the owner sees the story besides it.
-  The only thing the checks post. Once posted, the check forgets it (`Posting.lastPosted`, as a new
+  The only thing the checks post, and once a run: shared once even when it isn't seen posted (one not
+  seen within 3 minutes, the PC in standby, had posted all the same, and the second own-story check
+  shared another, 2026-12-16); that check then fails at once. Once posted, the check forgets it (`Posting.lastPosted`, as a new
   process would): the app reloads Home for its stories row for up to 15 minutes after a story, and
   under the next checks that took the group share away from its group (twice on 2026-12-15). The
   notification check takes the story already open as well as the Add to story link (the viewer hides
