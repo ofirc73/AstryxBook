@@ -876,7 +876,7 @@ class LiveFacebookCanaryTest {
             " return /'s story/.test(b.getAttribute('aria-label')) && b.getBoundingClientRect().width > 0; })[0]"
         // The row comes a few seconds after the feed (a run looked 5 s in and found none, 2026-12-16).
         if (!app.waitFor(15_000) { eval("!!$story") == "true" }) {
-            untestable("the test account's stories row has no one else's story: a story's reply wasn't checked")
+            untestable("the test account's stories row has no one else's story: a story's reply wasn't checked$STORY_TO_REPLY_TO")
             return
         }
         assertTrue({ "the story couldn't be tapped (${pageShape()})" }, app.tapOn(app.mainWebView(), story, scroll = false))
@@ -887,7 +887,7 @@ class LiveFacebookCanaryTest {
         // Pages' stories (National Geographic's, read on the emulator 2026-12-02), which have reactions
         // only, no Send message bar.
         if (!app.waitFor(10_000) { eval("!!$replyBar") == "true" }) {
-            untestable("the story in the test account's row takes no replies (a Page's, reactions only): a story's reply wasn't checked")
+            untestable("the story in the test account's row takes no replies (a Page's, reactions only): a story's reply wasn't checked$STORY_TO_REPLY_TO")
             return
         }
         // The viewer moves on to the next story by itself, and a tap as it does reached neither (twice
@@ -2863,6 +2863,8 @@ class LiveFacebookCanaryTest {
                 " ' icons=' + icons.join(','); })()"
         // How far down the feed, and through how many reels, the Remove ads checks look for an ad.
         private const val FEED_SCREENS = 15
+        // What makes the story reply check checkable (CLAUDE.md): no account can reply to its own story.
+        private const val STORY_TO_REPLY_TO = " (a story from the owner's account, its audience Custom: the test account alone, makes it checkable)"
         private const val REELS_TO_SEE = 15
 
         // An ad label found by its text alone ("Sponsored", "Ad"; the test account uses Facebook in
