@@ -2196,7 +2196,9 @@ class LiveFacebookCanaryTest {
         eval("window.scrollBy(0, window.innerHeight * 2); 1")
         Thread.sleep(1500)
         app.pressBack()
-        assertTrue({ "Back on the scrolled feed didn't scroll it to the top (scrollY ${eval("scrollY")})" }, app.waitFor(5_000) {
+        // 10 s: on a slow emulator (the PC in standby, 2026-12-16) the smooth scroll was still on its
+        // way up after 5 s (scrollY 443 of about two screens).
+        assertTrue({ "Back on the scrolled feed didn't scroll it to the top (scrollY ${eval("scrollY")})" }, app.waitFor(10_000) {
             eval("scrollY") == "0"
         })
         assertTrue("Back scrolling the feed up also left the app", !app.isInBackground())
