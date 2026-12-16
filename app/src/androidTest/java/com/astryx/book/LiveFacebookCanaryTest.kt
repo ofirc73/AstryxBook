@@ -2068,8 +2068,8 @@ class LiveFacebookCanaryTest {
         val sheet = eval(APP_SHEET_JS).trim('"')
         if (sheet.isNotEmpty()) {
             fail("Facebook's \"better on the app\" sheet stayed over the feed: scripts.js dismissAppPrompt no longer " +
-                "presses it away (a .dialog-screen .bottom.fixed-container with one h1, two buttons and a picture). " +
-                "The sheet: $sheet")
+                "presses it away (its English title around an aria-label=\"Not now\"; the app's log has the shape of " +
+                "one that outlived every press, \"App sheet stayed\"). The sheet: $sheet")
         }
     }
 

@@ -68,6 +68,58 @@ class AppPromptJsTest {
     }
 
     @Test
+    fun theEnglishSheet_outsideAnyDialogScreen_isPressedAway() {
+        // 2026-12-16: it stayed over the phone's Reels tab though its words were known, its markup
+        // unread: nothing about its container is assumed.
+        val h = Harness()
+        h.load()
+        h.addSheet(sheet = PLAIN_SHEET)
+        assertTrue(h.waitFor("window.__pressed === 'Not now'"))
+    }
+
+    @Test
+    fun aSheetStillThereAfterAPress_isPressedAgain() {
+        val h = Harness()
+        h.load()
+        h.stubPageCalls()
+        // Its Not now does nothing the first time (Facebook not listening yet), then closes it.
+        h.eval(
+            "window.__presses = 0; var d = document.createElement('div'); d.innerHTML = \"$PLAIN_SHEET\";" +
+                " var sheet = d.firstChild; document.body.appendChild(sheet);" +
+                " sheet.querySelector('[aria-label=\"Not now\"]').addEventListener('click', function () {" +
+                " if (++window.__presses === 2) sheet.remove(); }); 1"
+        )
+        assertTrue(h.waitFor("window.__presses === 2 && !document.getElementById('app-sheet')"))
+        Thread.sleep(2000)
+        assertEquals("2", h.eval("window.__presses"))
+        assertEquals("\"pressed\"", h.eval("window.__pageCalls.map(function (c) { return c.event; }).join(',')"))
+    }
+
+    @Test
+    fun aSheetThatOutlivesEveryPress_isLoggedWithItsShape() {
+        val h = Harness()
+        h.load()
+        h.stubPageCalls()
+        h.addSheet(sheet = PLAIN_SHEET)
+        assertTrue(h.waitFor("window.__pageCalls.some(function (c) { return c.event === 'stayed'; })", 8000))
+        // The button up to the page's body: tags, classes and roles, no text.
+        val shape = "window.__pageCalls.filter(function (c) { return c.event === 'stayed'; })[0].shape"
+        assertEquals(h.eval(shape), "true", h.eval("$shape === 'div[role=button] < div.sheet-buttons < div'"))
+    }
+
+    @Test
+    fun aPostQuotingTheTitle_besideANotNow_isLeftAlone() {
+        val h = Harness()
+        h.load()
+        h.addSheet(
+            sheet = "<div class='post'><div>Facebook is better on the app, they say. ${"Lorem ipsum dolor sit amet. ".repeat(16)}</div>" +
+                "<div><div role='button' aria-label='Not now'>Not now</div></div></div>"
+        )
+        Thread.sleep(800)
+        assertEquals("null", h.eval("window.__pressed"))
+    }
+
+    @Test
     fun theEnglishSheet_isPressedAway_evenRightAfterATap() {
         // Its words name it for sure.
         val h = Harness()
@@ -223,5 +275,11 @@ class AppPromptJsTest {
 
         // Facebook breaks the title over two lines ("...better on the" / "app").
         val SHEET = sheet("Facebook is better on the</span> <span>app", "Get app", "Not now")
+
+        // The English sheet in no dialog screen, no bottom sheet and no h1.
+        const val PLAIN_SHEET = "<div id='app-sheet' style='position:fixed;bottom:0;left:0;right:0'>" +
+            "<div><h2><span>Facebook is better on the</span> <span>app</span></h2><div>Get the latest updates</div></div>" +
+            "<div class='sheet-buttons'><div role='button' aria-label='Get app'>Get app</div>" +
+            "<div role='button' aria-label='Not now'>Not now</div></div></div>"
     }
 }

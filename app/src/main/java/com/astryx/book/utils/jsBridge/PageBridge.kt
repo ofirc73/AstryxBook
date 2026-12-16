@@ -126,6 +126,13 @@ fun dispatchPageMessage(data: String, bridges: PageBridges): Boolean {
         "adHidden" -> if (!AdsHidden.count(msg.optString("kind"))) return false
         // empty_home.js: Home came with no posts and is loaded again, for the log.
         "emptyHome" -> Log.i("Astryxbook", "Home came with no posts (${msg.optInt("rows")} rows): loading it again")
+        // scripts.js: Facebook's "better on the app" sheet pressed away, or still there after every
+        // press (with its markup's shape, no text), for the log.
+        "appSheet" -> when (msg.optString("event")) {
+            "pressed" -> Log.i("Astryxbook", "App sheet pressed away")
+            "stayed" -> Log.w("Astryxbook", "App sheet stayed after every press: ${msg.optString("shape").take(MAX_SHAPE_LENGTH)}")
+            else -> return false
+        }
         else -> return false
     }
     return true
@@ -134,3 +141,4 @@ fun dispatchPageMessage(data: String, bridges: PageBridges): Boolean {
 private const val MAX_SHARE_URL_LENGTH = 2048
 // Facebook's own limit on a post's text is 63,206 characters.
 private const val MAX_COPY_TEXT_LENGTH = 70_000
+private const val MAX_SHAPE_LENGTH = 600

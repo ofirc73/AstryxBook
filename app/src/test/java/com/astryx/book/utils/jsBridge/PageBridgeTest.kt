@@ -134,4 +134,11 @@ class PageBridgeTest {
     fun emptyHome_isTaken_fromAnyPage() {
         assertTrue(dispatchPageMessage("""{"call":"emptyHome","rows":4}""", PageBridges()))
     }
+
+    @Test
+    fun appSheet_takesPressedAndStayed_fromAnyPage() {
+        assertTrue(dispatchPageMessage("""{"call":"appSheet","event":"pressed","shape":""}""", PageBridges()))
+        assertTrue(dispatchPageMessage("""{"call":"appSheet","event":"stayed","shape":"div[role=button] < div"}""", PageBridges()))
+        assertFalse(dispatchPageMessage("""{"call":"appSheet","event":"other"}""", PageBridges()))
+    }
 }
