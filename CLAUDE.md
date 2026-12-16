@@ -599,7 +599,8 @@ user-visible change.
   of the Saved/Browse tabs. `tool(kind)` and `altTextPanel()` are shared with `share_media.js`. Facebook's
   own Add music can go dead for the test account for hours (2026-12-16 from midday: a click, with
   `__astryxStoryLayout.stop()`, sent no request and opened nothing; `known: 0` in the checks' music
-  state; once in five it opened), failing the music checks: try Facebook's button over DevTools
+  state; once in five it opened; plain Chrome on the emulator, the test account's desktop creator with
+  a photo, the same), failing the music checks: try Facebook's button over DevTools
   before chasing them; after many music runs it answered with no songs instead (2026-12-11).
   Feed, group and profile picture: a mobile button's click on its hidden file input is answered with
   the files. A Feed share with Home showing opens the composer from Home's box instead of loading
