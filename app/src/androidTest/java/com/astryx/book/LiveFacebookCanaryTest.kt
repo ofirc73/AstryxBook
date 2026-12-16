@@ -1006,14 +1006,21 @@ class LiveFacebookCanaryTest {
         val counted = AdsHidden.reels
         openPlayingReel()
         // Through the reels, one at a time, until adblock.js has emptied an ad or a label it missed
-        // shows up; Facebook adds reels as the user moves on.
+        // shows up; Facebook adds reels as the user moves on. By a real swipe: a script's
+        // scrollIntoView of the next reel left the page on its first (2026-12-16: every run had
+        // seen only the 4 or 5 reels Facebook draws at first, never moving on; 25 swipes went
+        // through 25 reels).
         var ads = reelAds()
+        val reels = mutableSetOf(eval("location.pathname"))
         var stuck = 0
         for (reel in 1..REELS_TO_SEE) {
             if (ads.hidden > 0 || ads.missed > 0 || stuck >= 3) break
-            val moved = eval(NEXT_REEL_JS) == "true"
-            Thread.sleep(2500)
+            val from = eval("location.pathname")
+            app.swipeUp()
+            val moved = app.waitFor(5000) { eval("location.pathname") != from }
+            Thread.sleep(1500)
             stuck = if (moved) 0 else stuck + 1
+            reels += eval("location.pathname")
             ads = reelAds()
         }
         if (ads.missed > 0) {
@@ -1024,8 +1031,8 @@ class LiveFacebookCanaryTest {
             fail("adblock.js emptied ${ads.hidden} of ${ads.posts} reels as ads")
         }
         assertCounted("reel ads", ads.hidden, AdsHidden.reels - counted)
-        // As on the feed: the test account gets no reel ads.
-        if (ads.hidden == 0) untestable("no ad in ${ads.posts} reels: Remove ads wasn't checked on reels")
+        // As on the feed: the test account gets no reel ads (none in 25 reels, 2026-12-16).
+        if (ads.hidden == 0) untestable("no ad in ${reels.size} reels: Remove ads wasn't checked on reels")
     }
 
     @Test
@@ -2155,9 +2162,10 @@ class LiveFacebookCanaryTest {
             feed.prefetched > 0)
         assertTrue("feed_prefetch.js passed the loading row on only once it was on screen " +
             "(at most ${feed.prefetchedBelow} px below the window; at the start $atStart)", (feed.prefetchedBelow ?: 0) > 0)
-        // The test account's feed stopped after one batch, in Chrome too (2026-10-30).
+        // The test account's feed stopped after one batch until it followed Pages: since then it gets
+        // more most runs (about 70 posts in several batches, 2026-12-16), so a run without is a gap.
         if (feed.posts <= firstPosts) {
-            untestable("the test account's feed got no second batch (${feed.posts} posts): that the next posts " +
+            gap("feed-second-batch", "the feed got no second batch (${feed.posts} posts): that the next posts " +
                 "come before the placeholder shows wasn't checked")
         }
     }
@@ -2993,13 +3001,6 @@ class LiveFacebookCanaryTest {
               return [s.reels, s.hidden, s.missed, s.shape].join('|');
             })()
         """
-
-        // Brings the next reel below the one on screen into view, as a swipe up would; false when
-        // there's none (yet).
-        private const val NEXT_REEL_JS =
-            "(function () { var all = document.querySelectorAll('div.vertically-snappable');" +
-                " for (var i = 0; i < all.length; i++) { if (all[i].getBoundingClientRect().top > 10) {" +
-                " all[i].scrollIntoView(); return true; } } return false; })()"
 
         // Starts fetching the playing reel's data-video-url as download_content.js does (only its
         // first bytes are read), the answer in window.__canaryVideoFile: "status=.. type=.. box=..".

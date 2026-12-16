@@ -375,6 +375,18 @@ class AppHarness {
         send(MotionEvent.ACTION_UP, 1, to)
     }
 
+    /**
+     * A real finger swipe up the middle of the screen, from three quarters down to a sixth: to the
+     * next reel, or the lock screen's PIN pad. Through the touchscreen source: a plain `input swipe`
+     * at times didn't bring up the pad.
+     */
+    fun swipeUp() {
+        dismissNotResponding()
+        val metrics = context.resources.displayMetrics
+        val x = metrics.widthPixels / 2
+        shell("input touchscreen swipe $x ${metrics.heightPixels * 3 / 4} $x ${metrics.heightPixels / 6} 300")
+    }
+
     /** [view]'s box on the screen. */
     fun screenBox(view: View): android.graphics.Rect = onActivity {
         val at = IntArray(2).also(view::getLocationOnScreen)
