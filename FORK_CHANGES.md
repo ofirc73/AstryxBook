@@ -437,7 +437,15 @@ rewritten to the new one, keeping its schedule.
   missed it, most likely its logo no longer an `<img>`). Known words make it certain; in other
   languages the shape alone counts, and only for a sheet that came up by itself: one that opens
   right after a tap (a confirmation the user asked for) is left alone. Covered by
-  `AppPromptJsTest`.
+  `AppPromptJsTest`. On 2026-12-16 it stayed over the phone's Reels tab again (v1.64.8) and didn't
+  come back for a DevTools read, so its markup there is still unknown. The English sheet is now
+  found wherever it sits: a "Not now" (by its `aria-label`, or a dialog screen's button showing it)
+  whose nearest ancestor holding the title is short, as a sheet is (under 400 characters, so a post
+  quoting the title isn't one). No dialog screen or bottom sheet is assumed. A sheet still on screen
+  1.5 s after a press is pressed again, up to 3 times. The log (`Astryxbook`) says `App sheet
+  pressed away` each time. A sheet that outlives every press logs `App sheet stayed after every
+  press:` with its markup's shape (the button and its ancestors: tags, classes, roles, no text), so
+  the next one tells why.
 - v1.30.9's memory photos sometimes still opened alone: soon after the feed loads, Facebook may open
   the tapped photo as a new page, and the post the app found was answered to the feed's page, by
   then gone. The tap is now kept for the page (for 8 s), so the photo's own page asks for its post.
@@ -948,7 +956,10 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
 - `aReel_showsNoOpenAppButton`: Reels' "Open app" button, found by its label, hidden by `scripts.js`
   (`ReelsBarJsTest`).
 - `theFeed_showsNoGetTheAppSheet`: the "Facebook is better on the app" sheet pressed away
-  (`AppPromptJsTest`). It shows only now and then, so most runs pass without seeing it.
+  (`AppPromptJsTest`). It shows only now and then, so most runs pass without seeing it. The
+  re-presses, the shape logged and the sheet over Reels have no live check of their own: none can
+  bring the sheet up (it didn't come back when tried on the phone, 2026-12-16), and the
+  test account has never been shown it over Reels.
 - `theFeed_hasItsAdsPixelBlocked`: the feed's Google Ads pixel frames answered empty by
   `RequestBlockingClient` (`AdsPixelBlockTest`; the client counts what it blocked, `adsPixelBlocks`).
 - `aPhotosDesktopPage_namesThePostItsTilesShow`: the desktop photo page naming its post, which

@@ -415,9 +415,12 @@ document.addEventListener('click', event => {
 // Facebook's "Facebook is better on the app" sheet (Get app / Not now), put over the feed when the
 // app opens: pressed away with its dismiss button, as the user would. Its shape: a dialog screen
 // whose bottom sheet holds a picture, one title and exactly two buttons, and nothing to type in.
-// - Where its words are known, per language: that sheet for sure, even right after a tap. English
-//   was read from a real sheet (title and button). For Hebrew only the button is known: Facebook's
-//   usual Hebrew "Not now". A confirmation the user opened has no such button.
+// - Where its words are known, per language: that sheet for sure, even right after a tap, and
+//   wherever it sits (English: its title around the button). English was read from a real sheet
+//   (title and button). For Hebrew only the button is known: Facebook's usual Hebrew "Not now". A
+//   confirmation the user opened has no such button.
+// A sheet still on screen after a press is pressed again; the app logs each sheet pressed away,
+// and the shape of one that stayed (AstryxPage call appSheet).
 // - In other languages, the shape alone, and only a sheet that came up by itself, not just after a
 //   tap: one the user opened (a confirmation such as "Delete post?") is left to them. Its second
 //   button is the dismiss one.
@@ -432,40 +435,93 @@ let lastTapAt = 0;
 document.addEventListener('pointerdown', () => { lastTapAt = Date.now(); }, true);
 const seenPromptSheets = new WeakSet();
 const promptText = (element) => (element ? element.textContent : '').replace(/\s+/g, ' ').trim();
-// The dismiss button of a dialog screen's sheet (its bottom sheet, or the screen) that's the app
-// sheet by its known words: its title anywhere in it (in 2026-11 the sheet came up again, over
-// Reels, and the shape check below missed it), or for a language with no known title, its dismiss
-// label on one of exactly two buttons.
-const knownPromptDismiss = (screen, buttons) => {
-  const text = promptText(screen);
-  for (const texts of Object.values(APP_PROMPT_TEXTS)) {
-    if (texts.title ? !text.includes(texts.title) : buttons.length !== 2) continue;
-    const dismiss = Array.from(buttons).find(button =>
-      button.getAttribute('aria-label') === texts.dismiss || promptText(button) === texts.dismiss);
-    if (dismiss) return dismiss;
+const TYPING = 'input, textarea, [contenteditable]';
+const isPromptDismiss = (button, texts) =>
+  button.getAttribute('aria-label') === texts.dismiss || promptText(button) === texts.dismiss;
+// The sheet around a dismiss button whose title is known: the nearest of its ancestors holding the
+// title, wherever Facebook puts it. On 2026-12-16 the sheet stayed over the phone's Reels tab again
+// (v1.64.8, after 2026-11-09's fix, which still looked inside a .dialog-screen only); its markup
+// there was never read, so nothing about its container is assumed. A sheet's text is short: an
+// ancestor with much more (a post quoting the title next to some "Not now") isn't it.
+const PROMPT_SHEET_MAX_TEXT = 400;
+const titledPromptSheet = (button, title) => {
+  for (let box = button.parentElement; box && box !== document.body; box = box.parentElement) {
+    const text = promptText(box);
+    if (text.length > PROMPT_SHEET_MAX_TEXT) return null;
+    if (text.includes(title)) return box;
   }
   return null;
 };
-const dismissAppPrompt = () => {
-  for (const screen of document.querySelectorAll('.dialog-screen')) {
-    if (seenPromptSheets.has(screen) || screen.querySelector('input, textarea, [contenteditable]')) continue;
-    const box = screen.querySelector('.bottom.fixed-container') || screen; // its bottom sheet, if any
-    const known = knownPromptDismiss(box, box.querySelectorAll('[role="button"]'));
-    if (known) {
-      seenPromptSheets.add(screen);
-      known.click();
-      return;
+// The dismiss button of an app sheet known by its words: its title around the button (any
+// element labelled with the dismiss word, or a dialog screen's button showing it), or, for a
+// language with no known title, its dismiss label on one of exactly two buttons of a dialog
+// screen's sheet (its bottom sheet, or the screen).
+const knownPromptDismiss = () => {
+  for (const texts of Object.values(APP_PROMPT_TEXTS)) {
+    if (texts.title) {
+      for (const button of document.querySelectorAll(`[aria-label="${texts.dismiss}"], .dialog-screen [role="button"]`)) {
+        if (!isPromptDismiss(button, texts)) continue;
+        const sheet = titledPromptSheet(button, texts.title);
+        if (sheet && !sheet.querySelector(TYPING)) return button;
+      }
+      continue;
     }
+    for (const screen of document.querySelectorAll('.dialog-screen')) {
+      if (screen.querySelector(TYPING)) continue;
+      const box = screen.querySelector('.bottom.fixed-container') || screen;
+      const buttons = box.querySelectorAll('[role="button"]');
+      const dismiss = buttons.length === 2 && Array.from(buttons).find(button => isPromptDismiss(button, texts));
+      if (dismiss) return dismiss;
+    }
+  }
+  return null;
+};
+// For the log (AstryxPage call appSheet): the dismiss button and its ancestors, as tag, short
+// classes, role and Facebook's component name, no text: what a sheet that stayed was made of.
+const PROMPT_SHAPE_DEPTH = 8;
+const promptShape = (button) => {
+  const shape = [];
+  for (let e = button; e && e !== document.body && shape.length < PROMPT_SHAPE_DEPTH; e = e.parentElement) {
+    const classes = Array.from(e.classList).filter(c => c.length < 25).slice(0, 5);
+    shape.push(e.tagName.toLowerCase() + classes.map(c => '.' + c).join('')
+      + (e.getAttribute('role') ? `[role=${e.getAttribute('role')}]` : '')
+      + (e.dataset.mcomponent ? `[${e.dataset.mcomponent}]` : ''));
+  }
+  return shape.join(' < ');
+};
+const reportPrompt = (event, button) => window.AstryxPage?.postMessage(JSON.stringify(
+  { call: 'appSheet', event, shape: event === 'stayed' ? promptShape(button) : '' }));
+// Pressed, then looked at again: a sheet still on screen is pressed again (Facebook may not have
+// been listening yet), and one that outlives every press is logged with its shape.
+const PROMPT_PRESSES = 3;
+const PROMPT_RECHECK_MS = 1500;
+const promptPresses = new WeakMap();
+const pressPrompt = (button) => {
+  const presses = (promptPresses.get(button) || 0) + 1;
+  promptPresses.set(button, presses);
+  button.click();
+  if (presses === 1) reportPrompt('pressed', button);
+  setTimeout(() => {
+    if (!button.isConnected || !button.getClientRects().length) return;
+    if (presses < PROMPT_PRESSES) pressPrompt(button);
+    else reportPrompt('stayed', button);
+  }, PROMPT_RECHECK_MS);
+};
+const dismissAppPrompt = () => {
+  const known = knownPromptDismiss();
+  if (known) {
+    if (!promptPresses.has(known)) pressPrompt(known);
+    return;
   }
   // Other languages: the sheet's shape, and only when it came up by itself.
   const sheet = document.querySelector('.dialog-screen .bottom.fixed-container');
   if (!sheet || seenPromptSheets.has(sheet)) return;
   const buttons = sheet.querySelectorAll('[role="button"]');
   if (buttons.length !== 2 || sheet.querySelectorAll('h1').length !== 1 || !sheet.querySelector('img')
-    || sheet.querySelector('input, textarea, [contenteditable]')) return;
+    || sheet.querySelector(TYPING)) return;
   seenPromptSheets.add(sheet);
   if (Date.now() - lastTapAt < APP_PROMPT_TAP_MS) return;
-  buttons[1].click();
+  pressPrompt(buttons[1]);
 };
 
 const observer = new MutationObserver(() => {
