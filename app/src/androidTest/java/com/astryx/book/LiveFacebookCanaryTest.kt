@@ -121,16 +121,22 @@ class LiveFacebookCanaryTest {
     // The test account's story for the day, for the own-story checks: a photo shared from the
     // native share screen and posted by the app itself, as a user's Share there does (share_media.js
     // presses Share to story, story_posting.js and Posting see it posted). Its audience is the
-    // account's story privacy, Friends: its one friend is the owner's own account. Posted by
-    // the first check of the run that needs it; once a run.
+    // account's story privacy, Friends: its one friend is the owner's own account. Shared by the
+    // first check of the run that needs it, and never again in the run, even when it wasn't seen
+    // posted: one not seen within 3 minutes had posted all the same, and the next check shared a
+    // second (a by-hand run with the PC in standby, 2026-12-16).
     private fun postTheDaysStory() {
-        if (storyPosted) return
+        storyPosted?.let { posted ->
+            assertTrue("the day's story wasn't seen posted by an earlier check of this run (it isn't shared twice)", posted)
+            return
+        }
+        storyPosted = false
         val before = Posting.lastPosted?.at ?: 0L
         sharePictures("ShareToStory", 1, 720, 1280, edit = false)
         app.nativeShare()
         app.onActivity { it.nativeShare.onShare() }
-        assertTrue({ "the day's story never posted (share_media.js pressing Share to story, then story_posting.js; " +
-            "posting now: ${Posting.current}; ${appState()})" }, app.waitFor(180_000) {
+        assertTrue({ "the day's story was never seen posted (share_media.js pressing Share to story, then story_posting.js; " +
+            "it may have posted all the same; posting now: ${Posting.current}; ${appState()})" }, app.waitFor(180_000) {
             Posting.lastPosted?.let { it.kind == Posting.Kind.STORY && it.at > before } == true
         })
         storyPosted = true
@@ -2637,9 +2643,10 @@ class LiveFacebookCanaryTest {
             })()
         """
 
-        // The day's story is posted (postTheDaysStory): once a run, by whichever check needs it first.
+        // The day's story (postTheDaysStory): shared once a run, by whichever check needs it first.
+        // Null until then; then whether it was seen posted.
         @Volatile
-        private var storyPosted = false
+        private var storyPosted: Boolean? = null
 
         // A public Page (NASA's), opened as a link from outside the feed.
         private const val PUBLIC_PAGE_URL = "https://m.facebook.com/NASA/"
