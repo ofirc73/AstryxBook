@@ -265,7 +265,12 @@ user-visible change.
   (main view) opens the story at its desktop address in the layer
   (`#astryx-reply`, which has `layer_story_viewer.js` press "Click to view story" and ask for a real
   tap on the message box, AstryxPage `tapReplyBox`, given once within a minute, `StoryReplyTap`) and
-  goes Back out of it. Never type or send in a story's reply box when testing (a real person gets it). After Share to story the creator
+  goes Back out of the stories viewer (each story it moved on to and the sheet have history entries
+  of their own, `leaveStories`). Its live check runs only when a friend's story is in the test
+  account's row (no account can reply to its own story, and the test account's one friend is the
+  owner's account): a change to story replies asks the owner to post a story with a Custom audience,
+  the test account alone, and runs that check before it's merged (it found `leaveStories`' bug that
+  way, 2026-12-16); other days it's untestable, and `StoryReplyJsTest` covers the logic. Never type or send in a story's reply box when testing (a real person gets it). After Share to story the creator
   moves in-page to `www.facebook.com/stories`, which already has the new story (the feed's tray
   gets it ~30 s later): `open_own_story.js` opens the user's own card there (found by its Add to
   story link), and Back closes the layer. `story_layout.js` stops itself once the page leaves

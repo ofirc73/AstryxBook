@@ -3099,8 +3099,18 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   its reply box (read on a Galaxy A56, 2026-12-01). The desktop site's stories viewer still has the box:
   `story_reply.js` (main view) opens the same story there, in the Messages layer
   (`www.facebook.com/stories/<bucket>/<card>/#astryx-reply`, the only story address the main view may
-  open in the layer, `mainViewOpensInLayer`), and goes Back, which leaves the sheet and the story, so
-  the story doesn't play on under the layer. In the layer `layer_story_viewer.js` presses Facebook's
+  open in the layer, `mainViewOpensInLayer`), and goes Back out of the sheet and the stories viewer,
+  so the story doesn't play on under the layer. The sheet and each story the viewer moved on to have a
+  history entry of their own (read on the emulator, 2026-12-16): one Back, as before, left the main
+  view on the story, and closing the layer showed it again in place of the feed; the main view now
+  goes Back until it's off `/stories/` (`leaveStories`). Testing: `StoryReplyJsTest` (Back through a stack
+  of the page's entries: two stories and the sheet; a script's own pushState entries, with no tap
+  before them, are skipped by Chromium's Back, so they can't stand in). Live: `aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen`
+  checks it whenever a friend's story is in the test account's row (the owner's account, its one
+  friend, posting one; found that way). It now waits up to 15 s for the row before saying it's
+  untestable, taps the Send message bar again when the viewer moved on to the next story as it was
+  tapped (a `story-moved-on` note), and checks that the keyboard comes up for the reply and that the
+  first Back closes it, the second the layer. In the layer `layer_story_viewer.js` presses Facebook's
   "Click to view story" (the desktop viewer waits for a click) and fits the reply bar to the screen:
   it was one centred row 690 px wide, its message box and the reactions off both sides of a 384 px
   screen. The reactions are made smaller beside the box and give way while the box has the focus;
