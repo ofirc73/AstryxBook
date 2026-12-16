@@ -596,7 +596,11 @@ user-visible change.
   Facebook's search doesn't find them; a category once a page), a search's by that search. The panel
   keeps the pages it pushes, hiding all but the top one by `aria-hidden`: rows come from the shown
   page, and a search goes back first (`home()`); its first page in search mode has a Back in place
-  of the Saved/Browse tabs. `tool(kind)` and `altTextPanel()` are shared with `share_media.js`.
+  of the Saved/Browse tabs. `tool(kind)` and `altTextPanel()` are shared with `share_media.js`. Facebook's
+  own Add music can go dead for the test account for hours (2026-12-16 from midday: a click, with
+  `__astryxStoryLayout.stop()`, sent no request and opened nothing; `known: 0` in the checks' music
+  state; once in five it opened), failing the music checks: try Facebook's button over DevTools
+  before chasing them; after many music runs it answered with no songs instead (2026-12-11).
   Feed, group and profile picture: a mobile button's click on its hidden file input is answered with
   the files. A Feed share with Home showing opens the composer from Home's box instead of loading
   `/composer/` (which has the server draw Home's whole feed first: 9 s at 1 Mbps), and a group share

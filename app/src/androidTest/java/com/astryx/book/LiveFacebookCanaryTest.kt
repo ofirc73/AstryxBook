@@ -1592,8 +1592,7 @@ class LiveFacebookCanaryTest {
     private fun assertShareToStoryFound() {
         assertTrue({ "share_media.js never found Share to story ready after the music (pressStory; " +
             "${app.layerWebView()?.let { app.eval(STORY_LAYOUT_JS, it) + " share run " + app.eval("window.__astryxShareRunning", it) +
-                " dialogs " + app.eval("JSON.stringify(${shownJs("[role=dialog]")}.map(function (d) {" +
-                    " return d.getAttribute('aria-label') || (d.innerText || '').replace(/\\s+/g, ' ').slice(0, 80); }))", it) }})" },
+                " dialogs " + shownDialogs(it) }})" },
             app.waitFor(90_000) { app.layerWebView()?.let { wouldPress(it) } == "Share to story" })
     }
 
@@ -1611,7 +1610,7 @@ class LiveFacebookCanaryTest {
             " return /music/i.test(b.innerText); })[0]"
         assertTrue("no Add music tool on the story editor (by its English label, among story_layout.js's " +
             "data-astryx-story=tool buttons)", app.tapOn(layer, music))
-        assertTrue("the music list never opened as a popup (data-astryx-story-popup)", app.waitFor(15_000) {
+        assertTrue({ "the music list never opened as a popup (data-astryx-story-popup; ${app.eval(STORY_MUSIC_STATE_JS, layer)})" }, app.waitFor(15_000) {
             app.eval("document.documentElement.classList.contains('astryx-story-popup-open')", layer) == "true"
         })
         Thread.sleep(1500)
@@ -1621,10 +1620,13 @@ class LiveFacebookCanaryTest {
             app.waitFor(5_000) {
                 app.eval("document.documentElement.classList.contains('astryx-story-popup-open')", layer) == "false"
             })
-        assertEquals("the tap on Discard went through with the music list open", "false", app.eval(
-            "${shownJs("[role=dialog]")}.length > 0", layer
-        ))
+        assertTrue({ "the tap on Discard went through with the music list open (dialogs ${shownDialogs(layer)})" },
+            app.eval("${shownJs("[role=dialog]")}.length > 0", layer) == "false")
     }
+
+    // The dialogs shown in [webView], each by its label or the start of its text: for a failure.
+    private fun shownDialogs(webView: WebView) = app.eval("JSON.stringify(${shownJs("[role=dialog]")}.map(function (d) {" +
+        " return d.getAttribute('aria-label') || (d.innerText || '').replace(/\\s+/g, ' ').slice(0, 80); }))", webView)
 
     @Test
     fun theStoryEditorsShare_saysWhenItsBusy_asStoryPostingReadsIt() {
