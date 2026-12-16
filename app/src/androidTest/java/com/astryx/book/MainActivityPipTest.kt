@@ -501,17 +501,14 @@ class MainActivityPipTest {
 
     // Wakes the screen and unlocks it: a swipe up and the PIN when it has one. Tried a few times: a
     // single try that missed (the PIN pad not up yet) left the emulator locked for every test after
-    // this one, the tear-down's unlock missing the same way (API 36 image, 2026-10-24). The swipe
-    // goes through the touchscreen source: a plain `input swipe` at times didn't bring up the pad.
+    // this one, the tear-down's unlock missing the same way (API 36 image, 2026-10-24).
     private fun unlock(keyguard: KeyguardManager, pin: String?) {
-        val metrics = app.context.resources.displayMetrics
-        val x = metrics.widthPixels / 2
         repeat(3) {
             app.shell("input keyevent KEYCODE_WAKEUP")
             app.shell("wm dismiss-keyguard")
             Thread.sleep(1000)
             if (!keyguard.isKeyguardLocked || pin == null) return
-            app.shell("input touchscreen swipe $x ${metrics.heightPixels * 3 / 4} $x ${metrics.heightPixels / 6} 300")
+            app.swipeUp()
             Thread.sleep(1500)
             app.shell("input text $pin")
             app.shell("input keyevent KEYCODE_ENTER")

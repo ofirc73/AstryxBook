@@ -936,7 +936,10 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   ad says so as untestable (it reported a gap, `feed-ads`, `reel-ads`, until 2026-11-25: the test
   account is never shown ads, and issue 159 warned of it for weeks with nothing to do; the phone's
   Ads removed count is the real-world check); ads it did hide must have reached the app's count
-  (`AdsHidden`). The feed check counts posts through `scripts.js` `feedPostRows` and fails
+  (`AdsHidden`). The reels check moves on by a real swipe up (`AppHarness.swipeUp`), up to 15
+  reels: until 2026-12-16 a script's `scrollIntoView` of the next reel never left the first, so
+  every run had looked at only the 4 or 5 reels Facebook draws at first (25 swipes that day went
+  through 25 reels, no ad among them). The feed check counts posts through `scripts.js` `feedPostRows` and fails
   when it finds none: it used to only note that (the test account has no friends, but its feed has
   group and suggested posts), which hid Home dropping the cards `adblock.js` looked for.
 - `aReelsPlayer_hasItsMp4InDataVideoUrl`: the reel player's `data-video-url` being an MP4 the page
@@ -994,9 +997,10 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   gap (`feed-prefetch`), not a failure. On 2026-11-14 the check failed 4 of 7 runs with "at most
   -466 px below the window", main's build too, then passed 12 of 12; the failure now also shows
   the feed as it was at the start, to tell that case from a script that stopped asking early.
-  That the next posts then arrive is untestable for now: the test account's
-  feed stops after one batch, in Chrome on the emulator too (2026-10-30, after it followed NASA,
-  National Geographic and BBC News); the check counts them and says so. Asking again when an early
+  That the next posts then arrive is checked when they come: the test account's feed stopped after
+  one batch until it followed NASA, National Geographic and BBC News (2026-10-30); on 2026-12-16 it
+  went through about 70 posts in several batches, so a run without a second batch is a gap
+  (`feed-second-batch`; untestable until then). Asking again when an early
   ask brings nothing has no live check: it waits for Facebook to drop an ask, which no run can
   bring about.
 - `backOnTheFeed_scrollsToTheTop_thenLeavesTheApp`: `scripts.js` `isFeed()` still recognising the
@@ -1084,8 +1088,8 @@ A green run says that nothing the checks could see broke, not that every part wa
   noted, and the feed check noted "no feed posts" on every run from its first one (2026-10-24)
   while Remove ads hid nothing on Home.
 - **Gap** (`gap(key, …)`, a `CANARY GAP: [key]` line, a "Live check gap" warning): Facebook gave a
-  check nothing to check this run, though it usually does: no ad on the feed (`feed-ads`) or in
-  the reels (`reel-ads`), no suggested post (`suggested-posts`), no web link in the Page's posts
+  check nothing to check this run, though it usually does: no suggested post (`suggested-posts`),
+  no second batch of feed posts (`feed-second-batch`), no web link in the Page's posts
   (`post-web-link`), no Open app button (`open-app-button`), no ads pixel (`ads-pixel`), no
   server-broken text (`text-wrap-breaks`), the stories page loaded wide (`stories-width`). Each run
   keeps its gaps (artifact `canary-gaps`, 30 days); a key in this run and the 6 runs of the checks
@@ -1098,9 +1102,11 @@ A green run says that nothing the checks could see broke, not that every part wa
   needed its second hold every run from 2026-11-27 to 12-10, a note each day, while holding a post
   copied nothing the first time for everyone.
 - **Untestable** (`untestable(…)`, a `CANARY UNTESTABLE:` line in the run's output, no warning): a
-  part no run can check, the same every day: People you may know and reels boxes on the feed
-  (Facebook doesn't show them to the test account), a story of its own (without `-e postStory`), the
-  chat checks on GitHub (no `fbChat`), the feed's second batch (the test account gets one). Covered
+  part no run can check, the same every day: ads on the feed and in the reels, People you may know
+  and reels boxes on the feed, a tab bar above a reel (Facebook shows none of them to the test
+  account: on 2026-12-16 no ad in about 70 posts and 25 reels, its People you may know only on the
+  Friends tab, no Video tab, and m.facebook.com's settings have no tab bar choice), a story of its
+  own (without `-e postStory`), the chat checks on GitHub (no `fbChat`). Covered
   by fixed-page tests only. They were warnings at
   first, repeated on every run, and buried the ones that said something about that run.
 - Tests without a live check of their own (they don't depend on Facebook's page): the replayed
