@@ -11,18 +11,18 @@ import org.junit.runner.RunWith
  * story_reply.js: m.facebook.com answers a tap on a story's "Send message" bar with a sheet, "Reply to
  * Stories on the app", instead of its reply box. The same story is opened on the desktop site in the
  * Messages layer (AstryxPage `layerUrl`, caught here), where it can be replied to, and the sheet is
- * left by Back (counted here). The sheet is shaped as read on a Galaxy A56 (2026-12-01): an MScreen
- * `dialog-screen` with the person's picture, a heading, a line, an Open app button and a close button.
+ * left by Back (counted here), with the stories viewer. The sheet is shaped as read on a Galaxy A56
+ * (2026-12-01): an MScreen `dialog-screen` with the person's picture, a heading, a line, an Open app button and a close button.
  */
 @RunWith(AndroidJUnit4::class)
 class StoryReplyJsTest {
 
     private val page = PageFixture(width = 1080, height = 2000)
 
-    private fun open(path: String = STORY_PATH, html: String = STORY) {
+    private fun open(path: String = STORY_PATH, html: String = STORY, countBacks: Boolean = true) {
         page.load("https://m.facebook.com$path", html)
         page.stubPageCalls()
-        page.eval("window.__backs = 0; history.back = function () { window.__backs++; }; 1")
+        if (countBacks) page.eval("window.__backs = 0; history.back = function () { window.__backs++; }; 1")
         page.run(R.raw.story_reply)
     }
 
@@ -44,6 +44,23 @@ class StoryReplyJsTest {
         page.eval("document.querySelector('.dialog-screen').appendChild(document.createElement('i')); 1")
         Thread.sleep(300)
         assertEquals("1", backs())
+    }
+
+    // The sheet has a history entry of its own at the story's address, and so does each story the
+    // viewer moved on to (read on the emulator, 2026-12-16): one Back left the main view on the story,
+    // playing on under the layer. Facebook's entries come after real taps; a script's pushState here
+    // would have none, and Chromium's Back skips those, so Back is a stack of the page's entries.
+    @Test
+    fun theSheet_isLeftWithTheStoriesViewer_andEveryStoryItMovedOnTo() {
+        open(countBacks = false)
+        page.eval("window.__backs = 0; var entries = ['/', '$OTHER_STORY_PATH', '$STORY_PATH', '$STORY_PATH'];" +
+            " history.back = function () { window.__backs++; entries.pop(); var to = entries[entries.length - 1];" +
+            " setTimeout(function () { history.replaceState(null, '', to); dispatchEvent(new PopStateEvent('popstate')); }, 0); }; 1")
+        showSheet()
+        assertTrue("the main view stayed in the stories viewer (${page.eval("location.pathname")})",
+            page.waitFor { page.eval("location.pathname") == "\"/\"" })
+        assertEquals("not one Back for each entry: the sheet's and the two stories'", "3", backs())
+        assertTrue("the story wasn't opened in the layer (${page.pageCalls("url")})", page.waitFor { "astryx-reply" in page.pageCalls("url") })
     }
 
     // Back, then Send message again: Facebook shows the same sheet's element again (hidden meanwhile),
@@ -119,6 +136,7 @@ class StoryReplyJsTest {
     private companion object {
         const val PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
         const val STORY_PATH = "/stories/10155657906806464/UzpfSVNDOjEwMjk0NzUyMDYxMzg4NTg=/"
+        const val OTHER_STORY_PATH = "/stories/165128064984632/UzpfSVNDOjE5MzM4ODIwOTQyNjM1MDQ=/"
         const val STORY = "<div data-mcomponent='MScreen' class='m'><div class='m'>" +
             "<div role='button' data-action-id='3'><span>Send message</span></div></div></div>"
         const val SHEET = "<div data-mcomponent='MScreen' class='m bg-s1 dialog-screen' role='dialog'>" +

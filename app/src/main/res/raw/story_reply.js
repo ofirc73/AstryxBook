@@ -2,8 +2,8 @@
 // bar gets a sheet instead, "Reply to Stories on the app" with an Open app button (Facebook's own
 // screen, read on a Galaxy A56, 2026-12-01). The desktop site's stories viewer still has the reply
 // box: the same story is opened there, in the Messages layer (AstryxPage `layerUrl`, its address on
-// www.facebook.com marked #astryx-reply for layer_story_viewer.js), and the sheet is left by Back,
-// which takes the main view out of the story too, so it doesn't play on under the layer. The sheet
+// www.facebook.com marked #astryx-reply for layer_story_viewer.js), and the main view goes Back out of
+// the sheet and the stories viewer (leaveStories), so the story doesn't play on under the layer. The sheet
 // is told by its Open app button's label or its English text; in any other language by its shape (a
 // round picture, a heading and one wide button with a label) shown soon after a tap at the story's
 // foot, where its Send message bar is. ES5, like the PiP scripts.
@@ -42,10 +42,35 @@
     return Date.now() - footTapAt < TAP_MS && sheetShape(screen);
   }
 
+  // Back until the main view is off the stories viewer. The sheet has a history entry of its own, at
+  // the story's address, and so does each story the viewer moved on to (read on the emulator,
+  // 2026-12-16): one Back left the main view on the story, playing on under the layer.
+  var MAX_BACKS = 50;
+  var QUIET_MS = 3000;
+  function leaveStories() {
+    var left = MAX_BACKS;
+    var timer = 0;
+    function done() {
+      removeEventListener('popstate', onPop);
+      clearTimeout(timer);
+    }
+    function back() {
+      clearTimeout(timer);
+      timer = setTimeout(done, QUIET_MS);
+      history.back();
+    }
+    function onPop() {
+      if (STORY.test(location.pathname) && --left > 0) back();
+      else done();
+    }
+    addEventListener('popstate', onPop);
+    back();
+  }
+
   function openInLayer(story) {
     var url = 'https://www.facebook.com/stories/' + story[1] + '/' + story[2] + '/#astryx-reply';
     if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({ call: 'layerUrl', url: url }));
-    history.back();
+    leaveStories();
   }
 
   function onScreen(screen) {

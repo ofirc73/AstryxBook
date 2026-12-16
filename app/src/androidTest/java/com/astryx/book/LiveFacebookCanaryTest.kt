@@ -867,13 +867,15 @@ class LiveFacebookCanaryTest {
     // A reply to someone's story (story_reply.js, layer_story_viewer.js): the mobile site answers a
     // tap on a story's "Send message" bar with "Reply to Stories on the app"; the app opens the story
     // in the desktop viewer in the layer, presses its "Click to view story", fits its reply bar
-    // to the screen and taps its message box for typing. Nothing is typed or sent. Back closes the layer.
+    // to the screen and taps its message box for typing. Nothing is typed or sent. Back closes the
+    // keyboard, then the layer, on the feed.
     @Test
     fun aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen() {
         openFeed()
         val story = "[].filter.call(document.querySelectorAll('[role=button][aria-label]'), function (b) {" +
             " return /'s story/.test(b.getAttribute('aria-label')) && b.getBoundingClientRect().width > 0; })[0]"
-        if (eval("!!$story") != "true") {
+        // The row comes a few seconds after the feed (a run looked 5 s in and found none, 2026-12-16).
+        if (!app.waitFor(15_000) { eval("!!$story") == "true" }) {
             untestable("the test account's stories row has no one else's story: a story's reply wasn't checked")
             return
         }
@@ -881,15 +883,23 @@ class LiveFacebookCanaryTest {
         assertTrue({ "the story never opened (${pageShape()})" }, app.waitFor(15_000) { eval("location.pathname").startsWith("\"/stories/") })
         val replyBar = "[].filter.call(document.querySelectorAll('div, span'), function (n) { return n.children.length === 0 &&" +
             " /^Send message/.test((n.textContent || '').trim()); })[0]"
-        // The test account has no friends: its row shows Pages' stories (National Geographic's, read on
-        // the emulator 2026-12-02), which have reactions only, no Send message bar.
+        // Without a story of its one friend's (the owner's account, since 2026-12-15) its row shows only
+        // Pages' stories (National Geographic's, read on the emulator 2026-12-02), which have reactions
+        // only, no Send message bar.
         if (!app.waitFor(10_000) { eval("!!$replyBar") == "true" }) {
             untestable("the story in the test account's row takes no replies (a Page's, reactions only): a story's reply wasn't checked")
             return
         }
-        assertTrue("the story's Send message bar couldn't be tapped", app.tapOn(app.mainWebView(), replyBar, scroll = false))
-        assertTrue({ "the story wasn't opened in the desktop view (story_reply.js: the sheet \"Reply to Stories on the app\"; ${pageShape()})" },
-            app.waitFor(30_000) { app.layerOpen() && app.layerWebView() != null })
+        // The viewer moves on to the next story by itself, and a tap as it does reached neither (twice
+        // in seven runs on a short photo story, 2026-12-16): tapped again on the story then shown.
+        for (attempt in 1..2) {
+            val tappedOn = eval("location.pathname")
+            assertTrue("the story's Send message bar couldn't be tapped", app.tapOn(app.mainWebView(), replyBar, scroll = false))
+            if (app.waitFor(15_000) { app.layerOpen() && app.layerWebView() != null }) break
+            assertTrue({ "the story wasn't opened in the desktop view (story_reply.js: the sheet \"Reply to Stories on the app\"; ${pageShape()})" },
+                attempt == 1 && eval("location.pathname") != tappedOn && eval("!!$replyBar") == "true")
+            note("story-moved-on", "the viewer moved on to the next story as its Send message bar was tapped: tapped again")
+        }
         val layer = app.layerWebView()!!
         val box = "[].filter.call(document.querySelectorAll('[data-astryx-reply-row] [role=textbox]'), function (b) {" +
             " var r = b.getBoundingClientRect(); return r.width > innerWidth / 2 && r.left >= 0 && r.right <= innerWidth; })[0]"
@@ -897,8 +907,12 @@ class LiveFacebookCanaryTest {
             "lines; ${layerShape(layer)})" }, app.waitFor(60_000) { app.eval("!!$box", layer) == "true" })
         assertTrue({ "the desktop story's message box wasn't tapped for typing (layer_story_viewer.js tapReplyBox; ${layerShape(layer)})" },
             app.waitFor(10_000) { app.eval("document.activeElement && document.activeElement.getAttribute('role') === 'textbox'", layer) == "true" })
-        assertTrue({ "the main view stayed on the story under the layer (${pageShape()})" },
+        assertTrue({ "the main view stayed on the story under the layer (story_reply.js leaveStories; ${pageShape()})" },
             app.waitFor(10_000) { !eval("location.pathname").startsWith("\"/stories/") })
+        // The tapped box brings the keyboard up, which Android's first Back closes.
+        assertTrue("the keyboard didn't come up for the reply", app.waitFor(5_000) { app.keyboardShown() })
+        app.pressBack()
+        assertTrue("Back didn't close the keyboard", app.waitFor(5_000) { !app.keyboardShown() })
         app.pressBack()
         assertTrue({ "Back didn't close the desktop story (${appState()})" }, app.waitFor(15_000) { !app.layerOpen() })
     }
