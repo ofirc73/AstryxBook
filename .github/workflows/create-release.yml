@@ -41,6 +41,7 @@ on:
       - 'lint.xml'
       - 'tools/**'
       - '.claude/**'
+      - '.pre-commit-config.yaml'
     tags:
       - 'v*.*.*'
   workflow_dispatch:
