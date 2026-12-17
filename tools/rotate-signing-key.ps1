@@ -4,8 +4,8 @@
   later. The owner runs it, once.
 
 .DESCRIPTION
-  Next to astryxbook-release.jks (the release key, K0) in the repo's folder, it:
-    1. creates astryxbook-rotated.p12, the new key (K3): RSA 4096, valid 30 years, with K0's owner
+  With astryxbook-release.jks (the release key, K0) in -KeyDir, outside the repo, it:
+    1. creates astryxbook-rotated.p12 there, the new key (K3): RSA 4096, valid 30 years, with K0's owner
        name. Skipped when the file is there already (a second run only checks its password),
     2. writes signing/lineage-v31.bin with `apksigner rotate`: K0 signs K3 in, keeping the
        rollback right for now (a K0-only release can still update every phone, should the rotation
@@ -26,6 +26,10 @@
 
   Needs build-tools 37.0.0 (the release job's), a JDK (JAVA_HOME's keytool), and gh logged in as
   the repo's owner.
+
+.PARAMETER KeyDir
+  The folder holding astryxbook-release.jks and astryxbook-rotated.p12: ~\.signing-keys\astryxbook
+  unless given. Keep it outside the repo, so no tool working in the repo sees the keys.
 
 .PARAMETER Apk
   Local release builds (`assembleRelease "-PversionNameOverride=…"`) to sign as releases will be,
@@ -48,6 +52,7 @@
 
 #requires -Version 7
 param(
+    [string]$KeyDir = (Join-Path $HOME '.signing-keys\astryxbook'),
     [string[]]$Apk = @(),
     [string[]]$RollbackApk = @(),
     [switch]$NoSecrets,
@@ -57,8 +62,8 @@ param(
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\emulator.ps1" # $sdk, $gitBash, $ghRepo
 $repo = Split-Path $PSScriptRoot
-$releaseKs = Join-Path $repo 'astryxbook-release.jks'
-$rotatedKs = Join-Path $repo 'astryxbook-rotated.p12'
+$releaseKs = Join-Path $KeyDir 'astryxbook-release.jks'
+$rotatedKs = Join-Path $KeyDir 'astryxbook-rotated.p12'
 $lineage = Join-Path $repo 'signing\lineage-v31.bin'
 $checkScript = Join-Path $repo '.github\scripts\check-release-signer.sh'
 $signScript = Join-Path $repo '.github\scripts\sign-release.sh'

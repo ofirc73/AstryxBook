@@ -80,8 +80,9 @@ user-visible change.
   `ROTATED_KEYSTORE_*`) for 13+, with `signing/lineage-v31.bin` (public, K0 signing K3 in) in the
   APK; both sign through `.github/scripts/sign-release.sh`, the release job and
   `tools/rotate-signing-key.ps1` (the owner's, which made K3, the lineage and the secrets, and signs
-  local builds for the emulator tests) alike. Keystores are gitignored (`*.jks`, `*.p12`) and never
-  leave the owner's PC but as secrets. K0's rollback right is revoked since 2026-12-11
+  local builds for the emulator tests) alike. Keystores are kept outside the repo, in `~\.signing-keys\astryxbook`
+  (`rotate-signing-key.ps1 -KeyDir`; moved there 2026-12-17), are gitignored too (`*.jks`, `*.p12`), and
+  never leave the owner's PC but as secrets. K0's rollback right is revoked since 2026-12-11
   (`rotate-signing-key.ps1 -RevokeRollback`, the owner typing the passwords; v1.63.2 the last
   release with it): Android 13+ refuses a K0-only update over a rotated install. An APK carrying the
   older lineage gives K0 its rollback back (tried on the API 34 emulator), so
