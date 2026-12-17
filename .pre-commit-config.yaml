@@ -1,0 +1,10 @@
+# Secret scanning before every commit, shared through the repo.
+# One-time setup per clone:  pip install pre-commit  &&  pre-commit install
+# (pre-commit builds gitleaks itself; no separate install is needed.)
+# Scan everything by hand:   pre-commit run gitleaks --all-files
+# A false positive: add `gitleaks:allow` in a comment on that line.
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks

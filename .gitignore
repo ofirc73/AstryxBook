@@ -24,3 +24,11 @@ astryxbook-release.b64
 *.jks
 *.p12
 jacoco-debug.log
+
+# Secrets: never commit (secrets audit, 2026-12-17)
+.env
+.env.*
+!.env.example
+.env.keys
+*.keystore
+keystore.properties
