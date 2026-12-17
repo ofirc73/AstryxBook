@@ -26,6 +26,9 @@ Messages in desktop mode, app lock, and more). Everyone taking part follows the
    ```
 3. The debug build installs as a separate app (`com.astryx.book.test`) next to a released one,
    with its own Facebook login.
+4. Turn on the secret scan, once per clone: `pip install pre-commit`, then `pre-commit install`.
+   It runs [gitleaks](https://github.com/gitleaks/gitleaks) on every commit
+   (`.pre-commit-config.yaml`); `pre-commit run gitleaks --all-files` checks the whole tree.
 
 ## Making a change
 
