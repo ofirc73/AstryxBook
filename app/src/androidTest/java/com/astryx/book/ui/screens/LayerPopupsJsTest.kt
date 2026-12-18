@@ -11,7 +11,8 @@ import org.junit.runner.RunWith
  * layer_popups.js keeps Facebook's desktop popups usable in the Messages layer: a search box a popup
  * focuses by itself is let go (the keyboard it brought up closed the popup: a reaction's "+" showed
  * nothing), one the user tapped keeps its focus; a popup Facebook placed off the screen is moved onto
- * it; Back closes an open popup by Escape, and passes over one that stayed. The popups are shaped as
+ * it, up or down and sideways; Back closes an open popup by Escape, and passes over one that
+ * stayed. The popups are shaped as
  * read on the emulator (2026-11-24): a [role=dialog] in a host placed by an inline absolute top,
  * the dialog taller than the host's max-height. A test WebView isn't focused, so focus is sent as
  * its event and blur() recorded.
@@ -69,6 +70,48 @@ class LayerPopupsJsTest {
             page.waitFor {
                 eval("(function (r) { return r.top >= 0 && r.bottom <= innerHeight - 7; })(document.getElementById('picker').getBoundingClientRect())") == "true"
             })
+    }
+
+    // As Facebook placed the message box's emoji picker at a phone's width (read on the emulator at
+    // 384 CSS px, 2026-12-18): its host by a transform, the dialog shifted by its own translateX
+    // ([shift] px), a relatively placed box as wide as the host.
+    private fun pickerPlaced(hostLeftJs: String, shift: Int, width: String = "340px") {
+        open("<div id='message-row'></div>")
+        eval("var h = document.createElement('div');" +
+            " h.style.cssText = 'position: absolute; left: 0; top: 200px; width: $width; transform: translate(' + ($hostLeftJs) + 'px, 0)';" +
+            " h.innerHTML = \"<div><div role='dialog' id='picker' style='position: relative; height: 313px; transform: translateX(${shift}px)'>emoji</div></div>\";" +
+            " document.body.appendChild(h); 1")
+    }
+
+    private fun pickerBox() = eval("JSON.stringify(document.getElementById('picker').getBoundingClientRect())")
+
+    // Moved wholly onto the screen (8 px in), Facebook's own transform ([shift]) left as it was.
+    private fun assertPickerMovedOntoTheScreen(shift: Int) {
+        assertTrue({ "the picker wasn't moved onto the screen (${pickerBox()}, innerWidth ${eval("innerWidth")})" }, page.waitFor {
+            eval("(function (r) { return r.left >= 7.5 && r.right <= innerWidth - 7.5; })(document.getElementById('picker').getBoundingClientRect())") == "true"
+        })
+        assertEquals("Facebook's own transform was changed", "\"translateX(${shift}px)\"", eval("document.getElementById('picker').style.transform"))
+    }
+
+    @Test
+    fun aPopupPlacedPastTheScreensLeft_isMovedOntoIt() {
+        // The phone's case: the host at the screen's margin, the dialog 39 px left of it.
+        pickerPlaced("8", -39)
+        assertPickerMovedOntoTheScreen(-39)
+    }
+
+    @Test
+    fun aPopupPlacedPastTheScreensRight_isMovedOntoIt() {
+        pickerPlaced("innerWidth - 348", 39)
+        assertPickerMovedOntoTheScreen(39)
+    }
+
+    @Test
+    fun aDialogWiderThanTheScreen_isLeftWhereItIs() {
+        // As the photo viewer is: nowhere to move it to.
+        pickerPlaced("0", -20, width = "' + (innerWidth + 40) + 'px")
+        Thread.sleep(500)
+        assertEquals("a dialog wider than the screen was moved", "\"\"", eval("document.getElementById('picker').style.left"))
     }
 
     @Test

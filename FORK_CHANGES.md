@@ -2808,14 +2808,23 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   picker (Facebook's; holding the page's resize events didn't keep it), so its search isn't usable:
   pick from the grid. The message box's picker was also placed below the screen's bottom (Facebook
   places it by an inline top for its desktop layout): a popup that runs off the screen is moved onto
-  it. Back closes an open popup first (Escape, as on the desktop site), then goes back as before;
+  it. Sideways too, since 2026-12-18: the message box's emoji picker ran 31 px off the screen's left
+  on a Galaxy A56 (384 CSS px wide), cutting off its search box and first column. Facebook now places
+  its box by a transform and shifts the picker itself by an inline `translateX(-39px)` meant for the
+  desktop's room; the picker is moved back by its own `left`, which adds to Facebook's transform
+  without changing it (a dialog wider than the screen, the photo viewer, is left alone). Back closes an open popup first (Escape, as on the desktop site), then goes back as before;
   one that stays after Escape is passed over, so Back never stops on it (`layer_popups.js`,
   `messages_layer_nav.js`).
 - Testing: `LayerPopupsJsTest` (a box the popup focused let go, one tapped kept, a box outside a
   popup kept, a popup below the screen moved onto it, Back's Escape and a popup that ignores it
   passed over); `MessagesLayerBackJsTest` (Back reports "popup" and presses nothing else). Live:
   `aChatsEmojiPicker_staysOpenOnTheScreen_andBackClosesIt` opens the test chat's message box picker
-  by a real tap, checks it stays wholly on the screen, and that Back closes it and keeps the chat.
+  by a real tap, checks it stays wholly on the screen (its left and right too, since 2026-12-18),
+  and that Back closes it and keeps the chat. At the emulator's own width (411 CSS px) the picker
+  may fit without the move; `LayerPopupsJsTest` covers the phone's 384 px case (a picker shifted
+  past the left edge and one past the right, moved fully on, Facebook's transform kept, a dialog
+  wider than the screen left alone), and the live check failed without the fix with the emulator
+  set to the phone's size (`wm size 1080x2340`, `wm density 450`).
   When Back leaves the picker, it and the photo viewer's check say what Back did: the layer open
   or not, the page's Back scripts, the app's last Back line and the page (`layerBackState`).
   The reaction's "+" has no live check of its own: its bar needs a message hovered (checked by hand
