@@ -1325,7 +1325,13 @@ class LiveFacebookCanaryTest {
         // Notifications, each opened by the app as a link is; Back twice must end on Home.
         openFeed()
         val main = app.mainWebView()
+        val onTheReel = { app.url(main).startsWith(KEPT_REEL_URL) }
         loadInMain(KEPT_REEL_URL)
+        // At the reel's address, not only a video: Home's feed has videos too, and once (2026-12-18's
+        // daily run) the reel's load left the main view on Home with no history entry of its own,
+        // which then failed as Back not going back to the reel.
+        assertTrue({ "the kept reel's load never reached its page (main view: ${mainHistory()}; ${pageShape()})" },
+            app.waitFor(30_000) { onTheReel() })
         awaitPage("the kept reel never showed its video", "!!document.querySelector('video')")
         if (loadedFromIntentFallback()) note("reel-intent-fallback", "Facebook sent the kept reel's page to its app (intent://): the app opened its web fallback")
         loadInMain("https://m.facebook.com/notifications/")
@@ -1335,7 +1341,7 @@ class LiveFacebookCanaryTest {
         assertTrue({ "Back on Notifications didn't go back to the reel (history: ${mainHistory()}; the app's Back: " +
             "${logLines("Astryxbook").lastOrNull { it.startsWith("Back: ") }}; dialogs: " +
             "${eval("document.querySelectorAll('[role=dialog]').length")})" }, app.waitFor(30_000) {
-            app.url(main).startsWith(KEPT_REEL_URL) && app.onActivity { main.progress } == 100
+            onTheReel() && app.onActivity { main.progress } == 100
         })
         val bouncedOnBack = loadedFromIntentFallback()
         if (bouncedOnBack) note("reel-intent-on-back", "Facebook sent the reel's page to its app when Back loaded it again (intent://)")
