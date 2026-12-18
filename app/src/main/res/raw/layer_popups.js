@@ -7,6 +7,9 @@
 //   keyboard still closes it: Facebook's, not held by holding the page's resize events).
 // - Facebook places a popup by an inline top, as its desktop layout has room for: the message box's
 //   emoji picker went below the screen's bottom. One that runs off the screen is moved back onto it.
+//   Sideways too: the picker's host is now placed by a transform, and the dialog itself shifted by
+//   an inline translateX(-39px) meant for the desktop's room, which at a phone's width (384 CSS px)
+//   ran it 31 px off the screen's left (a Galaxy A56, 2026-12-18; read on the emulator at that size).
 // - Its chat dock (the small chat windows at the bottom right) is hidden on pages other than Messages
 //   (2026-12-01: it covered the profile Edit photos opens).
 // The story creator's popups are story_layout.js's. ES5, like the PiP scripts.
@@ -50,9 +53,29 @@
     if (off) host.style.top = (parseFloat(host.style.top) + off) + 'px';
   }
 
+  // A dialog that runs off the screen's left or right, moved by its own left (Facebook sets its
+  // transform, not its left, so the two add up). Only one in the flow or relatively placed: an
+  // absolute one's left would replace where Facebook put it. One wider than the screen (the photo
+  // viewer) is left where it is.
+  function fitSideways(dialog) {
+    var position = getComputedStyle(dialog).position;
+    if (position !== 'static' && position !== 'relative') return;
+    var box = dialog.getBoundingClientRect();
+    if (box.width <= 0 || box.width > window.innerWidth - 2 * MARGIN) return;
+    var off = 0;
+    if (box.left < MARGIN) off = MARGIN - box.left;
+    else if (box.right > window.innerWidth - MARGIN) off = window.innerWidth - MARGIN - box.right;
+    if (!off) return;
+    if (position === 'static') dialog.style.position = 'relative';
+    dialog.style.left = ((parseFloat(dialog.style.left) || 0) + off) + 'px';
+  }
+
   function fitAll() {
     var dialogs = document.querySelectorAll('[role="dialog"]');
-    for (var i = 0; i < dialogs.length; i++) fit(dialogs[i]);
+    for (var i = 0; i < dialogs.length; i++) {
+      fit(dialogs[i]);
+      fitSideways(dialogs[i]);
+    }
   }
 
   // Back (messages_layer_nav.js __astryxLayerBack): an open popup (a dialog, the reactions bar's menu)

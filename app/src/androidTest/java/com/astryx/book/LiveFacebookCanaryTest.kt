@@ -1187,7 +1187,7 @@ class LiveFacebookCanaryTest {
         assertTrue({ "the emoji picker never showed (${app.eval(EMOJI_PICKER_JS, layer)})" },
             app.waitFor(10_000) { app.eval(EMOJI_PICKER_JS, layer) == "\"shown\"" })
         Thread.sleep(2000)
-        assertEquals("the emoji picker closed by itself or left the screen (layer_popups.js: its search box let go, its place fitted)",
+        assertEquals("the emoji picker closed by itself or left the screen (layer_popups.js: its search box let go, its place fitted, up or down and sideways)",
             "\"shown\"", app.eval(EMOJI_PICKER_JS, layer))
 
         app.pressBack()
@@ -2843,7 +2843,8 @@ class LiveFacebookCanaryTest {
         private val CHAT_EMOJI_BUTTON_JS = shownJs("[role=button][aria-label=\"Choose an emoji\"]") + ".pop()"
         private const val EMOJI_PICKER_JS = "(function () { var i = document.querySelector('[role=dialog] input');" +
             " if (!i) return 'none'; var r = i.closest('[role=dialog]').getBoundingClientRect();" +
-            " return r.top >= 0 && r.bottom <= innerHeight ? 'shown' : 'off the screen: ' + Math.round(r.top) + ' to ' + Math.round(r.bottom); })()"
+            " return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth ? 'shown' : 'off the screen: ' +" +
+            " Math.round(r.left) + ',' + Math.round(r.top) + ' to ' + Math.round(r.right) + ',' + Math.round(r.bottom) + ' of ' + innerWidth + 'x' + innerHeight; })()"
         // What aChatsUnsentMessage_isKeptOverBackAndReturn types (one word: input text).
         private const val DRAFT = "astryxdraftcheck"
         private val MESSAGE_BOX_TEXT_JS = "(function () { var e = $MESSAGE_BOX_FIND_JS; return e ? e.innerText : ''; })()"
