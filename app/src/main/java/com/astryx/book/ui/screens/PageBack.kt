@@ -8,8 +8,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** How long Back waits for the page's answer before going on without it. */
-internal const val BACK_ANSWER_WAIT_MS = 1500L
+/**
+ * How long Back waits for the page's answer before going on without it. The answer comes in 20 to
+ * 50 ms as a rule, but now and then much later while the page or the app is busy with something
+ * else (711 ms, and over 1.5 s, on the emulator with a chat's emoji picker open, 2026-12-18: the
+ * page's own part took 20 ms of it). Going on too soon does Back twice (the layer closed and the
+ * page closed its popup too), so it waits 3 s: only a page that never answers makes it that long.
+ */
+internal const val BACK_ANSWER_WAIT_MS = 3000L
 
 /**
  * Asks the page what Back did there ([js], which answers a string: scripts.js `backHandlerNB` in

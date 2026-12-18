@@ -2,6 +2,7 @@ package com.astryx.book
 
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.astryx.book.ui.screens.BACK_ANSWER_WAIT_MS
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -31,9 +32,9 @@ class MessagesLayerBackTest {
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
 
-    // A page busy for 4 s, which would then answer "chat" (Back handled by the page itself).
+    // A page busy past Back's wait, which would then answer "chat" (Back handled by the page itself).
     private fun keepBusy(layer: WebView) = app.eval(
-        "window.__astryxLayerBack = function () { var t = Date.now(); while (Date.now() - t < 4000) {} return 'chat'; }; 1", layer
+        "window.__astryxLayerBack = function () { var t = Date.now(); while (Date.now() - t < $BUSY_MS) {} return 'chat'; }; 1", layer
     )
 
     // Where the layer is in its history (its address doesn't tell: test pages all report about:blank).
@@ -45,10 +46,10 @@ class MessagesLayerBackTest {
         keepBusy(layer)
         val at = historyIndex(layer)
         app.pressBack()
-        // Without an answer in 1.5 s Back steps back a page, or closes the layer when there's none.
+        // Without an answer in time Back steps back a page, or closes the layer when there's none.
         // Either here: the page the layer first opened (the story creator, stopped) is in its
         // history when its load got far enough, as on CI's emulator, and Back then goes to it.
-        assertTrue("Back did nothing while the layer's page was busy", app.waitFor(3_000) {
+        assertTrue("Back did nothing while the layer's page was busy", app.waitFor(STEP_MS) {
             !app.layerOpen() || historyIndex(layer) < at
         })
     }
@@ -60,11 +61,15 @@ class MessagesLayerBackTest {
         keepBusy(layer)
         val at = historyIndex(layer)
         app.pressBack()
-        assertTrue("Back didn't step back from the layer's busy page", app.waitFor(3_000) { historyIndex(layer) == at - 1 })
+        assertTrue("Back didn't step back from the layer's busy page", app.waitFor(STEP_MS) { historyIndex(layer) == at - 1 })
         assertTrue("Back closed the layer with a page to go back to", app.layerOpen())
     }
 
     private companion object {
         const val CHAT_URL = "https://www.facebook.com/messages/t/100/"
+        // Back's step comes once its wait is over: looked for until 1.5 s after that, and the page
+        // kept busy until 2.5 s after it.
+        const val STEP_MS = BACK_ANSWER_WAIT_MS + 1_500
+        const val BUSY_MS = BACK_ANSWER_WAIT_MS + 2_500
     }
 }

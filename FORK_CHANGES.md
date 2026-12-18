@@ -276,7 +276,7 @@ rewritten to the new one, keeping its schedule.
   `backHandlerNB`) whether it closes something of its own; a page whose scripts hadn't run yet
   gave no answer, and a busy page answered late or never, and Back was then ignored (found on
   GitHub's emulator by the live checks, 2026-10-30). Any answer but the page's own now steps back,
-  and without one in 1.5 s Back steps back anyway. The app logs each Back step ("Back: …"). Covered
+  and without one in time (3 s since 2026-12-18, 1.5 s before) Back steps back anyway. The app logs each Back step ("Back: …"). Covered
   by `PagesAndSettingsTest.back_onAPageWhoseScriptsHaventRun_stillGoesBack`.
 - Back on the feed scrolls to the top and then leaves the app again where Facebook draws Home
   without the Home button's icon (GitHub's emulator, 2026-10-30): `scripts.js` `hasHomeTabs` also
@@ -2080,12 +2080,16 @@ From a hands-on pass through the app in light and dark mode on an emulator.
 - **Back in the Messages layer always does something.** Back asks the layer's page first (close
   the photo, go back to the chat list); when the page didn't answer (busy, or its scripts not run
   yet) Back did nothing at all, as it once did in the main view (fixed there 2026-10-30). Both now
-  go through one helper (`askPageForBack`): without an answer in 1.5 s the layer steps back a page,
+  go through one helper (`askPageForBack`): without an answer in 3 s the layer steps back a page,
   or closes.
-  An answer that comes after that is logged with how late it came ("Back: the page answered … ms
-  after Back, too late"): the daily check of 2026-12-18 had the layer close under a chat's open
-  emoji picker, the page's answer not in by 1.5 s (once more on the emulator that day, in 7 runs),
-  and how late a slow page answers decides whether the wait should be longer.
+- **Back no longer closes the Messages layer under a popup the page was about to close.** The wait
+  for the page's answer was 1.5 s, and a busy moment went past it: the daily check of 2026-12-18
+  had the layer close under a chat's open emoji picker (once more on the emulator that day, in 7
+  runs). Timed on the emulator with the picker open, the page's own part takes about 20 ms and the
+  answer comes in 26 to 48 ms, once 711 ms: the time goes to the page or the app being busy with
+  something else, not to closing the popup. Back now waits 3 s (both views), which only a page that
+  never answers takes. An answer that comes later still is logged with how late it came ("Back:
+  the page answered … ms after Back, too late").
 - **Try again in the Messages layer.** A chat or page in the layer that Facebook can't be reached
   for showed the browser's own error page, with no way to load it again but closing Messages. It
   now gets the same Try again screen as the main view (reloading by itself when the connection
