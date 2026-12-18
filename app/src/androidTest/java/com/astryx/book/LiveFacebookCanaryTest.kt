@@ -160,6 +160,9 @@ class LiveFacebookCanaryTest {
     private fun logLines(tag: String): List<String> =
         app.shell("logcat -d -s $tag:D").filter { "$tag: " in it }.map { it.substringAfter("$tag: ") }
 
+    // The app's last Back step ("Back: -1 from 3 of 3", "Back: the page didn't answer", …).
+    private fun lastBackLine() = logLines("Astryxbook").lastOrNull { it.startsWith("Back: ") }
+
     // A note in the run's output for a check that passed only after working around something: am
     // instrument prints a status's stream text (the workflow turns these into warnings), and logcat
     // has it under AstryxbookCanary. The daily check opens an issue when the same [key] is noted
@@ -1141,6 +1144,14 @@ class LiveFacebookCanaryTest {
 
     private fun layerShape(layer: WebView) = runCatching { app.eval(LAYER_SHAPE_JS, layer) }.getOrElse { "no layer page (${appState()})" }
 
+    // For a Back in the layer that didn't do its part: whether the layer is still open, whether
+    // its page has the Back scripts (__astryxLayerBack answers "page" without them), the app's last
+    // Back line ("the page didn't answer": the layer then steps back a page or closes) and the page.
+    // The emoji picker stayed after a Back once, in 2026-12-18's first check, with no log of it.
+    private fun layerBackState(layer: WebView) = "layer open: ${app.layerOpen()}; Back scripts: " +
+        "${runCatching { app.eval("typeof window.__astryxLayerBack + '/' + typeof window.__astryxClosePopup", layer) }.getOrDefault("?")}; " +
+        "the app's Back: ${lastBackLine()}; ${layerShape(layer)}"
+
     @Test
     fun aPhotoInAChat_fillsTheLayersViewer_andBackClosesIt() {
         val chat = testChat()
@@ -1155,7 +1166,7 @@ class LiveFacebookCanaryTest {
         )
 
         app.pressBack()
-        assertTrue("Back didn't close the photo (window.__astryxClosePhotoViewer)", app.waitFor(10_000) {
+        assertTrue({ "Back didn't close the photo (window.__astryxClosePhotoViewer) (${layerBackState(layer)})" }, app.waitFor(10_000) {
             app.eval(PHOTO_VIEWER_OPEN_JS, layer) == "false"
         })
         Thread.sleep(1500)
@@ -1180,7 +1191,7 @@ class LiveFacebookCanaryTest {
             "\"shown\"", app.eval(EMOJI_PICKER_JS, layer))
 
         app.pressBack()
-        assertTrue("Back didn't close the emoji picker (layer_popups.js __astryxClosePopup)",
+        assertTrue({ "Back didn't close the emoji picker (layer_popups.js __astryxClosePopup) (${layerBackState(layer)})" },
             app.waitFor(10_000) { app.eval(EMOJI_PICKER_JS, layer) == "\"none\"" })
         Thread.sleep(1500)
         assertTrue("Back closed the Messages layer too", app.layerOpen())
@@ -1339,7 +1350,7 @@ class LiveFacebookCanaryTest {
 
         app.pressBack()
         assertTrue({ "Back on Notifications didn't go back to the reel (history: ${mainHistory()}; the app's Back: " +
-            "${logLines("Astryxbook").lastOrNull { it.startsWith("Back: ") }}; dialogs: " +
+            "${lastBackLine()}; dialogs: " +
             "${eval("document.querySelectorAll('[role=dialog]').length")})" }, app.waitFor(30_000) {
             onTheReel() && app.onActivity { main.progress } == 100
         })

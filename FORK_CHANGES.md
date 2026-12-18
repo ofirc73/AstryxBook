@@ -2082,6 +2082,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   yet) Back did nothing at all, as it once did in the main view (fixed there 2026-10-30). Both now
   go through one helper (`askPageForBack`): without an answer in 1.5 s the layer steps back a page,
   or closes.
+  An answer that comes after that is logged with how late it came ("Back: the page answered … ms
+  after Back, too late"): the daily check of 2026-12-18 had the layer close under a chat's open
+  emoji picker, the page's answer not in by 1.5 s (once more on the emulator that day, in 7 runs),
+  and how late a slow page answers decides whether the wait should be longer.
 - **Try again in the Messages layer.** A chat or page in the layer that Facebook can't be reached
   for showed the browser's own error page, with no way to load it again but closing Messages. It
   now gets the same Try again screen as the main view (reloading by itself when the connection
@@ -2808,6 +2812,8 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   passed over); `MessagesLayerBackJsTest` (Back reports "popup" and presses nothing else). Live:
   `aChatsEmojiPicker_staysOpenOnTheScreen_andBackClosesIt` opens the test chat's message box picker
   by a real tap, checks it stays wholly on the screen, and that Back closes it and keeps the chat.
+  When Back leaves the picker, it and the photo viewer's check say what Back did: the layer open
+  or not, the page's Back scripts, the app's last Back line and the page (`layerBackState`).
   The reaction's "+" has no live check of its own: its bar needs a message hovered (checked by hand
   on the emulator, 2026-11-24).
 
