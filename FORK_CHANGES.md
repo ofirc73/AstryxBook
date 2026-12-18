@@ -2028,6 +2028,19 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   available as soon as the page fails the photo instead of after 2 minutes. Covered by
   `ShareMediaTest` (kept files stay) and `ShareIntoFacebookTest`. No live check: it's the app's own
   files and queue, whatever Facebook's page.
+- **A story of several photos waits for you when you leave the app in the middle of it**, and a
+  notification ("Open Astryxbook to finish sharing", how many are shared so far) takes you back.
+  Facebook's story editor and its music search work only with the app on screen, and the app's own
+  steps that run its page scripts as pages load pause while it's away (Compose stops with the
+  activity), so a share left after its first story (Home, the screen off) froze, and its timeouts
+  ran out meanwhile: on the phone (2026-12-18) the second story's song was "not found" with the
+  screen off, and stories 2 and 3 were never posted, unsaid. Now the share's wait for each story
+  (`NATIVE_SHARE_SEND_MS`) counts only time on screen (`AppShown`), a song put in while the app left
+  is tried again once it's back (`StoryMusic.applyOnScreen`), and the notification is taken away on
+  return. Tried on the emulator: Home 1.5 s after Share, 150 s away, back: the song went in 9 s
+  later. Covered by `AppShownTest` (no live check: the app's own timing) and `ShareIntoFacebookTest`
+  (left after Share: the notification, the share still going on return); the story-music live
+  checks still pass.
 
 ## Camera for a page's file request
 

@@ -288,6 +288,22 @@ object StoryMusic {
         return true
     }
 
+    /**
+     * [apply] for a story's turn in a share sent from the native share screen, with the app on screen:
+     * Facebook's music search answers only then, so a try the app left in the middle of (Home, the
+     * screen off) is made again once it's back (the phone, 2026-12-18: a song "not found" with the
+     * screen off failed the share's last two stories).
+     */
+    suspend fun applyOnScreen(choice: SongStart): Boolean {
+        while (true) {
+            AppShown.await()
+            val leaves = AppShown.leaves
+            if (apply(choice)) return true
+            if (AppShown.leaves == leaves) return false
+            Log.d(TAG, "Music: ${choice.song.id} tried while the app was away: again")
+        }
+    }
+
     /** How many songs [apply] put in, for the process, and the last one with its start (the live checks read them). */
     @Volatile
     var applied = 0

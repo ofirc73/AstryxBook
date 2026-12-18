@@ -98,7 +98,7 @@ fun installShareMediaBridge(webView: WebView, context: Context) {
                 val name = msg.optString("name")
                 val song = ShareMediaQueue.songs[name]
                 songs.launch {
-                    val ok = target == ShareTarget.STORY && ShareMediaQueue.auto && song != null && StoryMusic.apply(song)
+                    val ok = target == ShareTarget.STORY && ShareMediaQueue.auto && song != null && StoryMusic.applyOnScreen(song)
                     Log.i("Astryxbook", "Share: ${name}'s song ${if (ok) "put in" else "not put in"}")
                     reply.postMessage(if (ok) "{\"song\":\"ok\"}" else "{\"song\":\"failed\"}")
                 }
