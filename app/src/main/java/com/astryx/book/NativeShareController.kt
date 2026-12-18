@@ -14,7 +14,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.lifecycleScope
 import com.astryx.book.notifications.Posting
 import com.astryx.book.ui.screens.NativeShare
@@ -22,7 +26,9 @@ import com.astryx.book.ui.screens.NativeShareScreen
 import com.astryx.book.ui.screens.ShareOpen
 import com.astryx.book.ui.screens.renderedFile
 import com.astryx.book.ui.screens.renderedFiles
+import com.astryx.book.utils.AppShown
 import com.astryx.book.utils.Holidays
+import com.astryx.book.utils.firstOrNull
 import com.astryx.book.utils.PhotoTags
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.ShareTarget
@@ -40,13 +46,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -81,7 +85,46 @@ internal class NativeShareController(
         get() = Shared.share
         private set(value) {
             Shared.share = value
+            if (value == null) unfinishedNotice(show = false)
         }
+
+    // The app on screen or away (AppShown), and a share pressed but not all posting yet said in a
+    // notification while it's away: it goes on only once the app is back (AppShown).
+    init {
+        activity.lifecycle.addObserver(LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> {
+                    AppShown.set(true)
+                    unfinishedNotice(show = false)
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    AppShown.set(false)
+                    if (share?.phase == NativeShare.Phase.SENDING) unfinishedNotice(show = true)
+                }
+                else -> Unit
+            }
+        })
+    }
+
+    // "Open Astryxbook to finish sharing", with how many of the share's stories (or its post) are
+    // posting already; a tap brings the app back, where the share goes on. Taken away again on return.
+    private fun unfinishedNotice(show: Boolean) {
+        val notifications = NotificationManagerCompat.from(activity)
+        if (!show) {
+            notifications.cancel(UNFINISHED_NOTIFICATION_ID)
+            return
+        }
+        val share = share ?: return
+        if (ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
+        val notification = Posting.builder(activity, share.kind, action = null)
+            .setContentTitle(activity.getString(R.string.share_unfinished))
+            .setContentText(activity.getString(R.string.share_unfinished_count, Shared.started, share.expected))
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        runCatching { notifications.notify(UNFINISHED_NOTIFICATION_ID, notification) }
+            .onFailure { Log.w(TAG, "Share: the unfinished share's notification failed", it) }
+    }
 
     // Asked for before the press: once Facebook's page posts, the app is out of sight, and the
     // notifications are the only sign of how it went.
@@ -98,6 +141,8 @@ internal class NativeShareController(
         var startsAtShare = 0
         var failuresAtShare = 0
         var sent by mutableIntStateOf(0)
+        // How many of the share sent are posting already (its stories, or its post).
+        var started = 0
     }
 
     companion object {
@@ -291,14 +336,8 @@ internal class NativeShareController(
 
     // [step]'s result, or null as soon as Facebook's page fails a share (ShareMediaQueue.failures past
     // [failuresAt]): the photo given to the editor never went in, and nothing the step waits for comes.
-    private suspend fun <T> unlessPageFails(failuresAt: Int, step: suspend () -> T): T? = coroutineScope {
-        val result = async { step() }
-        val failed = async { snapshotFlow { ShareMediaQueue.failures }.first { it > failuresAt } }
-        select<T?> {
-            result.onAwait { it }
-            failed.onAwait { null }
-        }.also { result.cancel(); failed.cancel() }
-    }
+    private suspend fun <T> unlessPageFails(failuresAt: Int, step: suspend () -> T): T? =
+        firstOrNull(stop = { snapshotFlow { ShareMediaQueue.failures }.first { it > failuresAt } }, block = step)
 
     fun onSearch(text: String) = music { StoryMusic.search(text.trim()) }
     fun onPlay(song: Song) = music { StoryMusic.play(song) }
@@ -431,22 +470,26 @@ internal class NativeShareController(
             ),
         )
         // Sent: waits for Facebook's page to post each file (a story is one file; the feed's post
-        // all of them), or to fail, or for NATIVE_SHARE_SEND_MS without either.
+        // all of them), or to fail, or for NATIVE_SHARE_SEND_MS on screen without either (the share
+        // waits while the app is away: it goes on only on screen).
         LaunchedEffect(share, Shared.sent) {
             if (Shared.sent == 0 || share.phase != NativeShare.Phase.SENDING) return@LaunchedEffect
-            val expected = if (share.target == ShareTarget.STORY) share.files.size else 1
+            val expected = share.expected
             var started = 0
+            Shared.started = 0
             while (started < expected) {
-                val progress = withTimeoutOrNull(NATIVE_SHARE_SEND_MS) {
+                val progress = AppShown.withShownTimeoutOrNull(NATIVE_SHARE_SEND_MS) {
                     snapshotFlow { (Posting.starts - Shared.startsAtShare) to (ShareMediaQueue.failures - Shared.failuresAtShare) }
                         .first { (starts, failures) -> starts > started || failures > 0 }
                 }
                 if (progress == null || progress.second > 0) {
                     Log.w(TAG, "Share: Facebook's page didn't post (${if (progress == null) "timed out" else "failed"})")
                     share.phase = NativeShare.Phase.FAILED
+                    unfinishedNotice(show = false)
                     return@LaunchedEffect
                 }
                 started = progress.first
+                Shared.started = started
             }
             Log.i(TAG, "Share: posting, back to the app the share came from")
             this@NativeShareController.share = null
@@ -464,6 +507,14 @@ private suspend fun Deferred<String?>?.result(): String? =
         currentCoroutineContext().ensureActive()
         null
     }
+
+// How many postings a sent share makes: each photo of a story is a story of its own; the feed's is one post.
+private val NativeShare.expected get() = if (target == ShareTarget.STORY) files.size else 1
+
+// Its postings' notifications' kind.
+private val NativeShare.kind get() = if (target == ShareTarget.STORY) Posting.Kind.STORY else Posting.Kind.POST
+
+private const val UNFINISHED_NOTIFICATION_ID = 2104
 
 /** The song for its story: where its clip starts as Facebook took it, else as chosen. */
 private fun MusicChoice.songStart() = SongStart(song, startMs ?: targetMs)

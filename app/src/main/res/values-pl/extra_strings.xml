@@ -137,6 +137,8 @@
     <string name="posting_view">Wyświetl</string>
     <string name="story_post_failed">Nie udało się opublikować relacji. Dotknij, aby spróbować ponownie.</string>
     <string name="story_post_interrupted">Relacja nie została opublikowana: aplikację zamknięto w trakcie publikowania.</string>
+    <string name="share_unfinished">Otwórz Astryxbook, aby dokończyć udostępnianie</string>
+    <string name="share_unfinished_count">Udostępniono dotąd %1$d z %2$d</string>
     <string name="post_posting">Publikowanie posta…</string>
     <string name="post_posted">Twój post został opublikowany</string>
     <string name="post_post_interrupted">Post nie został opublikowany: aplikację zamknięto w trakcie publikowania.</string>

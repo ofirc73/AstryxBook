@@ -490,6 +490,31 @@ class ShareIntoFacebookTest {
         assertFalse("the app left", app.isInBackground())
     }
 
+    // Left after Share (Home) with its stories not all posting: a share waits for the app to come
+    // back (Facebook's editor works only on screen), says so in a notification meanwhile, and goes
+    // on once back, the notification gone (the phone, 2026-12-18: stories 2 and 3 never posted).
+    @Test
+    fun aShareLeftAfterShare_waitsWithANotification_andGoesOnWhenTheAppIsBack() {
+        share("ShareToStory", photo("one.png"), photo("two.png"), edit = false)
+        val shared = app.nativeShare()
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue(app.waitFor { ShareMediaQueue.auto })
+        app.pressHome()
+        assertTrue("the app didn't leave", app.waitFor { app.isInBackground() })
+        val notifications = app.context.getSystemService(android.app.NotificationManager::class.java)
+        fun notice() = notifications.activeNotifications.firstOrNull {
+            it.notification.extras.getString(android.app.Notification.EXTRA_TITLE) == string(R.string.share_unfinished)
+        }
+        assertTrue("no notification to come back and finish the share", app.waitFor { notice() != null })
+        assertEquals(string(R.string.share_unfinished_count, 0, 2), notice()?.notification?.extras?.getString(android.app.Notification.EXTRA_TEXT))
+        // Time away isn't counted toward NATIVE_SHARE_SEND_MS (AppShownTest); here, the share after a moment away.
+        Thread.sleep(3_000)
+        assertEquals("the share failed while the app was away", NativeShare.Phase.SENDING, shared.phase)
+        app.start()
+        assertTrue("the notification stayed once the app was back", app.waitFor { notice() == null })
+        assertTrue("the share didn't go on", NativeShareController.current === shared && shared.phase == NativeShare.Phase.SENDING)
+    }
+
     private fun string(id: Int, vararg args: Any) = app.context.getString(id, *args)
 
     @Test
