@@ -321,7 +321,7 @@ user-visible change.
   editor was usable after 84 s with them, 3.9 s without). To see what a page requests, record `Network.*` events over DevTools from every
   target (the page, its service worker, the layer's workers).
 - Back asks the page first (the main view `backHandlerNB`, the layer `__astryxLayerBack`) through
-  `askPageForBack` (`ui/screens/PageBack.kt`), which goes on without an answer after 1.5 s (a busy
+  `askPageForBack` (`ui/screens/PageBack.kt`), which goes on without an answer after 3 s (a busy
   renderer or a page whose scripts haven't run gives none); a new Back that asks the page uses it.
 - Effects that act on each new page key on `pageStarts` (`PageStarts`, counted by the WebView
   client) next to `loadingState`: a page that starts and finishes within one frame leaves the
