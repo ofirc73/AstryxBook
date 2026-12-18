@@ -986,7 +986,9 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
 - `startOnFeeds_pressesTheMenusFeedsEntry`, `facebookNotifications_readTheCountsFromTheTabBar`:
   `open_feeds.js` (`OpenFeedsJsTest`) and the notification counts (`FacebookCountsNotificationTest`).
 - `backToAReelLoadedAgain_thenBack_endsOnThePageBeforeIt`: Home, the kept reel and Notifications
-  opened by the app, then Back twice ends on Home (`BackHistory`, `BackHistoryTest`). A reel load
+  opened by the app, then Back twice ends on Home (`BackHistory`, `BackHistoryTest`). The reel
+  counts once the main view is at its address, not on any video (Home's feed has them: on
+  2026-12-18 the reel's load left the main view on Home, which failed as Back). A reel load
   Facebook sent to its app (`intent://`) is noted. The test account's reel didn't bounce when it
   was written, so until it does the check only guards Back over a reel loaded again; the bounce
   itself was tried on the emulator with DevTools' `Fetch` answering the reel's load with
