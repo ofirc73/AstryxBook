@@ -67,9 +67,12 @@ class MessagesLayerBackTest {
 
     private companion object {
         const val CHAT_URL = "https://www.facebook.com/messages/t/100/"
-        // Back's step comes once its wait is over: looked for until 1.5 s after that, and the page
-        // kept busy until 2.5 s after it.
-        const val STEP_MS = BACK_ANSWER_WAIT_MS + 1_500
+        // The page kept busy until 2.5 s after Back's wait, and Back's step looked for until 2 s
+        // after the page is free: a step back can commit only then (on CI's emulator the step landed
+        // on an error page, ERR_CACHE_MISS, in the busy renderer, and the history moved 5.5 s after
+        // Back, the 2026-12-18 release run). The page's own late answer, "chat", moves nothing: only
+        // Back's step can pass these.
         const val BUSY_MS = BACK_ANSWER_WAIT_MS + 2_500
+        const val STEP_MS = BUSY_MS + 2_000
     }
 }
