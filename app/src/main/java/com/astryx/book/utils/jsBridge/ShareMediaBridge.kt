@@ -126,7 +126,7 @@ fun installShareMediaBridge(webView: WebView, context: Context) {
                 else R.string.share_media_failed
                 Toast.makeText(context, text, Toast.LENGTH_LONG).show()
                 ShareMediaQueue.failed()
-                endShare(context)
+                release(context)
             }
         }
     }
@@ -194,7 +194,11 @@ private fun postOnMain(main: Handler, post: () -> Unit) {
 
 // The page is through with the share: drop the copies once nothing's left to offer.
 private fun finishIfDone(context: Context, target: ShareTarget?) {
-    if (target == null || ShareMediaQueue.remaining(target) == 0) {
-        if (ShareMediaQueue.keepFiles) ShareMediaQueue.clear() else endShare(context)
-    }
+    if (target == null || ShareMediaQueue.remaining(target) == 0) release(context)
+}
+
+// The page is through with the share, done or failed: its copies go, unless the native share screen
+// keeps them (the music picker's photo, which it may give the editor again).
+private fun release(context: Context) {
+    if (ShareMediaQueue.keepFiles) ShareMediaQueue.clear() else endShare(context)
 }
