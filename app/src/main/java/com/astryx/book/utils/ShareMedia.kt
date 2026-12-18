@@ -306,11 +306,13 @@ object ShareMediaQueue {
 
     /**
      * The share is over, or given up (timed out, the layer closed): the copies no page took are
-     * deleted. One a page took stays until that page is through with it ([endShare]).
+     * deleted. One a page took stays until that page is through with it ([endShare]). Files kept
+     * ([keepFiles]) are the native share screen's own and stay too: deleted, its photo was gone
+     * for every later ♪ (Facebook's music panel waited for it for good, the phone 2026-12-18).
      */
     @Synchronized
     fun clear() {
-        files.drop(next).forEach { it.file.delete() }
+        if (!keepFiles) files.drop(next).forEach { it.file.delete() }
         target = null
         files = emptyList()
         next = 0

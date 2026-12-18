@@ -131,6 +131,18 @@ class ShareMediaTest {
         assertEquals(listOf(true, false, false), files.map { it.file.exists() })
     }
 
+    // The native share screen's photo, given to Facebook's editor for its music: the files are the
+    // screen's own, and stay when the editor's share is given up or fails before taking it (♪ waited
+    // for a deleted photo for good, the phone 2026-12-18).
+    @Test
+    fun aShareKeepingItsFiles_deletesNoneWhenGivenUp() {
+        val file = SharedFile(File.createTempFile("screen", ".jpg").apply { deleteOnExit() }, "screen", "image/jpeg")
+        ShareMediaQueue.start(ShareTarget.STORY, listOf(file), keepFiles = true)
+        ShareMediaQueue.clear()
+        assertTrue("the screen's photo was deleted", file.file.exists())
+        assertFalse("the queue still keeps files after it was cleared", ShareMediaQueue.keepFiles)
+    }
+
     @Test
     fun aNewShare_replacesTheOneInProgress() {
         ShareMediaQueue.start(ShareTarget.STORY, listOf(SharedFile(File("a"), "a", "image/jpeg")))

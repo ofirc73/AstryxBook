@@ -2017,6 +2017,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   share's (`ShareMediaBridge`). Covered by `ShareIntoFacebookTest` (an earlier share's failure, then
   a file asked for and given). No live check: it's between the app and its own script, whatever
   Facebook's page.
+- **♪ no longer waits for good on "Getting your story ready for music…"** (the phone, 2026-12-18,
+  v1.64.12). A story of three photos failed in the background at its second story (its song wasn't
+  found again in the editor loaded for it), and a story shared next took over that share's editor,
+  which never took the new photo; the share's photo copy was then deleted when the editor's share
+  was given up, and every ♪ after it waited for a photo that was gone. Now a new share always loads
+  a fresh editor, the share screen's own photo copies are deleted only when the share ends
+  (`ShareMediaQueue.clear` keeps a share's kept files; a page's failure releases them as its finish
+  does), an editor that refuses the screen's photo is loaded again, and ♪ says music isn't
+  available as soon as the page fails the photo instead of after 2 minutes. Covered by
+  `ShareMediaTest` (kept files stay) and `ShareIntoFacebookTest`. No live check: it's the app's own
+  files and queue, whatever Facebook's page.
 
 ## Camera for a page's file request
 
