@@ -755,10 +755,25 @@ Follow the global authorship rules. Additions for this repo:
 This is a fork of Materialbook. Upstream code belongs to its original authors under the upstream license.
 
 - Before any work that touches licensing, read `LICENSE` and tell me which license applies.
-- Never remove or change upstream copyright notices, license headers, or the `LICENSE` file.
-- Keep a `CHANGES-FROM-UPSTREAM.md` file at the repo root. For each feature or significant change
-  (for example picture-in-picture, the ads-removed variant), add a dated entry: what changed,
-  which files, and the brief or decision record it came from. Create the file if missing.
-- New files we write get a short header naming this project and the year.
-  Ask me once for the exact header text, then reuse it.
+- Never remove or change upstream copyright notices, license headers, or upstream's lines in the
+  `LICENSE` file. Our own notice is added next to theirs, never in their place (LICENSE's sample
+  notice: upstream's Nobook and Materialbook lines, then Astryxbook's), and an upstream change to
+  `LICENSE` comes in as it is on merge.
+- Changes from upstream are recorded in `FORK_CHANGES.md`, in its area's section (no separate
+  `CHANGES-FROM-UPSTREAM.md`). For each feature or significant change (for example
+  picture-in-picture, the ads-removed variant), add a dated entry: what changed, which files, and
+  the brief or decision record it came from. Older entries stay as they are.
+- New files we write get a short header naming this project and the year they're written:
+  `Astryxbook, 2026` (`2027` from January; a header keeps its year). It's the file's own first
+  comment line (after a shebang or `<?xml?>` line), any description comment after it:
+  `// Astryxbook, 2026` in Kotlin and JS, `# Astryxbook, 2026` in PowerShell and shell,
+  `<!-- Astryxbook, 2026 -->` in XML. Markdown files (briefs and decision records included) and
+  files that can't hold a comment (JSON, binaries, images) get none.
+- Briefs go in `docs/briefs/` and decision records in `docs/decisions/`, as the global rules say
+  (both since 2026-12-19; earlier decisions aren't backfilled).
+- PRs merge with a merge commit, not squash or rebase (since 2026-12-19): each commit, Ofir's and
+  Claude's, lands on `main` as written. Auto-versioning reads every commit's prefix since the last
+  tag, so one `feat:` commit in a PR makes a minor release.
 - In decision records, distinguish clearly between what we inherited from upstream and what we added.
+
+These answers are Ofir's, 2026-12-19: `docs/decisions/0001-authorship-clashes.md`.
