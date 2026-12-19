@@ -759,13 +759,14 @@ This is a fork of Materialbook. Upstream code belongs to its original authors un
   `LICENSE` file. Our own notice is added next to theirs, never in their place (LICENSE's sample
   notice: upstream's Nobook and Materialbook lines, then Astryxbook's), and an upstream change to
   `LICENSE` comes in as it is on merge.
-- Changes from upstream are recorded in `FORK_CHANGES.md`, in its area's section (no separate
-  `CHANGES-FROM-UPSTREAM.md`). For each feature or significant change (for example
-  picture-in-picture, the ads-removed variant), add a dated entry: what changed, which files, and
-  the brief or decision record it came from. Older entries stay as they are.
+- Changes from upstream are recorded in `FORK_CHANGES.md`, in its area's section. For each feature
+  or significant change (for example picture-in-picture, the ads-removed variant), add a dated
+  entry: what changed, which files, and the brief or decision record it came from. Older entries
+  stay as they are.
 - New files we write get a short header naming this project and the year they're written:
-  `Astryxbook, 2026` (`2027` from January; a header keeps its year). It's the file's own first
-  comment line (after a shebang or `<?xml?>` line), any description comment after it:
+  `Astryxbook, 2026` (`2027` from January; a header keeps its year). It's the first comment line
+  after any XML declaration or shebang, since those must come first; any description comment
+  follows it:
   `// Astryxbook, 2026` in Kotlin and JS, `# Astryxbook, 2026` in PowerShell and shell,
   `<!-- Astryxbook, 2026 -->` in XML. Markdown files (briefs and decision records included) and
   files that can't hold a comment (JSON, binaries, images) get none.
