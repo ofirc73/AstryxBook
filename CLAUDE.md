@@ -759,6 +759,7 @@ This is a fork of Materialbook. Upstream code belongs to its original authors un
 - The record of changes from upstream is `FORK_CHANGES.md` (no separate `CHANGES-FROM-UPSTREAM.md`).
   For each feature or significant change (for example picture-in-picture, the ads-removed variant),
   add a dated entry there: what changed, which files, and the brief or decision record it came from.
-- New files we write get a short header naming this project and the year.
-  Ask me once for the exact header text, then reuse it.
+- New files we write get a short header naming this project and the year: `Astryxbook, 2026`
+  (Ofir's text, 2026-12-19), as a comment in the file's own syntax (`// Astryxbook, 2026` in
+  Kotlin and JS, `<!-- Astryxbook, 2026 -->` in XML, `# Astryxbook, 2026` in PowerShell and shell).
 - In decision records, distinguish clearly between what we inherited from upstream and what we added.
