@@ -1,7 +1,8 @@
 # 0002: Stop at decision points
 
-Date: 2026-12-19 (this record). The rule itself is older: it's in Ofir's global rules file, outside
-this repo, which has no history to date it. When it started: TODO (Ofir).
+Date: 2026-12-19. The written rule, in Ofir's global rules file outside this repo, dates from
+2026-12-19 too. Before that, Claude often presented options with a recommendation informally, but
+those choices weren't recorded.
 
 ## Context
 
@@ -26,15 +27,22 @@ recommendation, waits for Ofir's choice, then writes it in a decision record in 
 
 ## Options considered
 
-Not recorded. TODO (Ofir).
+Proposed by Claude (claude.ai chat), decided by Ofir:
+
+- (a) Claude decides on its own, marks the record "chosen by Claude, not yet reviewed", and lists
+  open decisions in the PR. Briefly adopted, then reverted.
+- (b) Hybrid: stop when Ofir is present, decide-and-mark when running unattended. Rejected.
+- (c) Stop at real design choices with 2-3 options and a recommendation. Chosen, since it matches
+  how we already work.
 
 ## Attribution
 
 - Decision: Ofir.
-- Reasoning: TODO (Ofir). What's on record so far: the global rules' goal (quoted in Context), and
-  Ofir's reason for decision 4 in record 0001, which names "stopping at decision points" among the
-  first choices to be recorded and says decision records "capture the options and [his] choice, which
-  is what establishes human authorship".
+- Reasoning: Ofir. It matches how we already work: Claude usually presents options with a
+  recommendation, and Ofir preferred keeping that over Claude deciding alone.
+- Reasoning: proposed by Claude, adopted by Ofir. Picking among options leaves a record that the
+  direction was a person's, and stopping only at real choices keeps the work moving and the records
+  meaningful.
 
 ## First use
 
