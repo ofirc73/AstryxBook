@@ -771,9 +771,12 @@ This is a fork of Materialbook. Upstream code belongs to its original authors un
   files that can't hold a comment (JSON, binaries, images) get none.
 - Briefs go in `docs/briefs/` and decision records in `docs/decisions/`, as the global rules say
   (both since 2026-12-19; earlier decisions aren't backfilled).
-- PRs merge with a merge commit, not squash or rebase (since 2026-12-19): each commit, Ofir's and
-  Claude's, lands on `main` as written. Auto-versioning reads every commit's prefix since the last
-  tag, so one `feat:` commit in a PR makes a minor release.
+- PRs merge with a merge commit, never squash (since 2026-12-19): each commit, Ofir's and
+  Claude's, stays separate, and the SHAs on `main` match what was reviewed in the PR. A rebase merge
+  is acceptable (it keeps authors, author dates and trailers, changing only SHAs and committer
+  dates), and is the one to use in a repo whose branch protection requires a linear history (this
+  one's doesn't). Auto-versioning reads every commit's prefix since the last tag, so one `feat:`
+  commit in a PR makes a minor release.
 - In decision records, distinguish clearly between what we inherited from upstream and what we added.
 
 These answers are Ofir's, 2026-12-19: `docs/decisions/0001-authorship-clashes.md`.
