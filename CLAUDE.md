@@ -756,9 +756,9 @@ This is a fork of Materialbook. Upstream code belongs to its original authors un
 
 - Before any work that touches licensing, read `LICENSE` and tell me which license applies.
 - Never remove or change upstream copyright notices, license headers, or the `LICENSE` file.
-- Keep a `CHANGES-FROM-UPSTREAM.md` file at the repo root. For each feature or significant change
-  (for example picture-in-picture, the ads-removed variant), add a dated entry: what changed,
-  which files, and the brief or decision record it came from. Create the file if missing.
+- The record of changes from upstream is `FORK_CHANGES.md` (no separate `CHANGES-FROM-UPSTREAM.md`).
+  For each feature or significant change (for example picture-in-picture, the ads-removed variant),
+  add a dated entry there: what changed, which files, and the brief or decision record it came from.
 - New files we write get a short header naming this project and the year.
   Ask me once for the exact header text, then reuse it.
 - In decision records, distinguish clearly between what we inherited from upstream and what we added.
