@@ -3356,3 +3356,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   (`cr_ChildProcessConn`, `cr_ChildConnAllocator`, `cr_ChildProcLH`, `cr_ChildProcLauncher`, `chromium`
   warnings, the tags as the WebView APK spells them), so the
   next one shows what hung. Tools only, no release.
+
+## Authorship and provenance
+
+- 2026-12-19: rules for keeping the human decisions on record, and what came from upstream apart
+  from what the fork added (the "Authorship and provenance" section of `CLAUDE.md`). `LICENSE` keeps
+  upstream's own copyright lines word for word again, with Astryxbook's under them (since 2026-10-09
+  they had been replaced by an Astryxbook line crediting both). Briefs now go in `docs/briefs/`,
+  decision records in `docs/decisions/`, and PRs merge with a merge commit. Files: `CLAUDE.md`,
+  `LICENSE`, `docs/briefs/authorship-provenance.md`, `docs/decisions/0001-authorship-clashes.md`.
+  Brief: `docs/briefs/authorship-provenance.md`; decisions: `docs/decisions/0001-authorship-clashes.md`.
+  Docs only, no release.
