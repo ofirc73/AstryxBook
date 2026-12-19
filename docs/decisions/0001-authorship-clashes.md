@@ -8,8 +8,8 @@ Brief: `docs/briefs/authorship-provenance.md`.
 Ofir's "Authorship and provenance (Astryxbook)" section was appended to `CLAUDE.md` verbatim
 (PR 338), with its clashes against the existing rules listed and not resolved. Ofir then resolved
 them. In each option Claude offered, the first was Claude's recommendation; Ofir chose that one every
-time. Ofir gave no reasons of his own, so the reasons below are Claude's from the options, marked
-as such.
+time. He gave the reasons afterwards, the same day: for 1 and 2 he took Claude's reasons as his own;
+for 3, 4 and 5 they're his own words (3 also corrects Claude's).
 
 ## 1. Which change log
 
@@ -17,8 +17,8 @@ as such.
   (b) both, a new `CHANGES-FROM-UPSTREAM.md` as a dated index over `FORK_CHANGES.md`; (c) one log
   rewritten into dated entries.
 - Chosen: (a). `CHANGES-FROM-UPSTREAM.md` is not created. Older entries stay as they are.
-- Why: Reason: TODO (Ofir). Claude's: nothing is logged twice, and the 2,200-line log and its links
-  stay. Ofir had also picked this earlier the same day, before asking for the section verbatim.
+- Why (Ofir, adopting Claude's reason): nothing is logged twice, and the 2,200-line log and its
+  links stay.
 
 ## 2. LICENSE's copyright lines
 
@@ -31,7 +31,7 @@ as such.
   our copyright only in `NOTICE.md` and the README.
 - Chosen: (a). Additions to LICENSE are allowed; changing or removing upstream's lines is not, and
   an upstream change to LICENSE comes in as it is.
-- Why: Reason: TODO (Ofir). Claude's: upstream's notice is kept exactly, and LICENSE still names
+- Why (Ofir, adopting Claude's reason): upstream's notice is kept exactly, and LICENSE still names
   this fork's author.
 
 ## 3. How PRs merge
@@ -39,9 +39,14 @@ as such.
 - Before: squash merges (Ofir's request of 2026-11-10), one commit per PR on `main`.
 - Options: (a) merge commits; (b) keep squash, the 2026-11-10 request counting as "unless I ask";
   (c) rebase merges.
-- Chosen: (a), from the next PR on (PR 338 had already merged squashed).
-- Why: Reason: TODO (Ofir). Claude's: each commit, Ofir's and Claude's, lands on `main` as written,
-  with its author and trailer. Rebase merges were set aside because GitHub rewrites each commit.
+- Chosen: (a), from the next PR on (PR 338 had already merged squashed). Rebase merges are
+  acceptable, and used in a repo whose branch protection requires a linear history (this one's
+  doesn't: its `main` ruleset requires a PR and status checks, and forbids deletion and force pushes).
+- Why (Ofir): squash is the real problem, since it loses the separation between Ofir's commits and
+  Claude's. Merge commits are preferred because the SHAs on `main` match what was reviewed in the PR.
+- Correction (Ofir): Claude's options said rebase merges rewrite each commit, which the global rules
+  forbid. A rebase keeps each commit's author, author date and trailers; it changes only the SHAs
+  and the committer date.
 - Consequence: auto-versioning reads every commit's prefix since the last tag, so one `feat:`
   commit in a PR makes a minor release.
 
@@ -52,7 +57,11 @@ as such.
 - Options: (a) create `docs/briefs/` and `docs/decisions/` and start with this task; (b) the same,
   from the next task; (c) no folders, the global rules not applying here.
 - Chosen: (a). Earlier decisions aren't backfilled.
-- Why: Reason: TODO (Ofir).
+- Why (Ofir): briefs are the strongest evidence that the direction was his, written before the code
+  and timestamped by the commit. Decision records capture the options and his choice, which is what
+  establishes human authorship. Briefs stay fixed; decisions evolve, hence two folders. Starting now
+  because records only carry weight when written at the time, not reconstructed later. Today's
+  choices (merge commits, stopping at decision points) are the first decision records.
 
 ## 5. Where a new file's header goes
 
@@ -60,5 +69,9 @@ as such.
 - Options: (a) its own first comment line, after a shebang or `<?xml?>` line, any description
   comment after it; no header in Markdown or in files that can't hold a comment; (b) the same, and
   a hidden comment in Markdown too; (c) inside a description comment's first line.
-- Chosen: (a).
-- Why: Reason: TODO (Ofir). Claude's: easy to find, and a saved brief stays verbatim.
+- Chosen: (a). An XML declaration or a shebang must come first (Android XML resources, `gradlew`),
+  so the header is the first comment line after it.
+- Why (Ofir): in a fork, the header marks which files are ours and which are inherited from
+  Materialbook; searchability is a bonus. Skipping Markdown and comment-less files is right: git
+  history and the change log cover their provenance (Ofir wrote `CHANGES-FROM-UPSTREAM.md`; by
+  decision 1 that log is `FORK_CHANGES.md`).
