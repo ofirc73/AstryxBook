@@ -636,6 +636,18 @@ rewritten to the new one, keeping its schedule.
   a stand-in apksigner, passing the revoked lineage and failing the older one); no live check (the
   release signing doesn't touch Facebook's page). The first release with it is checked on the owner's
   phone as an update over v1.63.2.
+- 2026-12-20: **a docs-only PR skips CI's build, lint and tests, shown as skipped.** Every PR ran
+  all of `ci.yml` (about 20 minutes on seven emulators), one sentence in a `.md` included.
+  `paths-ignore` can't skip it: `main`'s rules require `build`, `Android Lint` and
+  `instrumented-tests`, which would then never report. A first job, `changes` ("Changed files"),
+  reads the PR's files (its merge commit against the base branch), and the heavy jobs run only when
+  one is outside `*.md`, `docs/`, `tools/`, `.claude/` and `LICENSE`. Otherwise they show as Skipped,
+  not as passed, and a skipped required check doesn't block the merge. `instrumented-tests` still
+  runs, and fails, if `changes` failed. Release and by-hand runs run everything. The test parts'
+  name has no matrix expression (GitHub adds each part's "part N of 6"), so skipped parts show as
+  "Instrumented tests" instead of an unexpanded `${{ matrix.part }}`. The coverage report
+  is no longer made for a CI run whose build was skipped. Files: `.github/workflows/ci.yml`,
+  `.github/workflows/coverage.yml`. Decision: `docs/decisions/0004-skip-ci-for-docs-only-prs.md`.
 
 ## Testing
 

@@ -44,7 +44,9 @@ user-visible change.
   when a part's tests had grown to 5 to 6 minutes; the parts are split by hash, so a change in
   their number gives every test new neighbours in its process) next to the release
   APK's launch check (`release-launch`, the build job's APK); the required `instrumented-tests`
-  check passes when all three do. Gradle's build cache is kept between runs (`setup-gradle`,
+  check passes when all three do. A PR that changes only `*.md`, `docs/`, `LICENSE`, `tools/` or
+  `.claude/` skips them all (`ci.yml`'s `changes` job; skipped, not passed, and a skipped required
+  check doesn't block the merge; docs/decisions/0004). Gradle's build cache is kept between runs (`setup-gradle`,
   `--build-cache`), written only by main's release runs: entries from a by-hand `ci.yml` run on main
   (workflow "CI" in their key) were what every PR restored first, and once stale they doubled each
   test part's time (2026-10-27; found in the parts' "Build App and Test APKs" step). The emulator's

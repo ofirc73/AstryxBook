@@ -19,10 +19,35 @@ permissions:
   actions: read
 
 jobs:
-  coverage-report:
+  # Whether the run that triggered this one built and tested anything: a docs-only PR's CI run
+  # skips its build and tests (ci.yml's changes job) and still ends in success, with nothing to
+  # report. Its build job tells ("ci / build" in a release run). Runs whose jobs can't be read
+  # get their report, as before (it gates nothing).
+  tested:
     if: >-
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-26.04
+    outputs:
+      skipped: ${{ steps.build.outputs.skipped }}
+    steps:
+      - name: Was the build skipped?
+        id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.event.workflow_run.id }}
+        run: |
+          skipped=false
+          if conclusion=$(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$RUN/jobs" \
+              --jq '.jobs[] | select(.name == "build" or (.name | endswith(" / build"))) | .conclusion'); then
+            [ "$conclusion" = skipped ] && skipped=true
+          fi
+          echo "build: ${conclusion:-unknown}, skipped=$skipped"
+          echo "skipped=$skipped" >> "$GITHUB_OUTPUT"
+
+  coverage-report:
+    needs: tested
+    if: needs.tested.outputs.skipped != 'true'
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout Repository

@@ -36,8 +36,50 @@ permissions:
   contents: read
 
 jobs:
+  # Whether a PR changes anything besides docs. The main branch's rules require build, Android Lint
+  # and instrumented-tests on every PR, so a docs-only PR can't leave this workflow out
+  # (paths-ignore: those checks would never report, and the PR could never merge). Its heavy jobs
+  # are skipped instead: a job its `if:` leaves out shows as Skipped, not as passed, and a skipped
+  # required check doesn't block the merge (docs/decisions/0004). Docs only: every file the PR
+  # adds, changes, deletes or renames is a *.md, or under docs/, tools/ or .claude/, or LICENSE.
+  # None of them is in the app or its tests; workflows, scripts and tests always run. A release
+  # run (workflow_call) or a run by hand runs everything, and so does a PR whose files couldn't be
+  # read. The files are the PR's merge commit against its first parent, the base branch: git needs
+  # only this workflow's `contents: read` (the release calls it with no other permissions).
+  changes:
+    name: Changed files
+    runs-on: ubuntu-26.04
+    outputs:
+      code: ${{ steps.files.outputs.code }}
+    steps:
+      - name: Checkout Repository
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - name: Anything besides docs?
+        id: files
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          code=true
+          if [ "$EVENT" = pull_request ] && files=$(git diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$files" ]; then
+            code=false
+            while IFS= read -r file; do
+              case "$file" in
+                *.md|docs/*|tools/*|.claude/*|LICENSE) ;;
+                *) code=true; echo "Not docs: $file"; break ;;
+              esac
+            done <<< "$files"
+          fi
+          echo "code=$code"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   android-lint:
     name: Android Lint
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout Repository
@@ -78,6 +120,8 @@ jobs:
           retention-days: 14
 
   build:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     steps:
       - name: Checkout Repository
@@ -121,10 +165,16 @@ jobs:
   # tests take a sixth. Four parts until 2026-11-13: the tests had grown to 5 to 6 minutes a part
   # (8.6 minutes a run), and a process that died took a quarter of them with it. Each part costs
   # about 2.5 minutes of build and emulator before its first test, so more parts gain little: the
-  # build and the release launch check after it take 5.3 minutes anyway. The number is here three
-  # times: this name, the parts listed below, and numShards in the test step.
+  # build and the release launch check after it take 5.3 minutes anyway. The number is here twice:
+  # in each part listed below ("of 6") and in numShards in the test step.
+  # The name has no matrix value in it: GitHub adds each part's own, "Instrumented tests (part 1 of
+  # 6)". A name written with ${{ matrix.part }} showed unexpanded when the parts were skipped (a
+  # docs-only PR, changes), since a skipped job's matrix is never expanded; they now show as
+  # "Instrumented tests".
   instrumented-shard:
-    name: Instrumented tests (part ${{ matrix.part }} of 6)
+    name: Instrumented tests
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-26.04
     # A hung emulator otherwise runs to GitHub's 6-hour default. A normal run
     # takes ~5 minutes from the AVD cache; a cold AVD build fits well inside 30.
@@ -132,20 +182,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - shard: 0
-            part: 1
-          - shard: 1
-            part: 2
-          - shard: 2
-            part: 3
-          - shard: 3
-            part: 4
-          - shard: 4
-            part: 5
-          - shard: 5
-            part: 6
+        part: ['part 1 of 6', 'part 2 of 6', 'part 3 of 6', 'part 4 of 6', 'part 5 of 6', 'part 6 of 6']
     steps:
+      # The test runner's shardIndex for this part: its number less one ("part 3 of 6" is 2).
+      - name: Shard index
+        id: shard
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          number=${PART#part }
+          echo "index=$(( ${number%% *} - 1 ))" >> "$GITHUB_OUTPUT"
+
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -189,20 +236,20 @@ jobs:
           # the only place some failures show, e.g. MainActivityPipTest's "never left PiP" on API 34.
           # With why the app's process ended (ActivityManager's kill reasons, lmkd, a native crash):
           # run 43286873346's part 2 ended with "app died, no saved state" and nothing to say why.
-          script: ./gradlew connectedAndroidTest --build-cache -Pandroid.testInstrumentationRunnerArguments.numShards=6 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }} --stacktrace || { bash .github/scripts/device-log.sh instrumented-logcat.txt; exit 1; }
+          script: ./gradlew connectedAndroidTest --build-cache -Pandroid.testInstrumentationRunnerArguments.numShards=6 -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ steps.shard.outputs.index }} --stacktrace || { bash .github/scripts/device-log.sh instrumented-logcat.txt; exit 1; }
 
       - name: Upload the Device Log of a Failed Part
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: instrumented-logcat-${{ matrix.shard }}
+          name: instrumented-logcat-${{ steps.shard.outputs.index }}
           path: instrumented-logcat.txt
           if-no-files-found: ignore
 
       - name: Upload Instrumented Test Coverage Data
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: instrumented-test-coverage-${{ matrix.shard }}
+          name: instrumented-test-coverage-${{ steps.shard.outputs.index }}
           path: app/build/outputs/code_coverage/debugAndroidTest/connected/**/*.ec
           if-no-files-found: warn
 
@@ -241,11 +288,13 @@ jobs:
           script: bash .github/scripts/release-smoke-test.sh release-apk/app-release.apk
 
   # The check the main branch's rules require ("instrumented-tests"): every test part and
-  # the release launch check passed.
+  # the release launch check passed. Skipped with them for a docs-only PR (changes); run, and
+  # failed, when changes itself failed, so a broken changes job can't let a PR through with
+  # build and Android Lint skipped.
   instrumented-tests:
     name: instrumented-tests
-    needs: [instrumented-shard, release-launch]
-    if: always()
+    needs: [changes, instrumented-shard, release-launch]
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-26.04
     steps:
       - name: All test parts and the launch check passed
