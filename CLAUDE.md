@@ -175,7 +175,9 @@ user-visible change.
   again. A failed run's issue says the minutes it spent in standby (`Get-StandbyMinutes`), as a
   fact. A cold-booted emulator's Play Store updates apps a few minutes in, and an update of Android
   System WebView stops the app under test ("Process crashed"; the device log names
-  `installPackageLI`, 2026-12-08): rerun before chasing those failures. A cold boot in standby (the 4:00
+  `installPackageLI`, 2026-12-08): rerun before chasing those failures. Since 2026-12-20 the daily
+  check keeps the Play Store off while it runs (`Set-PlayStore`, `tools/emulator.ps1`;
+  docs/decisions/0003); a by-hand test run on a freshly cold-booted emulator can still be hit. A cold boot in standby (the 4:00
   run of 12-11) starved Android's own apps for a minute (ANRs) and the debug app's process
   "failed to attach", so no check ran (2026-12-11): the checks then run once more two minutes on
   (`Test-AttachFailed`), with a `[attach]` note. It reports through
