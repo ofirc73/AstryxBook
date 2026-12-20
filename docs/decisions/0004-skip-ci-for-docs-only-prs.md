@@ -61,7 +61,8 @@ skipped. Ofir rejected that: a docs-only PR's checks show as skipped, never as p
 
 ## Attribution
 
-- Decision (A over B): Ofir. Reason: TODO (Ofir).
+- Decision (A over B): Ofir. His reason: one file. Everything stays in `ci.yml`, with no second
+  workflow whose job names must be kept in step with it (asked on 2026-12-20).
 - Skipped rather than passed: Ofir. His reason: "marking the tests as a pass is misleading".
 - The skip list, the fail-safes and the coverage gate: proposed by Claude, approved by Ofir with
   the plan, 2026-12-20.
