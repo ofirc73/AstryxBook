@@ -3367,3 +3367,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `LICENSE`, `docs/briefs/authorship-provenance.md`, `docs/decisions/0001-authorship-clashes.md`.
   Brief: `docs/briefs/authorship-provenance.md`; decisions: `docs/decisions/0001-authorship-clashes.md`.
   Docs only, no release.
+
+## Daily check: the Play Store off during the run
+
+- 2026-12-20: **an update of Android System WebView no longer ends the daily check.** A few minutes
+  after the cold boot, the emulator's Play Store updated WebView, and Android force-stopped the app
+  under test with it: the check said "Process crashed" (issue 340; also 2026-12-08). `canary.ps1`
+  now turns the Play Store off as soon as it has the emulator and back on before it stops it
+  (`Set-PlayStore`, `tools/emulator.ps1`), so WebView still updates between runs. Tried on the
+  emulator (adb's shell can turn it off and on, no root) and tested with a stand-in adb
+  (`tools/emulator.Tests.ps1`). Files: `tools/canary.ps1`, `tools/emulator.ps1`,
+  `tools/emulator.Tests.ps1`. Decision: `docs/decisions/0003-play-store-off-during-daily-check.md`.
+  Tools only, no release.

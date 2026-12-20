@@ -8,6 +8,8 @@
   Facebook changes its pages without notice; the tests in CI run on fixed test pages and can't
   see that. This script:
     1. starts the emulator headless (cold boot) if none is running, and stops it again afterwards,
+       and keeps its Play Store off until the run ends (a WebView update mid-run stopped the app
+       under test, issue 340),
     2. wakes and unlocks it (its screen lock PIN: -Pin, or $env:ASTRYX_EMULATOR_PIN),
     3. builds the debug app and its tests from origin/main in a separate worktree
        (../astryx-canary; the main checkout is left alone) and installs them,
@@ -73,7 +75,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $issueTitle = 'Daily Facebook check failed'
-. "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, $ghRepo, $debugApp, Get-EmulatorSerial, Test-Emulator, Stop-Emulator
+. "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, $ghRepo, $debugApp, Get-EmulatorSerial, Test-Emulator, Set-PlayStore, Stop-Emulator
 . "$PSScriptRoot\canary-run.ps1" # $DailyFrom, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Test-AttachFailed, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
 $env:GH_REPO = $ghRepo
 if (-not $NotBefore) { $NotBefore = $DailyFrom }
@@ -182,6 +184,10 @@ try {
     }
     $env:ANDROID_SERIAL = $serial
     Write-Host "Device: $serial"
+    # Its Play Store off until the run ends (Set-PlayStore): an update of WebView mid-run stopped
+    # the app under test. Turned back on in `finally`; a run Windows ends leaves it off until the
+    # next run's end.
+    Set-PlayStore $false
 
     # Another test run on the emulator (a session's `am instrument`, listed by the activity manager
     # only while it runs): installing over it would end it, and its installs would end this run.
@@ -277,6 +283,7 @@ try {
         & $gitBash "$CanaryRepo/.github/scripts/device-log.sh" ($deviceLog -replace '\\', '/') 2>$null
         if ($LASTEXITCODE -ne 0) { $deviceLog = $null }
     }
+    if (Test-Emulator $env:ANDROID_SERIAL) { Set-PlayStore $true }
     if ($startedEmulator) { Stop-Emulator $startedEmulator.Serial $startedEmulator.Ids $startedEmulator.Before }
     Remove-Item $lock -Force -ErrorAction SilentlyContinue
 }
