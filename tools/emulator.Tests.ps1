@@ -109,3 +109,33 @@ Describe 'Add-ToRunJob' {
     }
 
 }
+
+Describe 'Set-PlayStore' {
+
+    # A stand-in adb: it writes down what it was asked and ends with [ExitCode] (255 is adb's for
+    # pm's "Exception occurred while executing", read on the emulator 2026-12-20).
+    $realAdb = $adb
+    $asked = Join-Path $TestDrive 'asked.txt'
+    function Use-FakeAdb([int]$ExitCode) {
+        $script:adb = Join-Path $TestDrive "adb$ExitCode.cmd"
+        Set-Content $script:adb "@echo %*>`"$asked`"`r`n@echo adb said this`r`n@exit /b $ExitCode"
+    }
+
+    It 'turns the Play Store off for the device user, and on again' {
+        Use-FakeAdb 0
+        Set-PlayStore $false
+        (Get-Content $asked).Trim() | Should Be 'shell pm disable-user --user 0 com.android.vending'
+        Set-PlayStore $true
+        (Get-Content $asked).Trim() | Should Be 'shell pm enable --user 0 com.android.vending'
+    }
+
+    It "says when adb couldn't, without stopping the run" {
+        Use-FakeAdb 255
+        Mock Write-Host {}
+        { Set-PlayStore $false } | Should Not Throw
+        Assert-MockCalled Write-Host -Times 1 -Exactly -ParameterFilter { "$Object" -like "Couldn't turn the Play Store off: adb said this*" }
+    }
+
+    $script:adb = $realAdb
+
+}

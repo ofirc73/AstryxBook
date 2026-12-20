@@ -90,6 +90,18 @@ public static class AstryxRunJob {
     foreach ($process in @(Get-Process -Id $Ids -ErrorAction SilentlyContinue)) { [AstryxRunJob]::Add($process.Handle) }
 }
 
+# Turns the Play Store on the emulator (ANDROID_SERIAL's) off, or back [On]. A cold-booted emulator's
+# Play Store updates apps a few minutes in, and an update of Android System WebView force-stops
+# every app that uses it, the app under test included: the test run ended "Process crashed"
+# (2026-12-08; issue 340, 2026-12-20). Off only while the checks run, so WebView still updates
+# between runs, as phones' does. A Play Store adb couldn't turn is said, not thrown: no reason to
+# stop a run.
+function Set-PlayStore([bool]$On) {
+    $verb = if ($On) { 'enable' } else { 'disable-user' }
+    $said = & $adb shell pm $verb --user 0 com.android.vending 2>&1
+    if ($LASTEXITCODE -ne 0) { Write-Host "Couldn't turn the Play Store $(if ($On) { 'on' } else { 'off' }): $(@($said)[0..1] -join ' ')" }
+}
+
 function Stop-Emulator([string]$Serial, [int[]]$Ids, [int[]]$Before = @(), [int]$TimeoutSeconds = 60) {
     # Without a serial (adb never saw it boot) there's nothing to ask: its qemu is stopped at once.
     if ($Serial) { & $adb -s $Serial emu kill 2>$null | Out-Null } else { $TimeoutSeconds = 0 }
