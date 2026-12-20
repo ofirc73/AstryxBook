@@ -154,6 +154,10 @@
     <string name="native_share_sharing_story">Compartiendo tu historia…</string>
     <string name="native_share_sharing_post">Publicando…</string>
     <string name="native_share_failed">No se pudo compartir: la página de Facebook no respondió. Termínalo en el editor de Facebook o cierra.</string>
+    <string name="native_share_not_taken">No se pudo compartir: la página de Facebook no aceptó los archivos. Termínalo en el editor de Facebook o cierra.</string>
+    <string name="native_share_not_typed">No se pudo compartir: la página de Facebook no aceptó el texto. Termínalo en el editor de Facebook o cierra.</string>
+    <string name="native_share_not_posted">No se pudo compartir: la página de Facebook no lo publicó. Termínalo en el editor de Facebook o cierra.</string>
+    <string name="native_share_no_song">No se pudo compartir: la página de Facebook no aceptó la canción. Termínalo en el editor de Facebook o cierra.</string>
     <string name="native_share_page">%1$d de %2$d</string>
     <string name="native_share_render_failed">No se pudo preparar la foto con su texto.</string>
     <string name="native_share_alt_text">Texto alternativo</string>

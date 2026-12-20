@@ -474,17 +474,20 @@ class ShareIntoFacebookTest {
         }
     }
 
-    // Facebook's page couldn't post it (share_media.js "failed"): said on the screen, whose Edit in
-    // Facebook then leaves the page to the user.
+    // Facebook's page couldn't type the post's text (share_media.js "failed", captionNotTyped): the
+    // screen names that step, not a page that didn't answer, and its Edit in Facebook then leaves the
+    // page to the user.
     @Test
     fun aShareFacebooksPageCouldntPost_isSaid_andEditInFacebookShowsThePage() {
         share("ShareToFeed", photo("feed.png"), edit = false)
         val shared = app.nativeShare()
         app.onActivity { it.nativeShare.onShare() }
         assertTrue(app.waitFor { ShareMediaQueue.auto })
-        ShareMediaQueue.failed()
+        ShareMediaQueue.failed("captionNotTyped")
         assertTrue("the failure wasn't shown", app.waitFor { shared.phase == NativeShare.Phase.FAILED })
-        assertTrue(app.waitFor { app.textShown(string(R.string.native_share_failed)) })
+        assertEquals(NativeShare.Failure.NOT_TYPED, shared.failure)
+        assertTrue(app.waitFor { app.textShown(string(R.string.native_share_not_typed)) })
+        assertFalse("said as a page that didn't answer", app.textShown(string(R.string.native_share_failed)))
         app.onActivity { it.nativeShare.onEditInFacebook() }
         assertTrue("the share screen stayed", app.waitFor { NativeShareController.current == null })
         assertFalse("the app left", app.isInBackground())

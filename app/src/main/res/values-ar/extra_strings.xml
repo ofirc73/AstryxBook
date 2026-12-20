@@ -167,6 +167,10 @@
     <string name="native_share_sharing_story">جارٍ مشاركة قصتك…</string>
     <string name="native_share_sharing_post">جارٍ النشر…</string>
     <string name="native_share_failed">تعذّرت المشاركة: لم تستجب صفحة فيسبوك. أكملها في محرر فيسبوك أو أغلق.</string>
+    <string name="native_share_not_taken">تعذّرت المشاركة: لم تقبل صفحة فيسبوك الملفات. أكملها في محرر فيسبوك أو أغلق.</string>
+    <string name="native_share_not_typed">تعذّرت المشاركة: لم تقبل صفحة فيسبوك النص. أكملها في محرر فيسبوك أو أغلق.</string>
+    <string name="native_share_not_posted">تعذّرت المشاركة: لم تنشرها صفحة فيسبوك. أكملها في محرر فيسبوك أو أغلق.</string>
+    <string name="native_share_no_song">تعذّرت المشاركة: لم تقبل صفحة فيسبوك الأغنية. أكملها في محرر فيسبوك أو أغلق.</string>
     <string name="native_share_page">%1$d من %2$d</string>
     <string name="native_share_render_failed">تعذّر تجهيز الصورة مع نصها.</string>
     <string name="native_share_alt_text">نص بديل</string>

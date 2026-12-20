@@ -149,6 +149,10 @@
     <string name="native_share_sharing_story">আপনার স্টোরি শেয়ার হচ্ছে…</string>
     <string name="native_share_sharing_post">পোস্ট হচ্ছে…</string>
     <string name="native_share_failed">শেয়ার করা যায়নি: Facebook-এর পেজ সাড়া দেয়নি। Facebook-এর এডিটরে শেষ করুন, বা বন্ধ করুন।</string>
+    <string name="native_share_not_taken">শেয়ার করা যায়নি: Facebook-এর পেজ ফাইলগুলো নেয়নি। Facebook-এর এডিটরে শেষ করুন, বা বন্ধ করুন।</string>
+    <string name="native_share_not_typed">শেয়ার করা যায়নি: Facebook-এর পেজ লেখাটি নেয়নি। Facebook-এর এডিটরে শেষ করুন, বা বন্ধ করুন।</string>
+    <string name="native_share_not_posted">শেয়ার করা যায়নি: Facebook-এর পেজ এটি পোস্ট করেনি। Facebook-এর এডিটরে শেষ করুন, বা বন্ধ করুন।</string>
+    <string name="native_share_no_song">শেয়ার করা যায়নি: Facebook-এর পেজ গানটি নেয়নি। Facebook-এর এডিটরে শেষ করুন, বা বন্ধ করুন।</string>
     <string name="native_share_page">%2$d-এর মধ্যে %1$d</string>
     <string name="native_share_render_failed">লেখাসহ ছবিটি প্রস্তুত করা যায়নি।</string>
     <string name="native_share_alt_text">বিকল্প টেক্সট</string>

@@ -153,6 +153,10 @@
     <string name="native_share_sharing_story">Membagikan cerita Anda…</string>
     <string name="native_share_sharing_post">Memposting…</string>
     <string name="native_share_failed">Tidak dapat dibagikan: halaman Facebook tidak merespons. Selesaikan di editor Facebook, atau tutup.</string>
+    <string name="native_share_not_taken">Tidak dapat dibagikan: halaman Facebook tidak menerima berkasnya. Selesaikan di editor Facebook, atau tutup.</string>
+    <string name="native_share_not_typed">Tidak dapat dibagikan: halaman Facebook tidak menerima teksnya. Selesaikan di editor Facebook, atau tutup.</string>
+    <string name="native_share_not_posted">Tidak dapat dibagikan: halaman Facebook tidak mempostingnya. Selesaikan di editor Facebook, atau tutup.</string>
+    <string name="native_share_no_song">Tidak dapat dibagikan: halaman Facebook tidak menerima lagunya. Selesaikan di editor Facebook, atau tutup.</string>
     <string name="native_share_page">%1$d dari %2$d</string>
     <string name="native_share_render_failed">Tidak dapat menyiapkan foto dengan teksnya.</string>
     <string name="native_share_alt_text">Teks alternatif</string>

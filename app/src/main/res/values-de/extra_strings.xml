@@ -149,6 +149,10 @@
     <string name="native_share_sharing_story">Deine Story wird geteilt…</string>
     <string name="native_share_sharing_post">Wird gepostet…</string>
     <string name="native_share_failed">Teilen nicht möglich: Facebooks Seite hat nicht reagiert. Schließ es in Facebooks Editor ab oder schließe.</string>
+    <string name="native_share_not_taken">Teilen nicht möglich: Facebooks Seite hat die Dateien nicht übernommen. Schließ es in Facebooks Editor ab oder schließe.</string>
+    <string name="native_share_not_typed">Teilen nicht möglich: Facebooks Seite hat den Text nicht übernommen. Schließ es in Facebooks Editor ab oder schließe.</string>
+    <string name="native_share_not_posted">Teilen nicht möglich: Facebooks Seite hat es nicht gepostet. Schließ es in Facebooks Editor ab oder schließe.</string>
+    <string name="native_share_no_song">Teilen nicht möglich: Facebooks Seite hat den Song nicht übernommen. Schließ es in Facebooks Editor ab oder schließe.</string>
     <string name="native_share_page">%1$d von %2$d</string>
     <string name="native_share_render_failed">Das Foto konnte nicht mit seinem Text vorbereitet werden.</string>
     <string name="native_share_alt_text">Alternativtext</string>

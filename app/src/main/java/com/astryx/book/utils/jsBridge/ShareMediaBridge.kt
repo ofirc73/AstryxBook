@@ -125,7 +125,7 @@ fun installShareMediaBridge(webView: WebView, context: Context) {
                 val text = if (msg.optString("reason") == "noComposer") R.string.share_media_no_composer
                 else R.string.share_media_failed
                 Toast.makeText(context, text, Toast.LENGTH_LONG).show()
-                ShareMediaQueue.failed()
+                ShareMediaQueue.failed(msg.optString("reason"))
                 release(context)
             }
         }

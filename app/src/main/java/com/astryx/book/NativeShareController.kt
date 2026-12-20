@@ -484,6 +484,8 @@ internal class NativeShareController(
                 }
                 if (progress == null || progress.second > 0) {
                     Log.w(TAG, "Share: Facebook's page didn't post (${if (progress == null) "timed out" else "failed"})")
+                    share.failure = if (progress == null) NativeShare.Failure.NO_ANSWER
+                    else NativeShare.Failure.of(ShareMediaQueue.failureReason)
                     share.phase = NativeShare.Phase.FAILED
                     unfinishedNotice(show = false)
                     return@LaunchedEffect

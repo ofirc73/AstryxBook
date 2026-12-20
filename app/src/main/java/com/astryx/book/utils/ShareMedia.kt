@@ -268,8 +268,14 @@ object ShareMediaQueue {
     @Synchronized
     fun preparing(forTarget: ShareTarget): Boolean = preparing && target == forTarget
 
-    /** The page couldn't take the share's files ([failures]). */
-    fun failed() {
+    /** Why the page last failed a share: share_media.js's reason ("notTaken", "captionNotTyped"…). */
+    @Volatile
+    var failureReason: String = ""
+        private set
+
+    /** The page couldn't go on with the share ([failures]), for [reason] ([failureReason]). */
+    fun failed(reason: String) {
+        failureReason = reason
         failures++
     }
 
