@@ -46,7 +46,8 @@ Proposed by Claude, decided by Ofir:
 ## Attribution
 
 - Decision: Ofir, choosing option (1) on 2026-12-20.
-- Reasoning: proposed by Claude, as above. Ofir's own reason: TODO (Ofir).
+- Reasoning: proposed by Claude, as above. Ofir's own reason: none beyond Claude's recommendation,
+  which he took as proposed (asked on 2026-12-20).
 
 ## Tried
 
