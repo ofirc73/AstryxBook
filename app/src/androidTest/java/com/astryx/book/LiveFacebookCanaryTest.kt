@@ -658,7 +658,10 @@ class LiveFacebookCanaryTest {
 
     @Test
     fun aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost() {
-        shareFromTheShareScreen("ShareToFeed") { it.caption = "Astryxbook live check" }
+        // A text of several lines, Hebrew and emoji in it, as the owner's that failed (2026-12-20):
+        // Facebook's box (Lexical) must hold it once, in order (share_media.js typeCaption).
+        val caption = "Astryxbook live check \uD83D\uDCA6\n\nשבוע טוב!\n\n\uD83C\uDF40\uD83C\uDF3B"
+        shareFromTheShareScreen("ShareToFeed") { it.caption = caption }
         awaitComposerPhotos()
         assertTrue({ "share_media.js never found the composer's Post ready (postButton; ${pageShape()})" }, app.waitFor(60_000) {
             wouldPress(app.mainWebView()) == "Post"
@@ -667,7 +670,15 @@ class LiveFacebookCanaryTest {
         val boxes = "[].map.call(document.querySelectorAll('textarea, [contenteditable=\"true\"], [role=\"textbox\"]'), function (b) {" +
             " return b.tagName + '/' + b.getAttribute('role') + ':' + (b.value !== undefined ? b.value : b.textContent).slice(0, 40); })"
         assertTrue({ "the post's text wasn't typed into the composer's box (share_media.js captionBox; ${eval("$boxes.join(' | ')")})" },
-            eval("$boxes.length > 0 && $boxes[0].indexOf('Astryxbook live check') >= 0") == "true")
+            eval("$boxes.length > 0") == "true")
+        // Its lines as the box shows them (paragraphs of their own there: innerText), blank ones aside.
+        val lines = caption.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("|")
+        val once = "(function (b) { return (b.value !== undefined ? b.value : b.innerText).split('\\n')" +
+            ".map(function (l) { return l.trim(); }).filter(Boolean).join('|') === ${JSONObject.quote(lines)}; })" +
+            "(document.querySelector('textarea, [contenteditable=\"true\"], [role=\"textbox\"]'))"
+        val shown = "(function (b) { return JSON.stringify(b.value !== undefined ? b.value : b.innerText) + ' ' + b.innerHTML.slice(0, 600); })" +
+            "(document.querySelector('textarea, [contenteditable=\"true\"], [role=\"textbox\"]'))"
+        assertTrue({ "the post's text isn't in the box once, in order, line by line (${eval(shown)})" }, eval(once) == "true")
     }
 
     @Test

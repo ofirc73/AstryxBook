@@ -334,12 +334,12 @@
   function boxText(box) {
     return box.value !== undefined ? box.value : (box.textContent || '');
   }
-  // Types text into the composer's box as typing would (insertText, which the page sees as input),
-  // then done(true), or done(false) when the box never took it. The box is a Lexical editor
-  // (2026-11-17), which takes insertText only in a focused page: the app's WebView, under the
-  // native share screen, has no focus, so the app is asked to give it (AstryxShare "focus") and
-  // the text tried again until it's in (CAPTION_TRIES). Set by hand Lexical puts its own text back;
-  // a textarea takes it, with an input event.
+  // Puts text into the composer's box as the user would (a paste, or typing, which the page sees as
+  // input), then done(true), or done(false) when the box never took it. The box is a Lexical editor
+  // (2026-11-17), which takes text only in a focused page: the app's WebView, under the native share
+  // screen, has no focus, so the app is asked to give it (AstryxShare "focus") and the text tried
+  // again until it's in (CAPTION_TRIES). Set by hand Lexical puts its own text back; a textarea takes
+  // it, with an input event.
   var CAPTION_TRIES = 10;
   // A text field's value set as the page's framework (React) sees typing: through the element's
   // own value setter, then an input event.
@@ -348,6 +348,26 @@
     if (setter && setter.set) setter.set.call(field, text); else field.value = text;
     field.dispatchEvent(new Event('input', { bubbles: true }));
   }
+  // Whether the box holds the text, its whitespace aside: Lexical's line breaks are <br>s, which its
+  // textContent leaves out (2026-12-20: a text of several lines never matched, so it went in again on
+  // every try, and the share failed, captionNotTyped).
+  function bare(s) { return (s || '').replace(/\s+/g, ''); }
+  function hasText(box, text) { return bare(boxText(box)).indexOf(bare(text)) !== -1; }
+  // A textarea takes the text typed whole. An editable box gets it pasted: Lexical's insertText drops
+  // a text's line breaks and put it mid-way into what an earlier try left (its lines out of order,
+  // read on Facebook's composer 2026-12-20), where a paste goes in whole, line breaks kept, a
+  // microtask later. A box that takes no paste (not Lexical) gets it typed line by line.
+  function putText(box, text) {
+    if (box.value !== undefined) { document.execCommand('insertText', false, text); return; }
+    var data = new DataTransfer();
+    data.setData('text/plain', text);
+    var paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    if (!box.dispatchEvent(paste)) return;
+    text.split(/\r?\n/).forEach(function (line, i) {
+      if (i > 0) document.execCommand('insertLineBreak');
+      if (line) document.execCommand('insertText', false, line);
+    });
+  }
   function typeCaption(text, done) {
     if (!text) { done(true); return; }
     send({ call: 'focus' });
@@ -355,18 +375,19 @@
     (function attempt() {
       if (replaced()) return;
       var box = captionBox();
-      if (box && boxText(box).indexOf(text) !== -1) { done(true); return; }
+      // Checked before each try, so a paste that went in a moment after the last one counts.
+      if (box && hasText(box, text)) { done(true); return; }
+      if (tries++ >= CAPTION_TRIES) { done(false); return; }
       if (box) {
         box.focus();
-        document.execCommand('insertText', false, text);
-        if (boxText(box).indexOf(text) !== -1) { done(true); return; }
+        putText(box, text);
+        if (hasText(box, text)) { done(true); return; }
         if (box.value !== undefined) {
           setFieldValue(box, text);
           done(true);
           return;
         }
       }
-      if (++tries >= CAPTION_TRIES) { done(false); return; }
       setTimeout(attempt, 300);
     })();
   }

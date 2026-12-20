@@ -401,6 +401,23 @@ class ShareMediaJsTest {
         assertTrue("Post wasn't the app's own tap: ${h.calls()}", h.calls().contains("tap:feed"))
     }
 
+    // A text of several lines (the owner's phone, 2026-12-20: Hebrew lines, a blank line between, emoji):
+    // pasted, so in the box once, in its order, its line breaks kept, and posted. The box's textContent
+    // has no line breaks, and the text went in again on every try until the share failed.
+    @Test
+    fun feed_anAutoShare_typesATextOfSeveralLines_once() {
+        val h = autoComposer()
+        h.files(Triple("0_a.jpg", "image/jpeg", 5))
+        h.run("feed", "$AUTO window.__astryxShareCaption = 'First line \\uD83D\\uDCA6\\n\\nSecond line!\\n\\n\\uD83C\\uDF40\\uD83C\\uDF3B';")
+        assertTrue({ "Post was never tapped (${h.calls()})" }, h.waitFor("window.__posted === 1", 15_000))
+        assertEquals(
+            "Firstline\uD83D\uDCA6Secondline!\uD83C\uDF40\uD83C\uDF3B",
+            h.eval("document.getElementById('text').textContent.replace(/\\s+/g, '')").unquoted(),
+        )
+        assertEquals("the line breaks weren't kept", "4", h.eval("document.querySelectorAll('#text br').length"))
+        assertFalse("the share failed: ${h.calls()}", h.calls().contains("failed:feed"))
+    }
+
     @Test
     fun feed_aShareNotAuto_leavesPostToTheUser() {
         val h = autoComposer()
@@ -785,6 +802,13 @@ class ShareMediaJsTest {
                 "<script>window.__posted = 0;" +
                 "document.getElementById('text').addEventListener('input', function (e) {" +
                 "  if (window.__noFocus || window.__calls.indexOf('focus:feed') < 0) e.target.textContent = ''; });" +
+                // A paste as Lexical takes it (read on Facebook's composer 2026-12-20): in a microtask
+                // later, its line breaks as <br>s.
+                "document.getElementById('text').addEventListener('paste', function (e) {" +
+                "  e.preventDefault(); var box = e.target, text = e.clipboardData.getData('text/plain');" +
+                "  Promise.resolve().then(function () { text.split('\\n').forEach(function (line, i) {" +
+                "    if (i) box.appendChild(document.createElement('br')); if (line) box.appendChild(document.createTextNode(line)); });" +
+                "    box.dispatchEvent(new Event('input', { bubbles: true })); }); });" +
                 "window.__astryxFeedPosting = { posting: false, isPostButton: function (b) { return b.id === 'post'; } };" +
                 "document.getElementById('in').addEventListener('change', function () {" +
                 "  setTimeout(function () { document.getElementById('previews').innerHTML = \"$PREVIEW\"; }, 300); });" +
