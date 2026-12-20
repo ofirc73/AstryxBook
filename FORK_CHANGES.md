@@ -3407,3 +3407,23 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   step) and `ShareIntoFacebookTest`'s failed-share test (a text that didn't go in, said as that).
   There's no live check: the failure is made by the test, not by Facebook's page. The 2-minute case
   has no test of its own: it would wait the full 2 minutes.
+
+## Feed share: a post's text of several lines
+
+- 2026-12-20: **a Feed share from the share screen keeps its text's lines, in order.** A text of
+  several lines (the owner's phone, 2026-12-20: two Hebrew lines and a row of emoji, blank lines
+  between) never posted. `share_media.js` typed it into Facebook's composer box (Lexical) with
+  `insertText`, which dropped its line breaks and put it mid-way into what an earlier try had left.
+  Its check then never found the text, because the box's `textContent` has no line breaks, so the
+  text went in again on each of 10 tries, its words out of order, and the share failed
+  (`captionNotTyped`; Edit in Facebook showed the jumbled box). The text is now pasted (a `paste`
+  event with the text, which Lexical takes whole, line breaks as `<br>`, a microtask later) and
+  checked with its whitespace aside, before each try. Selecting the box's text and deleting it
+  doesn't empty a Lexical box, so the fix doesn't rely on that. Read over DevTools on the emulator's
+  composer (`/composer/`, nothing posted). A box that takes no paste (not Lexical) gets the text
+  typed line by line. Files: `res/raw/share_media.js`. Testing: `ShareMediaJsTest`
+  (`feed_anAutoShare_typesATextOfSeveralLines_once`: its test box takes a paste as Lexical does; the
+  old script failed it) and the live check
+  `aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost`, now with a text of several
+  lines, Hebrew and emoji, checked line by line in Facebook's box (it never presses Post). Both run
+  on the emulator.
