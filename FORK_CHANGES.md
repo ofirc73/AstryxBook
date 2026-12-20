@@ -643,7 +643,9 @@ rewritten to the new one, keeping its schedule.
   reads the PR's files (its merge commit against the base branch), and the heavy jobs run only when
   one is outside `*.md`, `docs/`, `tools/`, `.claude/` and `LICENSE`. Otherwise they show as Skipped,
   not as passed, and a skipped required check doesn't block the merge. `instrumented-tests` still
-  runs, and fails, if `changes` failed. Release and by-hand runs run everything. The coverage report
+  runs, and fails, if `changes` failed. Release and by-hand runs run everything. The test parts'
+  name has no matrix expression (GitHub adds each part's "part N of 6"), so skipped parts show as
+  "Instrumented tests" instead of an unexpanded `${{ matrix.part }}`. The coverage report
   is no longer made for a CI run whose build was skipped. Files: `.github/workflows/ci.yml`,
   `.github/workflows/coverage.yml`. Decision: `docs/decisions/0004-skip-ci-for-docs-only-prs.md`.
 
