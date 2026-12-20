@@ -154,6 +154,10 @@
     <string name="native_share_sharing_story">Partage de votre story…</string>
     <string name="native_share_sharing_post">Publication…</string>
     <string name="native_share_failed">Partage impossible : la page de Facebook n\'a pas répondu. Terminez dans l\'éditeur de Facebook, ou fermez.</string>
+    <string name="native_share_not_taken">Partage impossible : la page de Facebook n\'a pas accepté les fichiers. Terminez dans l\'éditeur de Facebook, ou fermez.</string>
+    <string name="native_share_not_typed">Partage impossible : la page de Facebook n\'a pas accepté le texte. Terminez dans l\'éditeur de Facebook, ou fermez.</string>
+    <string name="native_share_not_posted">Partage impossible : la page de Facebook ne l\'a pas publié. Terminez dans l\'éditeur de Facebook, ou fermez.</string>
+    <string name="native_share_no_song">Partage impossible : la page de Facebook n\'a pas accepté la chanson. Terminez dans l\'éditeur de Facebook, ou fermez.</string>
     <string name="native_share_page">%1$d sur %2$d</string>
     <string name="native_share_render_failed">Impossible de préparer la photo avec son texte.</string>
     <string name="native_share_alt_text">Texte alternatif</string>

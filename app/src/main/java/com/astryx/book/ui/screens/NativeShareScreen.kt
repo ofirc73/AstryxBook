@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.Image
 import android.media.MediaMetadataRetriever
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,6 +111,28 @@ import kotlin.math.min
 class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
     enum class Phase { EDITING, SENDING, FAILED }
 
+    /**
+     * Why a sent share [Phase.FAILED], as the screen says it: Facebook's page didn't start posting in
+     * time ([NO_ANSWER]), or share_media.js's "failed" with its reason, by the step that failed.
+     */
+    enum class Failure(@StringRes val message: Int) {
+        NO_ANSWER(R.string.native_share_failed),
+        NOT_TAKEN(R.string.native_share_not_taken),
+        NOT_TYPED(R.string.native_share_not_typed),
+        NOT_POSTED(R.string.native_share_not_posted),
+        NO_SONG(R.string.native_share_no_song);
+
+        companion object {
+            /** The step share_media.js's [reason] names; a reason it doesn't know: not posted. */
+            fun of(reason: String) = when (reason) {
+                "notTaken", "unreadable", "noComposer" -> NOT_TAKEN
+                "captionNotTyped" -> NOT_TYPED
+                "noSong" -> NO_SONG
+                else -> NOT_POSTED
+            }
+        }
+    }
+
     /** The texts on each file, in order (a video's stay empty). */
     val texts = mutableStateListOf<List<StoryTextLayer>>().apply { repeat(files.size) { add(emptyList()) } }
     /** Each file's alternative text (a story's photos; blank: Facebook's generated one). */
@@ -163,6 +186,7 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
     fun songForAll(choice: MusicChoice) = photosWithoutSong.forEach { musics[it] = choice }
     var caption by mutableStateOf("")
     var phase by mutableStateOf(Phase.EDITING)
+    var failure by mutableStateOf(Failure.NO_ANSWER)
 
     /** Whether the tool for texts on photos is offered ([target]'s a story). */
     val textTool: Boolean get() = target == ShareTarget.STORY
@@ -442,7 +466,7 @@ fun NativeShareScreen(
             }
             NativeShare.Phase.FAILED -> Overlay {
                 Text(
-                    stringResource(R.string.native_share_failed),
+                    stringResource(share.failure.message),
                     color = Color.White,
                     textAlign = TextAlign.Center,
                 )

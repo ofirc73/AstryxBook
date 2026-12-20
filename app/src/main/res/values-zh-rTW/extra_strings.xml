@@ -144,6 +144,10 @@
     <string name="native_share_sharing_story">正在分享你的限時動態…</string>
     <string name="native_share_sharing_post">正在發佈…</string>
     <string name="native_share_failed">無法分享：Facebook 的頁面沒有回應。請在 Facebook 的編輯器中完成，或關閉。</string>
+    <string name="native_share_not_taken">無法分享：Facebook 的頁面沒有接受這些檔案。請在 Facebook 的編輯器中完成，或關閉。</string>
+    <string name="native_share_not_typed">無法分享：Facebook 的頁面沒有接受文字。請在 Facebook 的編輯器中完成，或關閉。</string>
+    <string name="native_share_not_posted">無法分享：Facebook 的頁面沒有發布。請在 Facebook 的編輯器中完成，或關閉。</string>
+    <string name="native_share_no_song">無法分享：Facebook 的頁面沒有接受歌曲。請在 Facebook 的編輯器中完成，或關閉。</string>
     <string name="native_share_page">第 %1$d 個，共 %2$d 個</string>
     <string name="native_share_render_failed">無法準備加上文字的相片。</string>
     <string name="native_share_alt_text">替代文字</string>
