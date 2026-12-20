@@ -166,6 +166,10 @@
     <string name="native_share_sharing_story">הסטורי שלך משותף…</string>
     <string name="native_share_sharing_post">מפרסם…</string>
     <string name="native_share_failed">לא ניתן היה לשתף: הדף של פייסבוק לא הגיב. אפשר לסיים בעורך של פייסבוק, או לסגור.</string>
+    <string name="native_share_not_taken">לא ניתן היה לשתף: הדף של פייסבוק לא קיבל את הקבצים. אפשר לסיים בעורך של פייסבוק, או לסגור.</string>
+    <string name="native_share_not_typed">לא ניתן היה לשתף: הדף של פייסבוק לא קיבל את הטקסט. אפשר לסיים בעורך של פייסבוק, או לסגור.</string>
+    <string name="native_share_not_posted">לא ניתן היה לשתף: הדף של פייסבוק לא פרסם את זה. אפשר לסיים בעורך של פייסבוק, או לסגור.</string>
+    <string name="native_share_no_song">לא ניתן היה לשתף: הדף של פייסבוק לא קיבל את השיר. אפשר לסיים בעורך של פייסבוק, או לסגור.</string>
     <string name="native_share_page">%1$d מתוך %2$d</string>
     <string name="native_share_render_failed">לא ניתן היה להכין את התמונה עם הטקסט.</string>
     <string name="native_share_alt_text">טקסט חלופי</string>

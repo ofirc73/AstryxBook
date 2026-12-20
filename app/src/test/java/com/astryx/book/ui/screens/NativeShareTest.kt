@@ -48,4 +48,20 @@ class NativeShareTest {
         share.musics[0] = song
         assertEquals(emptyList<Int>(), share.photosWithoutSong)
     }
+
+    // A failed share's message names the step share_media.js's reason gives; a reason it doesn't
+    // know reads as not posted.
+    @Test
+    fun aPageFailure_isSaidByItsStep() {
+        val steps = mapOf(
+            "notTaken" to NativeShare.Failure.NOT_TAKEN,
+            "unreadable" to NativeShare.Failure.NOT_TAKEN,
+            "noComposer" to NativeShare.Failure.NOT_TAKEN,
+            "captionNotTyped" to NativeShare.Failure.NOT_TYPED,
+            "notPosted" to NativeShare.Failure.NOT_POSTED,
+            "noSong" to NativeShare.Failure.NO_SONG,
+            "" to NativeShare.Failure.NOT_POSTED,
+        )
+        assertEquals(steps, steps.mapValues { NativeShare.Failure.of(it.key) })
+    }
 }

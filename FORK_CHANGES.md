@@ -3392,6 +3392,22 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `tools/emulator.Tests.ps1`. Decision: `docs/decisions/0003-play-store-off-during-daily-check.md`.
   Tools only, no release.
 
+## Share screen: why a share failed
+
+- 2026-12-20: **a failed share now says which step failed.** "Couldn't share it" said "Facebook's
+  page didn't respond" for every cause. It still says that when the page doesn't start posting
+  within 2 minutes on screen. When `share_media.js` reports a failure, the screen now names the
+  step from the page's reason: the files, the text, the posting or the song didn't go through
+  (`native_share_not_taken`, `_not_typed`, `_not_posted`, `_no_song`, in every language). A
+  screenshot then says where it broke (from a failed Feed share on the owner's phone, 2026-12-20,
+  with no log to read). Files: `NativeShareController.kt`, `ui/screens/NativeShareScreen.kt`
+  (`NativeShare.Failure`), `utils/ShareMedia.kt` (`ShareMediaQueue.failureReason`),
+  `utils/jsBridge/ShareMediaBridge.kt`, `extra_strings.xml` (all locales). Decision:
+  `docs/decisions/0005-share-failure-says-its-step.md`. Testing: `NativeShareTest` (each reason's
+  step) and `ShareIntoFacebookTest`'s failed-share test (a text that didn't go in, said as that).
+  There's no live check: the failure is made by the test, not by Facebook's page. The 2-minute case
+  has no test of its own: it would wait the full 2 minutes.
+
 ## Feed share: a post's text of several lines
 
 - 2026-12-20: **a Feed share from the share screen keeps its text's lines, in order.** A text of

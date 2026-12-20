@@ -168,6 +168,10 @@
     <string name="native_share_sharing_story">Udostępnianie relacji…</string>
     <string name="native_share_sharing_post">Publikowanie…</string>
     <string name="native_share_failed">Nie udało się udostępnić: strona Facebooka nie odpowiedziała. Dokończ w edytorze Facebooka lub zamknij.</string>
+    <string name="native_share_not_taken">Nie udało się udostępnić: strona Facebooka nie przyjęła plików. Dokończ w edytorze Facebooka lub zamknij.</string>
+    <string name="native_share_not_typed">Nie udało się udostępnić: strona Facebooka nie przyjęła tekstu. Dokończ w edytorze Facebooka lub zamknij.</string>
+    <string name="native_share_not_posted">Nie udało się udostępnić: strona Facebooka tego nie opublikowała. Dokończ w edytorze Facebooka lub zamknij.</string>
+    <string name="native_share_no_song">Nie udało się udostępnić: strona Facebooka nie przyjęła utworu. Dokończ w edytorze Facebooka lub zamknij.</string>
     <string name="native_share_page">%1$d z %2$d</string>
     <string name="native_share_render_failed">Nie udało się przygotować zdjęcia z tekstem.</string>
     <string name="native_share_alt_text">Tekst alternatywny</string>

@@ -166,6 +166,10 @@
     <string name="native_share_sharing_story">Sharing your story…</string>
     <string name="native_share_sharing_post">Posting…</string>
     <string name="native_share_failed">Couldn\'t share it: Facebook\'s page didn\'t respond. Finish it in Facebook\'s editor, or close.</string>
+    <string name="native_share_not_taken">Couldn\'t share it: Facebook\'s page didn\'t take the files. Finish it in Facebook\'s editor, or close.</string>
+    <string name="native_share_not_typed">Couldn\'t share it: Facebook\'s page didn\'t take the text. Finish it in Facebook\'s editor, or close.</string>
+    <string name="native_share_not_posted">Couldn\'t share it: Facebook\'s page didn\'t post it. Finish it in Facebook\'s editor, or close.</string>
+    <string name="native_share_no_song">Couldn\'t share it: Facebook\'s page didn\'t take the song. Finish it in Facebook\'s editor, or close.</string>
     <string name="native_share_page">%1$d of %2$d</string>
     <string name="native_share_render_failed">Couldn\'t prepare the photo with its text.</string>
     <string name="native_share_alt_text">Alternative text</string>
