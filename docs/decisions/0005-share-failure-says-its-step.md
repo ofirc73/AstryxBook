@@ -47,4 +47,5 @@ Ofir chose (1).
 ## Attribution
 
 - Decision: Ofir, choosing option (1) on 2026-12-20.
-- Reason: TODO (Ofir). Claude's reason for recommending it is in option (2)'s rejection above.
+- Reasoning: proposed by Claude, in option (2)'s rejection above. Ofir's own reason: the same, a
+  screenshot of the failure alone says which step broke (asked on 2026-12-20).
