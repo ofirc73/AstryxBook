@@ -3473,3 +3473,30 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   the screen, the app's log line for its tap on the message box, and where the layer's focus is
   (the box focused with no keyboard, seen twice the same day). Files: `LiveFacebookCanaryTest.kt`.
   Run once on the emulator with the owner's story in the row (passed). Tests only, no release.
+
+## PiP: a feed post's video fills the window
+
+- 2026-12-21: **PiP from a post's video shows the whole video, not its top half under a black
+  band.** Seen on the owner's phone: a landscape video from a post (a Page's, the owner reached it
+  from the feed) went to PiP with the window's top 46% black and the video's lower half cut off; the
+  same video from its reel page was fine. Read over DevTools on the phone in PiP: focus mode had made
+  the video `position: fixed` at 0,0, but it sat 100 CSS px down. m.facebook.com gives a post's card
+  `content-visibility: auto` (class `bg-s3`), whose containment makes the card the box a fixed
+  descendant is placed in, so the video was placed at the card's top, below the page's own padding;
+  focus mode's comment had listed such an ancestor as a known risk. The emulator's test account's
+  feed has the style too (on 42 boxes, its video posts' cards among them), but in the cases tried
+  nothing in the video's kept chain sat above the card, so the video still showed whole. Focus mode, its keep
+  chain and its observer now force a kept ancestor visible through `__astryxForceVisible` whatever
+  its display, and that also turns a `content-visibility` other than `visible` off (saved first and
+  given back after PiP, as a forced display is); an ancestor that needs neither is left untouched.
+  Turned off live on the phone in PiP, the video moved to the window's top and filled it, the card
+  kept its size and the video kept playing. Files: `ui/screens/PipScripts.kt` (`PIP_STYLE_FNS_JS`,
+  `PIP_FOCUS_MODE_JS`, `PIP_KEEP_CHAIN_JS`). Testing: `PipFocusModeJsTest` (a card with
+  `content-visibility: auto` under the page's padding: the PiP video's top is 0, 100 without the
+  fix, the card's size stays, and its style comes back after PiP); `MainActivityPipTest`'s
+  `HIDDEN_ANCESTORS_JS` counts such ancestors too. Live: the new `aFeedPostsVideo_fillsThePipWindow`
+  plays the feed's first video post, unmuted, into PiP and checks that no ancestor of the PiP video
+  keeps its `content-visibility` and that the video starts at the window's top left (a gap when the
+  feed has no video post, or its card no such style, that run); it shares its PiP steps with
+  `aReel_keepsPlayingInPip` (`intoPipAndBack`), which checks the same. On the emulator it passed with
+  the fix and failed without it (1 such ancestor).

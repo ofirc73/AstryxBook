@@ -247,6 +247,9 @@ user-visible change.
   video unmarked first, then focus mode, the keep chain and the gone watch), every time; a kept
   ancestor is forced visible and given its style back only through `PIP_STYLE_FNS_JS`
   (`__astryxForceVisible`, `__astryxRestoreStyle`), shared by focus mode, the chain and restore.
+  Forced visible also means `content-visibility` turned off: Facebook gives feed cards
+  `content-visibility: auto`, which makes such a box the one a `position: fixed` video is placed in
+  (a post's video sat 100 px down the PiP window, cut off; 2026-12-21).
 - The page scripts in `res/raw` always run from the copy bundled in the APK
   (`bundledScripts.kt`); nothing is fetched at runtime, so script changes ship
   only with an app release. Read one with `resources.pageScript(R.raw.x)` (read from the APK once

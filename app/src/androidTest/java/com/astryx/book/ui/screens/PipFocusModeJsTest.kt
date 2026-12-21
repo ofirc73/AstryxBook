@@ -734,6 +734,35 @@ class PipFocusModeJsTest {
             h.eval("document.getElementById('screen').getAttribute('style')").unquoted())
     }
 
+    // m.facebook.com gives a feed post's card `content-visibility: auto`, which makes the card the box
+    // a fixed video is placed in: the PiP video sat at the card's top, 100 CSS px down the window,
+    // its lower half cut off (Ofir's phone, 2026-12-21; the page's own padding above the card, inside
+    // the video's kept chain). It's undone in PiP and given back after.
+    @Test
+    fun aFeedCardsContentVisibility_doesNotMoveThePipVideoDown_andComesBackAfterPip() {
+        val h = Harness(400, 800)
+        h.loadHtml(
+            """
+            <html><body style="margin:0">
+              <div id="screen" style="padding-top:100px"><div id="card" style="content-visibility:auto; height:225px"><div id="slot"><video id="myVideo" muted style="width:400px;height:225px"></video></div></div></div>
+            </body></html>
+            """.trimIndent()
+        )
+        h.eval("window.__astryxLastActiveVideo = document.getElementById('myVideo');")
+        val videoTop = "Math.round(document.getElementById('myVideo').getBoundingClientRect().top)"
+        val cardStyle = "document.getElementById('card').getAttribute('style')"
+        val before = h.eval(cardStyle)
+
+        h.eval(PIP_FOCUS_MODE_JS + PIP_KEEP_CHAIN_JS)
+        assertEquals("the PiP video's top", "0", h.eval(videoTop))
+        assertEquals("the card's height", "225", h.eval("Math.round(document.getElementById('card').getBoundingClientRect().height)"))
+
+        h.eval(PIP_RESTORE_MODE_JS)
+        assertEquals("the card's style after PiP", before, h.eval(cardStyle))
+        // An ancestor with neither a hidden display nor content-visibility is never touched.
+        assertEquals("null", h.eval("document.getElementById('slot').getAttribute('style')"))
+    }
+
     // PS-2: focus mode run again in PiP (a page finishing there) after the active video changed
     // (a reel moving on) marked the new video too, and the old one stayed marked: the PiP button and
     // the lock-screen hand-off took the first marked video in the page, the old one.
