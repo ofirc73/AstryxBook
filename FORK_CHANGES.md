@@ -3526,3 +3526,7 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `dropUnusedShares`), `utils/ShareMedia.kt` (`ShareMediaQueue.held`), `IncomingIntents.kt`,
   `NativeShareController.kt`. Testing: `ShareFoldersTest` and `ShareIntoFacebookTest`
   (`twoSharesCloseTogether_theNewerOneShows_withItsFile`).
+- 2026-12-22: **a share to a group, the profile picture or a reel takes an older share screen away.**
+  A story or feed share left open there, not sent, covered Facebook's page, and its Close ended the
+  new share. Files: `NativeShareController.kt` (`drop`), `MainActivity.kt`. Testing:
+  `ShareIntoFacebookTest` (`aShareToAGroup_takesTheShareScreenLeftOpenAway`).

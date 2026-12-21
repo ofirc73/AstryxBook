@@ -183,6 +183,13 @@ internal class NativeShareController(
         return true
     }
 
+    /** Another share opens straight in Facebook's page (a group, say): the screen goes, its share given up. */
+    fun drop() {
+        if (share == null) return
+        share = null
+        StoryMusic.clear()
+    }
+
     // The story's first photo, as shared, into Facebook's editor under the screen (as ♪ does), and its
     // caption asked for there, then its description until Facebook writes it (7 to 40 s after the
     // upload, 2026-12-10): the songs for the photo are then ready about when ♪ is tapped. The editor

@@ -362,6 +362,7 @@ class MainActivity : FragmentActivity() {
     // feed), or the WebView opens Facebook's composer for them.
     private fun onSharedMediaReady(target: ShareTarget, files: List<SharedFile>) {
         if (nativeShareFor(target) && nativeShare.offer(target, files)) return
+        nativeShare.drop()
         ShareMediaQueue.start(target, files)
         requestShare(target)
     }

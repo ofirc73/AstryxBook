@@ -521,6 +521,19 @@ class ShareIntoFacebookTest {
         assertTrue("the share didn't go on", NativeShareController.current === shared && shared.phase == NativeShare.Phase.SENDING)
     }
 
+    // A share straight into Facebook's page (a group) while an earlier one was left on the share
+    // screen, not sent: that screen goes. It covered the group, and its Close ended the group's share.
+    @Test
+    fun aShareToAGroup_takesTheShareScreenLeftOpenAway() {
+        share("ShareToStory", photo("story.png"), edit = false)
+        val left = app.nativeShare()
+        share("ShareToGroup", photo("group.png"))
+        assertOpens(ShareTarget.GROUP, inLayer = false, path = "/groups")
+        assertTrue("the old share screen stayed over the group", NativeShareController.current == null)
+        assertTrue("its copies stayed", app.waitFor { !left.files[0].file.exists() })
+        assertTrue("the group's copy is gone", ShareMediaQueue.held.single().file.exists())
+    }
+
     // Two shares close together, the older a big video still being copied as the newer one shows: each
     // has copies of its own, and the older doesn't take the newer one's place once it's ready.
     @Test
