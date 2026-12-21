@@ -20,6 +20,7 @@ import com.astryx.book.utils.Song
 import com.astryx.book.utils.SongStart
 import com.astryx.book.utils.StoryTextLayer
 import com.astryx.book.utils.endShare
+import com.eepiemi.materialbook.MainActivity
 import com.eepiemi.materialbook.R
 import kotlinx.coroutines.runBlocking
 import com.eepiemi.materialbook.data.local.SettingsDataStore
@@ -78,6 +79,10 @@ class ShareIntoFacebookTest {
 
     private fun photo(name: String): Uri = app.servedUri(app.servedFile(name, app.picture()))
 
+    // Big enough that copying it takes a while.
+    private fun bigVideo(name: String): File =
+        app.servedFile(name, ByteArray(0)).also { file -> RandomAccessFile(file, "rw").use { it.setLength(200L shl 20) } }
+
     // Reels take videos only; the file's content doesn't matter until Facebook reads it.
     private fun video(name: String): Uri = app.servedUri(app.servedFile(name, ByteArray(2048) { it.toByte() }))
 
@@ -131,11 +136,33 @@ class ShareIntoFacebookTest {
         assertOpens(ShareTarget.FEED, inLayer = false, path = "/composer")
         // Counted by the queue's share number: logged in, the composer takes the files at once.
         val shares = ShareMediaQueue.id
-        val first = app.activity()
-        app.onActivity { it.recreate() }
-        assertTrue("the app was never created again", app.waitFor(15_000) { app.activity().let { it != null && it !== first } })
+        createAgain()
         awaitStartPage()
         assertEquals("the share was taken a second time", shares, ShareMediaQueue.id)
+    }
+
+    // The activity created again, as for a new font size or language, right after [before].
+    private fun createAgain(before: (MainActivity) -> Unit = {}) {
+        val first = app.activity()
+        app.onActivity {
+            before(it)
+            it.recreate()
+        }
+        assertTrue("the app was never created again", app.waitFor(15_000) { app.activity().let { it != null && it !== first } })
+    }
+
+    // Created again while a big video is still being copied: the copying stopped with the activity,
+    // and the share was gone without a word.
+    @Test
+    fun aShareStillBeingCopied_showsInTheActivityCreatedAgain() {
+        app.start()
+        val big = bigVideo("copied.mp4")
+        share("ShareToStory", app.servedUri(big), type = "video/mp4", edit = false)
+        assertTrue("the share never came", app.waitFor(15_000) { sharedFolders().isNotEmpty() })
+        createAgain { assertTrue("copied before the activity was created again", NativeShareController.current == null) }
+        val shown = app.nativeShare().files.single()
+        assertEquals("the copy isn't whole", big.length(), shown.file.length())
+        big.delete()
     }
 
     private fun decoded(url: String) = runCatching { URLDecoder.decode(url, "UTF-8") }.getOrDefault(url)
@@ -437,9 +464,7 @@ class ShareIntoFacebookTest {
         share("ShareToFeed", photo("feed.png"), edit = false)
         val shared = app.nativeShare()
         app.onActivity { shared.caption = "kept" }
-        val first = app.activity()
-        app.onActivity { it.recreate() }
-        assertTrue("the app was never created again", app.waitFor(15_000) { app.activity().let { it != null && it !== first } })
+        createAgain()
         assertTrue("the share was lost", app.nativeShare() === shared)
         assertEquals("kept", app.onActivity { shared.caption })
     }
@@ -596,7 +621,7 @@ class ShareIntoFacebookTest {
     @Test
     fun twoSharesCloseTogether_theNewerOneShows_withItsFile() {
         app.start()
-        val big = app.servedFile("older.mp4", ByteArray(0)).also { file -> RandomAccessFile(file, "rw").use { it.setLength(200L shl 20) } }
+        val big = bigVideo("older.mp4")
         share("ShareToStory", app.servedUri(big), type = "video/mp4", edit = false)
         share("ShareToFeed", photo("newer.png"), edit = false)
         assertTrue({ "the newer share isn't the one shown (${NativeShareController.current?.files?.map { it.name }})" }, app.waitFor(15_000) {
@@ -868,9 +893,7 @@ class ShareIntoFacebookTest {
             Posting.ended(it, Posting.Kind.STORY, Posting.Outcome.POSTED, notify = false)
         }
         assertTrue("no \"Your story is posted\"", app.waitFor { app.textShown(said) })
-        val first = app.activity()
-        app.onActivity { it.recreate() }
-        assertTrue("the app was never created again", app.waitFor(15_000) { app.activity().let { it != null && it !== first } })
+        createAgain()
         assertFalse("\"Your story is posted\" said again by the activity created again",
             app.waitFor(5_000) { app.textShown(said) })
     }

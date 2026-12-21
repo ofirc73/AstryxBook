@@ -3540,3 +3540,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `ShareIntoFacebookTest` (`aShareToAGroup_takesTheShareScreenLeftOpenAway`).
 - All three were found in a code audit by Claude, not seen on a phone. They have no live check: they
   don't depend on Facebook's page, and a share really being sent would post.
+- 2026-12-22: **a share still being copied survives the app being created again** (a new font size,
+  display size or language). It was gone without a word; now the copying goes on, and the activity
+  there is by then shows it. Files: `IncomingIntents.kt` (`copies`), `NativeShareController.kt`
+  (`arrived`, `openFirst`, `OpenShares`, before `OpenWaiting`), `MainActivity.kt`
+  (`onSharedMediaReady` gone). Testing: `ShareIntoFacebookTest`
+  (`aShareStillBeingCopied_showsInTheActivityCreatedAgain`). Found in the same audit, not seen on a
+  phone; no live check, for the same reasons.

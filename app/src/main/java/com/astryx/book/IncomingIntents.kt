@@ -3,10 +3,7 @@ import android.content.Context
 import android.content.Intent
 import android.util.Log
 import android.widget.Toast
-import androidx.activity.ComponentActivity
-import androidx.lifecycle.lifecycleScope
 import com.astryx.book.utils.ShareMedia
-import com.astryx.book.utils.SharedFile
 import com.astryx.book.utils.ShareTarget
 import com.astryx.book.utils.appLinkUrl
 import com.astryx.book.utils.copySharedMedia
@@ -14,7 +11,9 @@ import com.astryx.book.utils.facebookShareUrl
 import com.astryx.book.utils.sharedUris
 import com.astryx.book.utils.withShareFolder
 import com.eepiemi.materialbook.R
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -31,26 +30,26 @@ internal fun mediaShareTarget(intent: Intent?): ShareTarget? {
 private var received = 0
 private var newestReady = 0
 
+// Copying goes on when the activity is created again meanwhile (font size, language): stopped with it,
+// the share was lost without a word, as the new activity doesn't take its intent again (startRequest).
+private val copies = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
 /**
  * Copies the shared items the target takes into the cache (off the main thread; the sharing
- * app's permission to read them lasts only while the activity has the intent), then calls
- * [onReady] with the copies: the native share screen, or Facebook's composer for them. Says so when
- * some or all were left out. A share whose copies are ready only after a later one's (a big video,
+ * app's permission to read them lasts only while the activity has the intent), then hands the
+ * copies to the activity there is by then (NativeShareController.arrived): the native share screen,
+ * or Facebook's composer for them. Says so when some or all were left out. A share whose copies are ready only after a later one's (a big video,
  * say) is let go, as it would have been had they been ready in order, unless it can wait its turn
  * (NativeShareController.holdsNext).
  */
-internal fun receiveSharedMedia(
-    activity: ComponentActivity,
-    intent: Intent,
-    target: ShareTarget,
-    onReady: (ShareTarget, List<SharedFile>) -> Unit,
-) {
+internal fun receiveSharedMedia(activity: Context, intent: Intent, target: ShareTarget) {
+    val context = activity.applicationContext
     val uris = sharedUris(intent)
     val type = intent.type
     val number = ++received
-    activity.lifecycleScope.launch { withShareFolder(activity) { folder ->
+    copies.launch { withShareFolder(context) { folder ->
         val (files, skipped) = withContext(Dispatchers.IO) {
-            copySharedMedia(activity, folder, target, uris, type)
+            copySharedMedia(context, folder, target, uris, type)
         }
         if (files.isEmpty()) {
             val nothing = when (target) {
@@ -59,7 +58,7 @@ internal fun receiveSharedMedia(
                 ShareTarget.PROFILE_PICTURE, ShareTarget.GROUP -> R.string.share_media_nothing_photos
                 ShareTarget.REEL -> R.string.share_media_nothing_reel
             }
-            Toast.makeText(activity, nothing, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, nothing, Toast.LENGTH_LONG).show()
             return@withShareFolder
         }
         if (number < newestReady && !NativeShareController.holdsNext) {
@@ -69,12 +68,12 @@ internal fun receiveSharedMedia(
         newestReady = maxOf(newestReady, number)
         if (skipped > 0) {
             Toast.makeText(
-                activity,
-                activity.resources.getQuantityString(R.plurals.share_media_skipped, skipped, skipped),
+                context,
+                context.resources.getQuantityString(R.plurals.share_media_skipped, skipped, skipped),
                 Toast.LENGTH_LONG
             ).show()
         }
-        onReady(target, files)
+        NativeShareController.arrived(target, files)
     } }
 }
 
