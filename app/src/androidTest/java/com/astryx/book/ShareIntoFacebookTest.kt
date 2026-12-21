@@ -30,6 +30,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.RandomAccessFile
 import java.net.URLDecoder
 
 /**
@@ -519,6 +520,27 @@ class ShareIntoFacebookTest {
         assertTrue("the notification stayed once the app was back", app.waitFor { notice() == null })
         assertTrue("the share didn't go on", NativeShareController.current === shared && shared.phase == NativeShare.Phase.SENDING)
     }
+
+    // Two shares close together, the older a big video still being copied as the newer one shows: each
+    // has copies of its own, and the older doesn't take the newer one's place once it's ready.
+    @Test
+    fun twoSharesCloseTogether_theNewerOneShows_withItsFile() {
+        app.start()
+        val big = app.servedFile("older.mp4", ByteArray(0)).also { file -> RandomAccessFile(file, "rw").use { it.setLength(200L shl 20) } }
+        share("ShareToStory", app.servedUri(big), type = "video/mp4", edit = false)
+        share("ShareToFeed", photo("newer.png"), edit = false)
+        assertTrue({ "the newer share isn't the one shown (${NativeShareController.current?.files?.map { it.name }})" }, app.waitFor(15_000) {
+            NativeShareController.current?.files?.singleOrNull()?.name?.endsWith("newer.png") == true
+        })
+        // The older share's copying ends, and its folder goes.
+        assertTrue("another share's copies stayed", app.waitFor(30_000) { sharedFolders().size == 1 })
+        big.delete()
+        val shown = app.nativeShare().files.single()
+        assertTrue("the older share took its place: ${shown.name}", shown.name.endsWith("newer.png"))
+        assertTrue("its file is gone", shown.file.exists())
+    }
+
+    private fun sharedFolders() = File(app.context.cacheDir, "shared_media").listFiles().orEmpty().toSet()
 
     private fun string(id: Int, vararg args: Any) = app.context.getString(id, *args)
 

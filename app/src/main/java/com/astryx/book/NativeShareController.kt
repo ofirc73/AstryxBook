@@ -38,6 +38,7 @@ import com.astryx.book.utils.SongStart
 import com.astryx.book.utils.StoryMusic
 import com.astryx.book.ui.screens.MusicChoice
 import com.astryx.book.ui.screens.MusicActions
+import com.astryx.book.utils.dropUnusedShares
 import com.astryx.book.utils.endShare
 import com.eepiemi.materialbook.R
 import com.astryx.book.ui.screens.asShared
@@ -86,6 +87,7 @@ internal class NativeShareController(
         private set(value) {
             Shared.share = value
             if (value == null) unfinishedNotice(show = false)
+            dropUnusedShares(activity)
         }
 
     // The app on screen or away (AppShown), and a share pressed but not all posting yet said in a
@@ -151,6 +153,9 @@ internal class NativeShareController(
 
         /** The share on the screen, whatever activity shows it. */
         val current: NativeShare? get() = Shared.share
+
+        /** The files of the share on the screen: their folder stays (dropUnusedShares). */
+        val held: List<SharedFile> get() = Shared.share?.files.orEmpty()
 
         /** No share on the screen, whatever activity shows it (tests). */
         fun clear() {

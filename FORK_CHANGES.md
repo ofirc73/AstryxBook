@@ -3516,3 +3516,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `story_aLaterShareOnThePage_hasNothingOfTheOneBefore`: several shares on one page, through the
   app's own script). There's no live check: the second share needs the first one posted, which the
   checks never do.
+
+## Share screen: one share at a time
+
+- 2026-12-22: **each share keeps its photos in a folder of its own.** All shares used one folder,
+  emptied whenever a share came or ended, so two close together could delete each other's files. A
+  share's folder now goes once nothing uses it, and a share whose copies are ready only after a later
+  one's no longer takes its place. Files: `utils/SharedMediaReceiver.kt` (`withShareFolder`,
+  `dropUnusedShares`), `utils/ShareMedia.kt` (`ShareMediaQueue.held`), `IncomingIntents.kt`,
+  `NativeShareController.kt`. Testing: `ShareFoldersTest` and `ShareIntoFacebookTest`
+  (`twoSharesCloseTogether_theNewerOneShows_withItsFile`).
