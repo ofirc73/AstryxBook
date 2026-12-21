@@ -136,14 +136,34 @@ function Test-AttachFailed([string]$Output) {
 # listed every check).
 function Get-ChecksFailure([string]$Output) {
     if ($Output -match 'OK \(\d+ tests?\)') { return '' }
-    if ($Output -match 'Not logged in to Facebook') {
-        return 'The debug app on the emulator is not logged in to Facebook, so no check ran: log in to ' +
-            'the test account in it again (its data may have been wiped: the screen lock PIN goes with it).'
+    # Logged out, every check fails the same way: said once. Its login cookie gone at the start, or
+    # a session Facebook ended, the cookie kept and its login page in the feed's place (2026-12-21:
+    # all 64 checks listed, too long a text to report).
+    if ($Output -match 'Not logged in to Facebook|Facebook session expired') {
+        $counts = @($Output -split "`r?`n" | Where-Object { $_ -match '^Tests run:' }) -join "`n"
+        return 'The debug app on the emulator is not logged in to Facebook (or Facebook ended its ' +
+            'session), so the checks failed: log in to the test account in it again (its data may ' +
+            'have been wiped: the screen lock PIN goes with it).' + $(if ($counts) { "`n$counts" } else { '' })
     }
     $failure = ($Output -split "`r?`n" | Where-Object {
         $_ -match '^(\S+:)?\.*(Error in|\d+\) |[a-z][a-z0-9_]*(\.[A-Za-z0-9_$]+)+(Error|Exception)|Process crashed|INSTRUMENTATION_RESULT: shortMsg|Tests run:)'
     }) -join "`n"
     if ($failure) { $failure } else { 'No test result (see the log on the PC)' }
+}
+
+# [Text] cut at a line's end to at most [Max] characters, saying how many lines were left out:
+# GitHub refuses an issue's text or comment over 65,536 characters (a run's failure list, every
+# check failing with its message, came to 42,000 on 2026-12-21).
+function Get-Shortened([string]$Text, [int]$Max) {
+    if ($Text.Length -le $Max) { return $Text }
+    $lines = $Text -split "`n"
+    $kept = New-Object System.Text.StringBuilder
+    $n = 0
+    while ($n -lt $lines.Count -and $kept.Length + $lines[$n].Length + 1 -le $Max) {
+        [void]$kept.Append($lines[$n]).Append("`n")
+        $n++
+    }
+    "$kept... and $($lines.Count - $n) more lines (in the log on the PC)"
 }
 
 # Why the scheduled task's run (canary.ps1 -Daily) shouldn't start now, or $null to start it. The

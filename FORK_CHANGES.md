@@ -3427,3 +3427,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost`, now with a text of several
   lines, Hebrew and emoji, checked line by line in Facebook's box (it never presses Post). Both run
   on the emulator.
+
+## Daily check: its report at any length, and a session Facebook ended
+
+- 2026-12-21: **the daily check's issue hears of a run whatever the length of its failure list.**
+  The 2026-12-21 run failed all 64 checks: Facebook had ended the test account's session on the
+  emulator (its login page in the feed's place, the login cookie kept). Its failure list, every
+  check with its message, came to 42,000 characters, and `canary.ps1` passed it to
+  `canary-issue.sh` as an argument: over Windows' 32,767-character command line, bash never started
+  (PowerShell's error named StandardOutputEncoding), the run said "Couldn't report on GitHub", and
+  issue 340 heard nothing of it. The text now goes on stdin (`canary-issue.sh`'s `-`, which hands
+  it to gh as `--body-file -`), a failure list is cut at 60,000 characters at a line's end
+  (`Get-Shortened`; GitHub refuses a text over 65,536), and a session Facebook ended is said in one
+  line, with the counts, as a logged-out app already was (`Get-ChecksFailure`). Files:
+  `tools/canary.ps1`, `tools/canary-run.ps1`, `.github/scripts/canary-issue.sh`. Testing:
+  `tools/canary-run.Tests.ps1` (`Get-ChecksFailure`, `Get-Shortened`), and the run's real
+  `Update-Issue` tried with that day's failure text and a stand-in gh. No live check: it's the PC's
+  tooling. Tools only, no release.

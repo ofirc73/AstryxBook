@@ -173,8 +173,8 @@ user-visible change.
   the emulator ran on until the PC woke. The checks' deadline is read from the clock (a wait's
   timeout can leave out standby). Nothing wakes the PC or keeps it awake (a wake timer, 12-02 to
   -07, came 46 minutes late; the failures then blamed on standby were the debug app logged out).
-  A run with the debug app logged out says only that (`Get-ChecksFailure`): log in on the emulator
-  again. A failed run's issue says the minutes it spent in standby (`Get-StandbyMinutes`), as a
+  A run with the debug app logged out, or its session ended by Facebook ("Facebook session
+  expired"), says only that (`Get-ChecksFailure`): log in on the emulator again. A failed run's issue says the minutes it spent in standby (`Get-StandbyMinutes`), as a
   fact. A cold-booted emulator's Play Store updates apps a few minutes in, and an update of Android
   System WebView stops the app under test ("Process crashed"; the device log names
   `installPackageLI`, 2026-12-08): rerun before chasing those failures. Since 2026-12-20 the daily
@@ -183,7 +183,9 @@ user-visible change.
   run of 12-11) starved Android's own apps for a minute (ANRs) and the debug app's process
   "failed to attach", so no check ran (2026-12-11): the checks then run once more two minutes on
   (`Test-AttachFailed`), with a `[attach]` note. It reports through
-  `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
+  `.github/scripts/canary-issue.sh`, as the workflow does, its text on stdin (`-`; as an argument,
+  a 42,000-character failure list went over Windows' 32,767-character command line and the report
+  never ran, 2026-12-21; a failure list is cut at 60,000, `Get-Shortened`): failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
   reel check's second Home) prints a `CANARY NOTE:` line (`note(key, …)`), listed in the issue; the
   same key 3 runs in a row opens a "workarounds needed" issue (a workaround needed every run hides a
