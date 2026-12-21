@@ -148,6 +148,9 @@ class LiveFacebookCanaryTest {
         app.finish()
     }
 
+    // The video [video] (a JS expression) finds is playing (PLAYING_JS).
+    private fun plays(video: String) = eval(PLAYING_JS.replace("document.querySelector('video')", video)) == "true"
+
     // The video PiP would take plays on for [ms], by pip_video_detector.js's idea of playing.
     private fun playsOnFor(ms: Long): Boolean {
         val before = eval(DETECTED_PLAYING_TIME_JS).toDoubleOrNull() ?: return false
@@ -413,53 +416,97 @@ class LiveFacebookCanaryTest {
         )
         // Reels start muted, and a muted video opens no PiP: unmuted as a tap on the sound would.
         eval("document.querySelector('video').muted = false; 1")
+        intoPipAndBack("reel")
+    }
+
+    // A post's video in the feed: its card has content-visibility (Facebook's, the test account's
+    // feed too), which placed the fixed PiP video at the card's top, down the window and cut off
+    // (the owner's phone, 2026-12-21).
+    @Test
+    fun aFeedPostsVideo_fillsThePipWindow() {
+        openFeed()
+        // A video post's player; its <video> is made only once it's on the screen.
+        val player = "document.querySelector('[data-mcomponent=MVideo]')"
+        val video = "document.querySelector('[data-mcomponent=MVideo] video')"
+        // The feed loads ahead as it's scrolled: the test account's first video post came 9,000 to
+        // 35,000 px down (2026-12-21), so it's scrolled four screens at a time.
+        var found = false
+        for (i in 0 until 20) {
+            found = eval("!!$player") == "true"
+            if (found) break
+            eval("window.scrollBy(0, window.innerHeight * 4); 1")
+            Thread.sleep(1500)
+        }
+        if (!found) {
+            gap("feed-video", "no video post in the feed's first 80 screens: PiP from a feed post wasn't checked (${pageShape()})")
+            return
+        }
+        // On the screen, where Facebook plays it (muted), then unmuted as a tap on its sound would.
+        eval("(function (v) { window.scrollBy(0, v.getBoundingClientRect().top - 200); })($player); 1")
+        assertTrue({ "the feed's video never played (${eval(VIDEO_STATE_JS)})" }, app.waitFor(30_000) {
+            plays(video)
+        })
+        eval("$video.muted = false; 1")
+        if (eval(MainActivityPipTest.HIDDEN_ANCESTORS_JS.replace("VIDEO", video)) == "0") {
+            gap("feed-card-containment", "the feed video's card had no content-visibility this run: PiP's undoing it wasn't checked")
+        }
+        intoPipAndBack("feed post's video")
+    }
+
+    // The page's playing, unmuted video ([what], for failures) goes to PiP on Home and fills the PiP
+    // window there, playing; back from PiP, focus mode is undone and no PiP-narrow vpd cookie stays.
+    private fun intoPipAndBack(what: String) {
         // The app's scripts run once the page has loaded: PiP needs pip_video_detector.js's video.
-        assertTrue("pip_video_detector.js never found the playing reel", app.waitFor(30_000) {
+        assertTrue("pip_video_detector.js never found the playing $what", app.waitFor(30_000) {
             eval("!!window.__astryxLastActiveVideo && !window.__astryxLastActiveVideo.paused") == "true"
         })
-        // Unmuted, the reel buffers for a moment (readyState 2, seen on GitHub's emulator), and
+        // Unmuted, the video buffers for a moment (readyState 2, seen on GitHub's emulator), and
         // pip_video_detector.js counts a buffering video as playing only for 2 s after it last
-        // played. Home waits until the reel has played on, as the detector counts it.
+        // played. Home waits until it has played on, as the detector counts it.
         if (!app.waitFor(30_000) { playsOnFor(1000) }) {
-            fail("the reel never played on after it was unmuted (buffering, paused or muted again), so Home " +
+            fail("the $what never played on after it was unmuted (buffering, paused or muted again), so Home " +
                 "was never pressed (${eval(VIDEO_STATE_JS)}; the app's PiP log: ${pipLog()})")
         }
 
         val fullWidth = eval("innerWidth")
-        // Home, as the user leaves the app: Android 12+ enters PiP by itself (auto-enter). The reel
+        // Home, as the user leaves the app: Android 12+ enters PiP by itself (auto-enter). The video
         // can still stop in the instant before Home, or buffer past the detector's 2 s (issue 66):
         // the app then turns auto-enter off and rightly opens no PiP, and gets one more try, noted in
         // the run's output. A Home with auto-enter on and no PiP fails.
         app.pressHome()
         var inPip = app.waitFor { app.isInPip() }
         if (!inPip && lastAutoEnter() == false) {
-            note("pip-home-retry", "Home needed a retry: the app had turned PiP's auto-enter off just before Home (the reel " +
+            note("pip-home-retry", "Home needed a retry: the app had turned PiP's auto-enter off just before Home (the $what " +
                 "stopped or buffered). The app's PiP log: ${pipLog()}")
             app.start()
             eval(PLAY_DETECTED_JS)
             if (!app.waitFor(30_000) { playsOnFor(1000) }) {
-                fail("the reel stopped before Home and never played on again (${eval(VIDEO_STATE_JS)}; " +
+                fail("the $what stopped before Home and never played on again (${eval(VIDEO_STATE_JS)}; " +
                     "the app's PiP log: ${pipLog()})")
             }
             app.pressHome()
             inPip = app.waitFor { app.isInPip() }
         }
-        assertTrue("the playing reel never went to PiP on Home (the app's PiP log: ${pipLog()})", inPip)
+        assertTrue("the playing $what never went to PiP on Home (the app's PiP log: ${pipLog()})", inPip)
         assertTrue("focus mode never ran", app.waitFor { eval("document.body.hasAttribute('data-astryx-pip-active')") == "true" })
         Thread.sleep(3000) // Facebook re-wraps and pauses the video in the first seconds of PiP
         assertEquals(
-            "the PiP video has hidden ancestors (a black PiP window)", "0",
+            "the PiP video has hidden ancestors (a black PiP window), or ones whose content-visibility places it " +
+                "(a feed card's: the video sat down the window, cut off)", "0",
             eval(MainActivityPipTest.HIDDEN_ANCESTORS_JS.replace("VIDEO", "document.querySelector('[data-astryx-pip-video]')"))
         )
-        assertEquals(
-            "the PiP video has no size (a black PiP window)", "true",
-            eval("(function () { var r = document.querySelector('[data-astryx-pip-video]').getBoundingClientRect(); return r.width > 0 && r.height > 0; })()")
-        )
-        // Facebook draws its screens again when the window's width changes (the reel's video taken
-        // off the page): the page keeps its width in PiP, and the reel fills the window.
+        val (left, top, width, height) = eval(
+            "(function (r) { return [r.left, r.top, r.width, r.height].map(Math.round).join(','); })" +
+                "(document.querySelector('[data-astryx-pip-video]').getBoundingClientRect())"
+        ).removeSurrounding("\"").split(',').map { it.toInt() }
+        val box = "$left,$top ${width}x$height"
+        assertTrue("the PiP video has no size (a black PiP window): $box", width > 0 && height > 0)
+        assertTrue("the PiP video doesn't start at the window's top left (cut off): $box", left == 0 && top == 0)
+        // Facebook draws its screens again when the window's width changes (a reel's video taken
+        // off the page): the page keeps its width in PiP, and the video fills the window.
         app.assertKeepsFullWidthInPip(fullWidth)
-        assertTrue("the reel stopped playing in PiP", app.waitFor(5_000) {
-            eval(PLAYING_JS.replace("document.querySelector('video')", "document.querySelector('[data-astryx-pip-video]')")) == "true"
+        assertTrue("the $what stopped playing in PiP", app.waitFor(5_000) {
+            plays("document.querySelector('[data-astryx-pip-video]')")
         })
 
         app.leavePip()

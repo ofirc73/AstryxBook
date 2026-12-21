@@ -517,9 +517,14 @@ class MainActivityPipTest {
     }
 
     companion object {
-        /** How many of VIDEO's ancestors are hidden (0 when the video can show). */
+        /**
+         * How many of VIDEO's ancestors keep it from showing whole in PiP (0 when it can): hidden ones
+         * (a black window), and ones whose content-visibility makes them the box its fixed position is
+         * placed in (a feed card's: the video sat down the window, cut off).
+         */
         const val HIDDEN_ANCESTORS_JS = "(function () { var n = 0; for (var e = VIDEO; e && e !== document.body;" +
-            " e = e.parentElement) if (getComputedStyle(e).display === 'none') n++; return n; })()"
+            " e = e.parentElement) { var cs = getComputedStyle(e); if (cs.display === 'none' ||" +
+            " (cs.contentVisibility && cs.contentVisibility !== 'visible')) n++; } return n; })()"
 
         private const val REEL_URL = "https://m.facebook.com/reel/123/"
         private const val LAYER_URL = "https://www.facebook.com/stories/create/"
