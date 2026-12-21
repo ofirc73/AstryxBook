@@ -46,4 +46,6 @@ Proposed by Claude, decided by Ofir:
 ## Attribution
 
 - Decision: Ofir, choosing option (1) on 2026-12-21.
-- Reasoning: proposed by Claude, in option (2)'s rejection above. Ofir's own reason: TODO (Ofir).
+- Reasoning: proposed by Claude, in option (2)'s rejection above. Ofir's own reason: the same, a
+  second tap into a moving page could move the story on or send a reaction to a real person (asked
+  on 2026-12-21).
