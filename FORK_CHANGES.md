@@ -3519,6 +3519,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
 
 ## Share screen: one share at a time
 
+- 2026-12-22: **a share that comes while another is still being sent waits for it.** It used to take
+  its place without a word, and the stories not posted yet were lost. Now a message says it waits
+  (`share_waits`, in every language), and its screen opens once the first is posted, or, if that one
+  failed, once it's closed. Files: `NativeShareController.kt` (`waits`, `holdsNext`, `OpenWaiting`),
+  `MainActivity.kt` (`onSharedMediaReady`, `openShare`), `extra_strings.xml` (all locales). Decision:
+  `docs/decisions/0007-new-share-waits-its-turn.md`. Testing: `ShareIntoFacebookTest`
+  (`aShareWhileAnotherIsSent_waits_andOpensOnceThatOneIsPosted`,
+  `aShareWhileAnotherFailed_opensOnceThatOneIsClosed_orPostedFromFacebooksEditor`).
 - 2026-12-22: **each share keeps its photos in a folder of its own.** All shares used one folder,
   emptied whenever a share came or ended, so two close together could delete each other's files. A
   share's folder now goes once nothing uses it, and a share whose copies are ready only after a later
@@ -3530,3 +3538,5 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   A story or feed share left open there, not sent, covered Facebook's page, and its Close ended the
   new share. Files: `NativeShareController.kt` (`drop`), `MainActivity.kt`. Testing:
   `ShareIntoFacebookTest` (`aShareToAGroup_takesTheShareScreenLeftOpenAway`).
+- All three were found in a code audit by Claude, not seen on a phone. They have no live check: they
+  don't depend on Facebook's page, and a share really being sent would post.

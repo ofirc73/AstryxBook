@@ -133,6 +133,7 @@
     <string name="story_post_interrupted">Your story wasn\'t posted: the app was closed while posting it.</string>
     <string name="share_unfinished">Open Astryxbook to finish sharing</string>
     <string name="share_unfinished_count">%1$d of %2$d shared so far</string>
+    <string name="share_waits">Your last share isn\'t finished yet. This one opens after it.</string>
     <string name="post_posting">Posting your post…</string>
     <string name="post_posted">Your post is posted</string>
     <string name="post_post_interrupted">Your post wasn\'t posted: the app was closed while posting it.</string>

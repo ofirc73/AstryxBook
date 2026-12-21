@@ -115,6 +115,7 @@
     <string name="story_post_interrupted">你的限時動態未發佈：發佈時應用程式已關閉。</string>
     <string name="share_unfinished">開啟 Astryxbook 以完成分享</string>
     <string name="share_unfinished_count">目前已分享 %1$d 個，共 %2$d 個</string>
+    <string name="share_waits">上一個分享尚未完成，這個會在之後開啟。</string>
     <string name="post_posting">正在發佈你的貼文…</string>
     <string name="post_posted">你的貼文已發佈</string>
     <string name="post_post_interrupted">你的貼文未發佈：發佈時應用程式已關閉。</string>

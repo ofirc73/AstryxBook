@@ -137,6 +137,7 @@
     <string name="story_post_interrupted">הסטורי לא פורסם: האפליקציה נסגרה בזמן הפרסום.</string>
     <string name="share_unfinished">פתחו את Astryxbook כדי לסיים את השיתוף</string>
     <string name="share_unfinished_count">%1$d מתוך %2$d שותפו עד עכשיו</string>
+    <string name="share_waits">השיתוף הקודם עוד לא הסתיים. השיתוף הזה ייפתח אחריו.</string>
     <string name="post_posting">הפוסט שלך מתפרסם…</string>
     <string name="post_posted">הפוסט שלך פורסם</string>
     <string name="post_post_interrupted">הפוסט לא פורסם: האפליקציה נסגרה בזמן הפרסום.</string>

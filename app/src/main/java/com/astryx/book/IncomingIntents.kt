@@ -36,7 +36,8 @@ private var newestReady = 0
  * app's permission to read them lasts only while the activity has the intent), then calls
  * [onReady] with the copies: the native share screen, or Facebook's composer for them. Says so when
  * some or all were left out. A share whose copies are ready only after a later one's (a big video,
- * say) is let go, as it would have been had they been ready in order.
+ * say) is let go, as it would have been had they been ready in order, unless it can wait its turn
+ * (NativeShareController.holdsNext).
  */
 internal fun receiveSharedMedia(
     activity: ComponentActivity,
@@ -61,7 +62,7 @@ internal fun receiveSharedMedia(
             Toast.makeText(activity, nothing, Toast.LENGTH_LONG).show()
             return@withShareFolder
         }
-        if (number < newestReady) {
+        if (number < newestReady && !NativeShareController.holdsNext) {
             Log.i("Astryxbook", "Share: ready only after a later one, let go")
             return@withShareFolder
         }
