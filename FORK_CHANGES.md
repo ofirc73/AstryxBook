@@ -3547,3 +3547,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   (`onSharedMediaReady` gone). Testing: `ShareIntoFacebookTest`
   (`aShareStillBeingCopied_showsInTheActivityCreatedAgain`). Found in the same audit, not seen on a
   phone; no live check, for the same reasons.
+- 2026-12-22: **a share pressed but not handed over survives it too.** With its photos still being
+  drawn, its screen stayed at "Sharing" for good, or closed as if posted when an earlier share had
+  been; now it's back as it was before Share, its songs too, to be sent again. A feed share the page
+  hadn't taken yet is offered to the new page. Files: `NativeShareController.kt` (`takeOver`),
+  `NativeShareScreen.kt` (`NativeShare.handed`). Testing: `ShareIntoFacebookTest`
+  (`aShareStillBeingDrawn_isTheUsersToSendAgain_inTheActivityCreatedAgain`,
+  `aStorysSong_goesAlong_afterTheActivityIsCreatedAgain`,
+  `aFeedShareHandedOver_isOfferedToThePageOfTheActivityCreatedAgain`). The feed share was found while
+  fixing the audit's; none seen on a phone; no live check, for the same reasons.

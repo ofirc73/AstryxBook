@@ -165,6 +165,67 @@ class ShareIntoFacebookTest {
         big.delete()
     }
 
+    // Created again while a pressed share's photo is still being drawn: no page has got it. It stayed
+    // at "Sharing" for good or, an earlier share posted, was taken for posted.
+    @Test
+    fun aShareStillBeingDrawn_isTheUsersToSendAgain_inTheActivityCreatedAgain() {
+        share("ShareToFeed", photo("earlier.png"), edit = false)
+        app.nativeShare()
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue(app.waitFor { ShareMediaQueue.auto })
+        posting {
+            app.onActivity { Posting.started(it, Posting.Kind.POST) }
+            assertTrue("the earlier share stayed", app.waitFor { NativeShareController.current == null })
+        }
+
+        share("ShareToStory", photo("drawn.png"), edit = false)
+        val shared = app.nativeShare()
+        createAgain {
+            shared.texts[0] = listOf(StoryTextLayer("Hi"))
+            it.nativeShare.onShare()
+            assertEquals(NativeShare.Phase.SENDING, shared.phase)
+        }
+        Thread.sleep(3000)
+        assertTrue("a share no page got was taken for posted", NativeShareController.current === shared)
+        assertEquals(NativeShare.Phase.EDITING, shared.phase)
+        assertEquals("Hi", app.onActivity { shared.texts[0].single().text })
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue("it can't be sent again", app.waitFor { ShareMediaQueue.auto })
+        assertEquals(NativeShare.Phase.SENDING, shared.phase)
+    }
+
+    // Created again with a song chosen for a story's one photo: Facebook's editor, loaded again, has the
+    // photo but not the song, so Share hands both over instead of only pressing its Share.
+    @Test
+    fun aStorysSong_goesAlong_afterTheActivityIsCreatedAgain() {
+        share("ShareToStory", photo("song.png"), edit = false)
+        val shared = app.nativeShare()
+        val song = Song("7", "Sunshine", "Lesley Gore", "", 94_000)
+        app.onActivity { shared.music = MusicChoice(song, targetMs = 12_000, startMs = 12_000) }
+        createAgain()
+        assertTrue("the photo wasn't offered to the new editor", app.waitFor { shared.early != null })
+        // The editor has the photo (no login here: its page may never take it).
+        while (ShareMediaQueue.pending(ShareTarget.STORY)) ShareMediaQueue.take(ShareTarget.STORY)
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue(app.waitFor { ShareMediaQueue.auto })
+        assertEquals("the song didn't go along", mapOf(shared.files[0].name to SongStart(song, 12_000)), ShareMediaQueue.songs)
+    }
+
+    // Created again with a feed share handed over that the page hasn't taken yet: the new page gets
+    // it (a story's creator comes back with the layer, and takes its photos by itself).
+    @Test
+    fun aFeedShareHandedOver_isOfferedToThePageOfTheActivityCreatedAgain() {
+        share("ShareToFeed", photo("handed.png"), edit = false)
+        val shared = app.nativeShare()
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue(app.waitFor { ShareMediaQueue.auto })
+        val sent = ShareMediaQueue.id
+        createAgain { assertTrue("the page took it already", ShareMediaQueue.pending(ShareTarget.FEED)) }
+        assertOpens(ShareTarget.FEED, inLayer = false, path = "/composer")
+        assertTrue("the share was lost", NativeShareController.current === shared)
+        assertEquals("the share was sent a second time", sent, ShareMediaQueue.id)
+    }
+
     private fun decoded(url: String) = runCatching { URLDecoder.decode(url, "UTF-8") }.getOrDefault(url)
 
     private fun assertOpens(target: ShareTarget, inLayer: Boolean, path: String) {

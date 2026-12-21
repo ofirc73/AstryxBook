@@ -186,6 +186,11 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
     fun songForAll(choice: MusicChoice) = photosWithoutSong.forEach { musics[it] = choice }
     var caption by mutableStateOf("")
     var phase by mutableStateOf(Phase.EDITING)
+    /**
+     * [Phase.SENDING] and handed to Facebook's page. Not yet while its photos are drawn: an activity
+     * created again then took the drawing with it (NativeShareController.takeOver).
+     */
+    internal var handed = false
     var failure by mutableStateOf(Failure.NO_ANSWER)
 
     /** Whether the tool for texts on photos is offered ([target]'s a story). */
