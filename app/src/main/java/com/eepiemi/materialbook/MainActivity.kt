@@ -360,8 +360,14 @@ class MainActivity : FragmentActivity() {
 
     // The shared items are copied (IncomingIntents.kt): the native share screen (a story, the
     // feed), or the WebView opens Facebook's composer for them.
+    // Not while an earlier one is still being sent: it waits for that one.
     private fun onSharedMediaReady(target: ShareTarget, files: List<SharedFile>) {
+        if (!nativeShare.waits(target, files)) openShare(target, files)
+    }
+
+    private fun openShare(target: ShareTarget, files: List<SharedFile>) {
         if (nativeShareFor(target) && nativeShare.offer(target, files)) return
+        nativeShare.drop()
         ShareMediaQueue.start(target, files)
         requestShare(target)
     }
@@ -375,7 +381,7 @@ class MainActivity : FragmentActivity() {
     private fun nativeShareFor(target: ShareTarget) = settingsVM.nativeShare.value && NativeShareController.shows(target)
 
     /** The native share screen for a story or the feed (NativeShareController). */
-    internal val nativeShare = NativeShareController(this, ::requestShare)
+    internal val nativeShare = NativeShareController(this, ::requestShare, ::openShare)
 
 
     // Handback signals besides the page's own visibilitychange: the activity

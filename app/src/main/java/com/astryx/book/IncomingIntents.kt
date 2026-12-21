@@ -1,6 +1,7 @@
 package com.astryx.book
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -11,6 +12,7 @@ import com.astryx.book.utils.appLinkUrl
 import com.astryx.book.utils.copySharedMedia
 import com.astryx.book.utils.facebookShareUrl
 import com.astryx.book.utils.sharedUris
+import com.astryx.book.utils.withShareFolder
 import com.eepiemi.materialbook.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,11 +27,17 @@ internal fun mediaShareTarget(intent: Intent?): ShareTarget? {
     return ShareMedia.targetOf(intent.component?.className)
 }
 
+// The shares taken in are numbered as they come, and the newest whose copies are ready is kept. Main thread.
+private var received = 0
+private var newestReady = 0
+
 /**
  * Copies the shared items the target takes into the cache (off the main thread; the sharing
  * app's permission to read them lasts only while the activity has the intent), then calls
  * [onReady] with the copies: the native share screen, or Facebook's composer for them. Says so when
- * some or all were left out.
+ * some or all were left out. A share whose copies are ready only after a later one's (a big video,
+ * say) is let go, as it would have been had they been ready in order, unless it can wait its turn
+ * (NativeShareController.holdsNext).
  */
 internal fun receiveSharedMedia(
     activity: ComponentActivity,
@@ -39,9 +47,10 @@ internal fun receiveSharedMedia(
 ) {
     val uris = sharedUris(intent)
     val type = intent.type
-    activity.lifecycleScope.launch {
+    val number = ++received
+    activity.lifecycleScope.launch { withShareFolder(activity) { folder ->
         val (files, skipped) = withContext(Dispatchers.IO) {
-            copySharedMedia(activity, target, uris, type)
+            copySharedMedia(activity, folder, target, uris, type)
         }
         if (files.isEmpty()) {
             val nothing = when (target) {
@@ -51,8 +60,13 @@ internal fun receiveSharedMedia(
                 ShareTarget.REEL -> R.string.share_media_nothing_reel
             }
             Toast.makeText(activity, nothing, Toast.LENGTH_LONG).show()
-            return@launch
+            return@withShareFolder
         }
+        if (number < newestReady && !NativeShareController.holdsNext) {
+            Log.i("Astryxbook", "Share: ready only after a later one, let go")
+            return@withShareFolder
+        }
+        newestReady = maxOf(newestReady, number)
         if (skipped > 0) {
             Toast.makeText(
                 activity,
@@ -61,7 +75,7 @@ internal fun receiveSharedMedia(
             ).show()
         }
         onReady(target, files)
-    }
+    } }
 }
 
 /**

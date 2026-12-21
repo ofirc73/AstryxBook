@@ -125,6 +125,7 @@
     <string name="story_post_interrupted">Tu historia no se publicó: la app se cerró mientras se publicaba.</string>
     <string name="share_unfinished">Abre Astryxbook para terminar de compartir</string>
     <string name="share_unfinished_count">%1$d de %2$d compartidos hasta ahora</string>
+    <string name="share_waits">Lo último que compartiste aún no ha terminado. Esto se abrirá después.</string>
     <string name="post_posting">Publicando tu publicación…</string>
     <string name="post_posted">Tu publicación se publicó</string>
     <string name="post_post_interrupted">Tu publicación no se publicó: la app se cerró mientras se publicaba.</string>

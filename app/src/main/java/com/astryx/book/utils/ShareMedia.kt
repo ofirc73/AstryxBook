@@ -148,6 +148,10 @@ object ShareMediaQueue {
     private var target: ShareTarget? = null
     private var files: List<SharedFile> = emptyList()
     private var next = 0
+
+    /** The files of the share in progress, taken by a page or not: their folder stays (dropUnusedShares). */
+    @get:Synchronized
+    val held: List<SharedFile> get() = files
     private var startedAt = 0L
     private var preparing = false
 

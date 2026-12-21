@@ -124,6 +124,7 @@
     <string name="story_post_interrupted">Cerita Anda tidak diposting: aplikasi ditutup saat memposting.</string>
     <string name="share_unfinished">Buka Astryxbook untuk menyelesaikan berbagi</string>
     <string name="share_unfinished_count">%1$d dari %2$d sudah dibagikan</string>
+    <string name="share_waits">Berbagi sebelumnya belum selesai. Yang ini dibuka setelahnya.</string>
     <string name="post_posting">Memposting postingan Anda…</string>
     <string name="post_posted">Postingan Anda sudah diposting</string>
     <string name="post_post_interrupted">Postingan Anda tidak diposting: aplikasi ditutup saat memposting.</string>

@@ -19,6 +19,7 @@ import com.astryx.book.utils.ShareTarget
 import com.astryx.book.utils.Song
 import com.astryx.book.utils.SongStart
 import com.astryx.book.utils.StoryTextLayer
+import com.astryx.book.utils.endShare
 import com.eepiemi.materialbook.R
 import kotlinx.coroutines.runBlocking
 import com.eepiemi.materialbook.data.local.SettingsDataStore
@@ -30,6 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.io.RandomAccessFile
 import java.net.URLDecoder
 
 /**
@@ -69,6 +71,8 @@ class ShareIntoFacebookTest {
         ShareMediaQueue.clear()
         ShareMediaQueue.noPress = false
         NativeShareController.clear()
+        // Kept for the process: the next test's Home was reloaded for this one's story.
+        app.forgetPostedStory()
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
 
@@ -516,6 +520,113 @@ class ShareIntoFacebookTest {
         app.start()
         assertTrue("the notification stayed once the app was back", app.waitFor { notice() == null })
         assertTrue("the share didn't go on", NativeShareController.current === shared && shared.phase == NativeShare.Phase.SENDING)
+    }
+
+    // A share that comes while the one before it is still being sent waits for it, its own copies
+    // kept, and opens once that one is posted, not merely posting (opened then, its creator took the
+    // upload with it). It took the stories not posted yet with it before, without a word.
+    @Test
+    fun aShareWhileAnotherIsSent_waits_andOpensOnceThatOneIsPosted() {
+        share("ShareToStory", photo("one.png"), photo("two.png"), edit = false)
+        val first = app.nativeShare()
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue(app.waitFor { ShareMediaQueue.auto && ShareMediaQueue.pending(ShareTarget.STORY) })
+        val sent = ShareMediaQueue.id
+        shareMeanwhile("ShareToFeed", "next.png")
+        assertTrue("the new share replaced the one being sent", NativeShareController.current === first)
+        assertEquals("the new share took the queue", sent, ShareMediaQueue.id)
+        assertTrue("the first share's files are gone", first.files.all { it.file.exists() })
+
+        posting {
+            repeat(2) { app.onActivity { a -> Posting.started(a, Posting.Kind.STORY) } }
+            assertTrue("the first share stayed once posting", app.waitFor { NativeShareController.current == null })
+            Thread.sleep(2000)
+            assertTrue("the next share opened while the first was uploading", NativeShareController.current == null)
+            assertFalse("the app left with a share waiting", app.isInBackground())
+            // The page is through with its files (share_media.js "finished").
+            app.onActivity { endShare(it) }
+            assertTrue("the first share's copies stayed", first.files.none { it.file.exists() })
+        }
+        val next = app.nativeShare()
+        assertEquals(ShareTarget.FEED, next.target)
+        assertTrue("its copy is gone", next.files.single().file.exists())
+    }
+
+    // The one before it failed: said, and still there to finish; the next opens once it's closed,
+    // or, when it goes on in Facebook's editor, once it's posted.
+    @Test
+    fun aShareWhileAnotherFailed_opensOnceThatOneIsClosed_orPostedFromFacebooksEditor() {
+        for (edit in listOf(false, true)) {
+            share("ShareToFeed", photo("feed.png"), edit = false)
+            val first = app.nativeShare()
+            app.onActivity { it.nativeShare.onShare() }
+            assertTrue(app.waitFor { ShareMediaQueue.auto })
+            ShareMediaQueue.failed("notPosted")
+            assertTrue("the failure wasn't shown", app.waitFor { first.phase == NativeShare.Phase.FAILED })
+            shareMeanwhile("ShareToStory", "next.png")
+            assertTrue("the new share replaced the failed one", NativeShareController.current === first)
+            app.onActivity { if (edit) it.nativeShare.onEditInFacebook() else it.nativeShare.onCancel() }
+            if (edit) {
+                Thread.sleep(2000)
+                assertTrue("the next share took Facebook's editor away", NativeShareController.current == null)
+                posting { app.onActivity { Posting.started(it, Posting.Kind.POST) } }
+            }
+            assertEquals(ShareTarget.STORY, app.nativeShare().target)
+            assertFalse("the app left with a share waiting", app.isInBackground())
+            app.onActivity { it.nativeShare.onCancel() }
+            assertTrue("the last share closed, the app stayed", app.waitFor { app.isInBackground() })
+        }
+    }
+
+    // A share straight into Facebook's page (a group) while an earlier one was left on the share
+    // screen, not sent: that screen goes. It covered the group, and its Close ended the group's share.
+    @Test
+    fun aShareToAGroup_takesTheShareScreenLeftOpenAway() {
+        share("ShareToStory", photo("story.png"), edit = false)
+        val left = app.nativeShare()
+        share("ShareToGroup", photo("group.png"))
+        assertOpens(ShareTarget.GROUP, inLayer = false, path = "/groups")
+        assertTrue("the old share screen stayed over the group", NativeShareController.current == null)
+        assertTrue("its copies stayed", app.waitFor { !left.files[0].file.exists() })
+        assertTrue("the group's copy is gone", ShareMediaQueue.held.single().file.exists())
+    }
+
+    // Two shares close together, the older a big video still being copied as the newer one shows: each
+    // has copies of its own, and the older doesn't take the newer one's place once it's ready.
+    @Test
+    fun twoSharesCloseTogether_theNewerOneShows_withItsFile() {
+        app.start()
+        val big = app.servedFile("older.mp4", ByteArray(0)).also { file -> RandomAccessFile(file, "rw").use { it.setLength(200L shl 20) } }
+        share("ShareToStory", app.servedUri(big), type = "video/mp4", edit = false)
+        share("ShareToFeed", photo("newer.png"), edit = false)
+        assertTrue({ "the newer share isn't the one shown (${NativeShareController.current?.files?.map { it.name }})" }, app.waitFor(15_000) {
+            NativeShareController.current?.files?.singleOrNull()?.name?.endsWith("newer.png") == true
+        })
+        // The older share's copying ends, and its folder goes.
+        assertTrue("another share's copies stayed", app.waitFor(30_000) { sharedFolders().size == 1 })
+        big.delete()
+        val shown = app.nativeShare().files.single()
+        assertTrue("the older share took its place: ${shown.name}", shown.name.endsWith("newer.png"))
+        assertTrue("its file is gone", shown.file.exists())
+    }
+
+    private fun sharedFolders() = File(app.context.cacheDir, "shared_media").listFiles().orEmpty().toSet()
+
+    // Another photo shared to [alias] while a share is on the screen: until its copy is there.
+    private fun shareMeanwhile(alias: String, name: String) {
+        val before = sharedFolders().size
+        share(alias, photo(name), edit = false)
+        assertTrue("the new share was never copied in", app.waitFor(15_000) { sharedFolders().size > before })
+        Thread.sleep(1500)
+    }
+
+    // [start] and what follows with something posting; then it's posted.
+    private fun posting(start: () -> Unit) = try {
+        start()
+    } finally {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            Posting.current?.let { Posting.ended(app.context, it, Posting.Outcome.POSTED, notify = false) }
+        }
     }
 
     private fun string(id: Int, vararg args: Any) = app.context.getString(id, *args)

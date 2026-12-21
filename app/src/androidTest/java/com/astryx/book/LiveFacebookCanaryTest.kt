@@ -142,9 +142,8 @@ class LiveFacebookCanaryTest {
         storyPosted = true
         // Posted, the app reloads Home for the stories row for up to 15 minutes (PostedStoryEffects),
         // which it would do under the next checks: the group share after it ended on Home or another
-        // page twice on 2026-12-15. The posting is forgotten, as a new process would.
-        // (On the main thread, as the app sets it; after the auto share the app is in the background.)
-        InstrumentationRegistry.getInstrumentation().runOnMainSync { Posting.lastPosted = null }
+        // page twice on 2026-12-15.
+        app.forgetPostedStory()
         app.finish()
     }
 
