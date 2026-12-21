@@ -18,6 +18,7 @@ import com.astryx.book.utils.shareStartPageUrl
 import com.multiplatform.webview.web.LoadingState
 import com.multiplatform.webview.web.WebViewNavigator
 import kotlinx.coroutines.delay
+import org.json.JSONObject
 
 // A shared photo's page: how long to wait for a fresh load before using the page showing.
 private const val SHARE_LOAD_WAIT_MS = 2000L
@@ -45,7 +46,9 @@ data class ShareMediaRequest(val seq: Int, val target: ShareTarget, val open: Sh
 
 /**
  * share_media.js for [target], with the target it's run for; [fromHome]: a feed share run on Home.
- * After viewport_meta.js, which lays the reel creator out.
+ * After viewport_meta.js, which lays the reel creator out. Each of the share's values is written every
+ * time, unset ones too: a page can outlive a share (Home's does), and a value left from an earlier one
+ * was the next one's as well (a post shared without text went out with the last post's).
  */
 internal fun shareMediaScript(
     resources: android.content.res.Resources,
@@ -57,24 +60,30 @@ internal fun shareMediaScript(
     val count = ShareMediaQueue.remaining(target)
     val adding = if (count > 1) resources.getString(R.string.share_media_adding_several, count)
     else resources.getString(R.string.share_media_adding_one)
-    return "window.__astryxShareTarget = '${target.key}'; window.__astryxShareId = ${ShareMediaQueue.id};\n" +
-        (if (fromHome) "window.__astryxShareFromHome = true;\n" else "") +
+    val values = listOf(
+        "Target" to target.key,
+        "Id" to ShareMediaQueue.id,
+        "FromHome" to fromHome,
         // The creator opened again for a story share's next file: it's waited for as long as it takes.
-        (if (target == ShareTarget.STORY && ShareMediaQueue.started(target)) "window.__astryxShareNextStory = true;\n" else "") +
+        "NextStory" to (target == ShareTarget.STORY && ShareMediaQueue.started(target)),
         // Shared from the native share screen: the page presses Share or Post itself, with its text.
-        (if (ShareMediaQueue.auto) "window.__astryxShareAuto = true;\n" else "") +
-        (if (ShareMediaQueue.noPress) "window.__astryxShareNoPress = true;\n" else "") +
-        (ShareMediaQueue.caption?.let { "window.__astryxShareCaption = ${org.json.JSONObject.quote(it)};\n" } ?: "") +
+        "Auto" to ShareMediaQueue.auto,
+        "Caption" to ShareMediaQueue.caption,
         // A story's alternative texts and AI label, put into Facebook's editor (storyExtras).
-        (ShareMediaQueue.altTexts.takeIf { it.isNotEmpty() }?.let { "window.__astryxShareAltTexts = ${org.json.JSONObject(it)};\n" } ?: "") +
-        (if (ShareMediaQueue.aiLabel) "window.__astryxShareAiLabel = true;\n" else "") +
+        "AltTexts" to JSONObject(ShareMediaQueue.altTexts),
+        "AiLabel" to ShareMediaQueue.aiLabel,
         // The photos with a song, by name (the app puts each in as its story comes: storySong).
-        (ShareMediaQueue.songs.takeIf { it.isNotEmpty() }?.let { songs ->
-            "window.__astryxShareSongs = ${org.json.JSONObject(songs.mapValues { it.value.song.id })};\n"
-        } ?: "") +
+        "Songs" to JSONObject(ShareMediaQueue.songs.mapValues { it.value.song.id }),
         // A story already in the editor (the music picker staged it): only its Share pressed.
-        (ShareMediaQueue.pressOnly?.let { "window.__astryxSharePressOnly = ${org.json.JSONObject.quote(it)};\n" } ?: "") +
-        "window.__astryxShareAdding = ${org.json.JSONObject.quote(adding)};\n$script"
+        "PressOnly" to ShareMediaQueue.pressOnly,
+        "Adding" to adding,
+    ).joinToString("") { (name, value) ->
+        "window.__astryxShare$name = ${if (value is String) JSONObject.quote(value) else value};\n"
+    }
+    // The live checks' dry run is only ever turned on, never off again on a page: the script reads it
+    // as it presses, and one turned off under a share still waiting to press would post for real.
+    val noPress = if (ShareMediaQueue.noPress) "window.__astryxShareNoPress = true;\n" else ""
+    return values + noPress + script
 }
 
 /**

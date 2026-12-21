@@ -3,6 +3,10 @@ import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.astryx.book.PageFixture
 import com.astryx.book.assertTrue
+import com.astryx.book.utils.ShareMediaQueue
+import com.astryx.book.utils.ShareTarget
+import com.astryx.book.utils.Song
+import com.astryx.book.utils.SongStart
 import com.eepiemi.materialbook.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +48,12 @@ class ShareMediaJsTest {
             val music = if (target == "story") page.script(R.raw.story_music) + "\n" else ""
             eval("window.__astryxShareFindMs = 1500; window.__astryxShareTarget = '$target'; $setup\n$music${page.script(R.raw.viewport_meta)}\n${page.script(R.raw.share_media)}")
         }
+
+        /** The app's own script for [target]'s share in progress (shareMediaScript, ShareMediaQueue). */
+        fun runQueued(target: ShareTarget) = eval(
+            "window.__astryxShareFindMs = 1500; window.__astryxSharePressRetryMs = 500;\n" +
+                shareMediaScript(page.context.resources, target)
+        )
 
         fun eval(js: String) = page.eval(js)
 
@@ -416,6 +426,53 @@ class ShareMediaJsTest {
         )
         assertEquals("the line breaks weren't kept", "4", h.eval("document.querySelectorAll('#text br').length"))
         assertFalse("the share failed: ${h.calls()}", h.calls().contains("failed:feed"))
+    }
+
+    // Home's page stays through several feed shares (each composer opens in it): a share without text
+    // went out with the text of the one before, and one for the user to post was taken for an auto one.
+    @Test
+    fun feed_aLaterShareOnThePage_hasNothingOfTheOneBefore() {
+        val h = autoComposer()
+        // A share with its files given and [done]; the composer's text box and Post presses after it.
+        fun share(auto: Boolean, caption: String?, done: String): Pair<String, String> {
+            h.eval("document.getElementById('text').textContent = ''; document.getElementById('previews').innerHTML = '';" +
+                " window.__posted = 0; window.__calls = []; window.__astryxFeedPosting.posting = false;")
+            h.files(Triple("0_a.jpg", "image/jpeg", 5))
+            ShareMediaQueue.start(ShareTarget.FEED, emptyList(), auto = auto, caption = caption)
+            h.runQueued(ShareTarget.FEED)
+            assertTrue({ "the share never ended (${h.calls()})" }, h.waitFor(done, 15_000))
+            return h.eval("document.getElementById('text').textContent").unquoted() to h.eval("window.__posted")
+        }
+        try {
+            assertEquals("Hello there" to "1", share(auto = true, caption = "Hello there", done = "window.__posted === 1"))
+            assertEquals("" to "1", share(auto = true, caption = null, done = "window.__posted === 1"))
+            assertEquals("Another" to "1", share(auto = true, caption = "Another", done = "window.__posted === 1"))
+            assertEquals("" to "0", share(auto = false, caption = null, done = "window.__calls.indexOf('finished:feed') >= 0"))
+            Thread.sleep(2000)
+            assertEquals("Post tapped on a share that's the user's to post", "0", h.eval("window.__posted"))
+        } finally {
+            ShareMediaQueue.clear()
+        }
+    }
+
+    @Test
+    fun story_aLaterShareOnThePage_hasNothingOfTheOneBefore() {
+        val h = Harness()
+        h.load("https://www.facebook.com/stories/create", "")
+        val values = "JSON.stringify([window.__astryxShareAltTexts, window.__astryxShareAiLabel," +
+            " window.__astryxShareSongs, window.__astryxSharePressOnly])"
+        try {
+            val song = SongStart(Song("7", "Title", "Artist", "", 60_000), 0)
+            ShareMediaQueue.start(ShareTarget.STORY, emptyList(), auto = true, altTexts = mapOf("0_a.jpg" to "A cat"),
+                aiLabel = true, pressOnly = "0_a.jpg", songs = mapOf("0_a.jpg" to song))
+            h.runQueued(ShareTarget.STORY)
+            assertEquals("""[{"0_a.jpg":"A cat"},true,{"0_a.jpg":"7"},"0_a.jpg"]""", h.eval(values).unquoted().replace("\\\"", "\""))
+            ShareMediaQueue.start(ShareTarget.STORY, emptyList())
+            h.runQueued(ShareTarget.STORY)
+            assertEquals("[{},false,{},null]", h.eval(values).unquoted())
+        } finally {
+            ShareMediaQueue.clear()
+        }
     }
 
     @Test
