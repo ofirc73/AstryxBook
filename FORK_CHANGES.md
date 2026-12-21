@@ -3500,3 +3500,19 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   feed has no video post, or its card no such style, that run); it shares its PiP steps with
   `aReel_keepsPlayingInPip` (`intoPipAndBack`), which checks the same. On the emulator it passed with
   the fix and failed without it (1 such ancestor).
+
+## Share screen: nothing of one share left for the next
+
+- 2026-12-21: **a post shared without text no longer goes out with the last post's text.** The app
+  hands a share to Facebook's page as page values (its text, whether the app presses Post itself, a
+  story's alternative texts, AI label and songs), and wrote only the ones a share had. Home's page
+  stays through several feed shares, so a value an earlier share set was still there for the next: a
+  photo shared without text would be posted with the text before it, and one opened with Edit in
+  Facebook had that text typed in. Every value is now written for every share, unset ones too. The
+  live checks' dry run (`__astryxShareNoPress`) stays as it was, only ever turned on: turned off
+  while a share still waits to press, the check would post for real. Found in a code audit by
+  Claude, not seen on a phone. Files: `ui/screens/ShareEffects.kt` (`shareMediaScript`). Testing:
+  `ShareMediaJsTest` (`feed_aLaterShareOnThePage_hasNothingOfTheOneBefore`,
+  `story_aLaterShareOnThePage_hasNothingOfTheOneBefore`: several shares on one page, through the
+  app's own script). There's no live check: the second share needs the first one posted, which the
+  checks never do.
