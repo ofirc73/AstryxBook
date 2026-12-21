@@ -183,7 +183,9 @@ user-visible change.
   run of 12-11) starved Android's own apps for a minute (ANRs) and the debug app's process
   "failed to attach", so no check ran (2026-12-11): the checks then run once more two minutes on
   (`Test-AttachFailed`), with a `[attach]` note. It reports through
-  `.github/scripts/canary-issue.sh`, as the workflow does: failures in one "Daily Facebook check
+  `.github/scripts/canary-issue.sh`, as the workflow does, its text on stdin (`-`; as an argument,
+  a 42,000-character failure list went over Windows' 32,767-character command line and the report
+  never ran, 2026-12-21; a failure list is cut at 60,000, `Get-Shortened`): failures in one "Daily Facebook check
   failed" issue, closed when the checks pass again; a check that passed only after a workaround (the
   reel check's second Home) prints a `CANARY NOTE:` line (`note(key, …)`), listed in the issue; the
   same key 3 runs in a row opens a "workarounds needed" issue (a workaround needed every run hides a

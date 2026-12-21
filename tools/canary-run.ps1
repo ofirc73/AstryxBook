@@ -151,6 +151,21 @@ function Get-ChecksFailure([string]$Output) {
     if ($failure) { $failure } else { 'No test result (see the log on the PC)' }
 }
 
+# [Text] cut at a line's end to at most [Max] characters, saying how many lines were left out:
+# GitHub refuses an issue's text or comment over 65,536 characters (a run's failure list, every
+# check failing with its message, came to 42,000 on 2026-12-21).
+function Get-Shortened([string]$Text, [int]$Max) {
+    if ($Text.Length -le $Max) { return $Text }
+    $lines = $Text -split "`n"
+    $kept = New-Object System.Text.StringBuilder
+    $n = 0
+    while ($n -lt $lines.Count -and $kept.Length + $lines[$n].Length + 1 -le $Max) {
+        [void]$kept.Append($lines[$n]).Append("`n")
+        $n++
+    }
+    "$kept... and $($lines.Count - $n) more lines (in the log on the PC)"
+}
+
 # Why the scheduled task's run (canary.ps1 -Daily) shouldn't start now, or $null to start it. The
 # task starts at every logon and unlock and at $DailyFallback, and the run goes once a day, from
 # [NotBefore] (a time of day): [LastRun] is the day of the last daily run (yyyy-MM-dd, '' for none).

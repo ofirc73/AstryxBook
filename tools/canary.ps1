@@ -76,7 +76,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $issueTitle = 'Daily Facebook check failed'
 . "$PSScriptRoot\emulator.ps1" # $adb, $emulatorExe, $gitBash, $ghRepo, $debugApp, Get-EmulatorSerial, Test-Emulator, Set-PlayStore, Stop-Emulator
-. "$PSScriptRoot\canary-run.ps1" # $DailyFrom, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Test-AttachFailed, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
+. "$PSScriptRoot\canary-run.ps1" # $DailyFrom, $CanaryRepo, $CanaryWorktree, $CanaryLogDir, Get-LockHolder, Get-HungCheck, Update-CanaryWorktree, Get-StandbyMinutes, Get-ChecksFailure, Get-Shortened, Test-AttachFailed, Get-DailySkipReason, Save-RunItems, Get-RepeatedReports
 $env:GH_REPO = $ghRepo
 if (-not $NotBefore) { $NotBefore = $DailyFrom }
 
@@ -137,8 +137,11 @@ $runStart = Get-Date
 # They all carry the label the daily check's issues are listed under (the script reads it).
 $env:ISSUE_LABEL = 'daily-facebook-check'
 # A failed report (gh logged out, no network) throws: it ended unseen, the issue saying nothing.
+# The text goes in on stdin ("-"), not as an argument: a Windows command line ends at 32,767
+# characters, and the 2026-12-21 run's failure list (42,000) kept bash from starting (PowerShell's
+# error named StandardOutputEncoding instead), so issue 340 heard nothing of it.
 function Update-Issue([string]$action, [string]$title, [string]$text) {
-    $said = & $gitBash "$CanaryRepo/.github/scripts/canary-issue.sh" $action $title $text 2>&1
+    $said = $text | & $gitBash "$CanaryRepo/.github/scripts/canary-issue.sh" $action $title - 2>&1
     if ($LASTEXITCODE -ne 0) { throw "canary-issue.sh $action failed (exit $LASTEXITCODE): $($said -join ' ')" }
 }
 
@@ -310,7 +313,7 @@ if (-not $NoIssue -and -not $skipped) {
     try {
         if ($failure) {
             $body = "**$date** on the PC's emulator${at}:`n`n" + $(if ($standby) { "$standby`n`n" } else { '' }) +
-                "```````n$failure`n``````" +
+                "```````n$(Get-Shortened $failure 60000)`n``````" +
                 $(if ($notes) { "`n`nNotes:`n```````n$notes`n``````" } else { '' }) +
                 "`n`nLiveFacebookCanaryTest against today's m.facebook.com. Full log on the PC: ``$log``" +
                 $(if ($deviceLog) { ", the device's: ``$deviceLog``." } else { '.' })

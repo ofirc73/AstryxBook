@@ -150,6 +150,25 @@ Describe 'Get-ChecksFailure' {
 
 }
 
+Describe 'Get-Shortened' {
+
+    It 'keeps a text that fits' {
+        Get-Shortened "one`ntwo" 7 | Should Be "one`ntwo"
+    }
+
+    It "cuts a longer one at a line's end and says how many lines it left out" {
+        Get-Shortened "one`ntwo`nthree`nfour" 9 | Should Be "one`ntwo`n... and 2 more lines (in the log on the PC)"
+    }
+
+    It "keeps a run's long failure list under GitHub's 65,536 characters (2026-12-21: 42,000)" {
+        $text = ("Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" + ('x' * 300) + "`n") * 300
+        $said = Get-Shortened $text 60000
+        $said.Length | Should BeLessThan 60100
+        $said | Should Match 'more lines \(in the log on the PC\)$'
+    }
+
+}
+
 Describe 'Get-DailySkipReason' {
 
     $now = [datetime]'2026-12-08 11:45'
