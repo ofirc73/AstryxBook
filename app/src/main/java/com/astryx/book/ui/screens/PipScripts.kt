@@ -47,12 +47,23 @@ internal const val PIP_TOGGLE_JS = """
 // ancestor forced visible with its own style saved first, and an element given that style back.
 // The keep-visible observer used to force without saving: an ancestor Facebook hid after focus
 // mode ran stayed `display: block !important` after PiP, whatever its display was (PS-1).
+// Forcing visible also undoes `content-visibility` other than visible: m.facebook.com gives a
+// feed post's card `content-visibility: auto` (Ofir's phone and the emulator's test account,
+// 2026-12-21), whose containment makes the card the box a `position: fixed` descendant is placed
+// in: on the phone the PiP video sat at the card's top, 100 CSS px down the window, with its
+// lower half cut off. Turning it off leaves the card's size as it is (it's on the
+// screen). Nothing is done to an ancestor that needs neither.
 internal const val PIP_STYLE_FNS_JS = """
 window.__astryxForceVisible = function(el) {
+  var cs = getComputedStyle(el);
+  var hidden = cs.display === 'none';
+  var contained = !!cs.contentVisibility && cs.contentVisibility !== 'visible';
+  if (!hidden && !contained) return;
   if (!el.hasAttribute('data-astryx-orig-style')) {
     el.setAttribute('data-astryx-orig-style', el.getAttribute('style') || '');
   }
-  el.style.setProperty('display', 'block', 'important');
+  if (hidden) el.style.setProperty('display', 'block', 'important');
+  if (contained) el.style.setProperty('content-visibility', 'visible', 'important');
 };
 window.__astryxRestoreStyle = function(el) {
   if (!el.hasAttribute('data-astryx-orig-style')) return;
@@ -68,7 +79,8 @@ window.__astryxRestoreStyle = function(el) {
 // Fragile by nature: fights Facebook's own page structure. Known risk: if
 // any ancestor of the video uses CSS transform/filter/contain, it creates a
 // new containing block and position:fixed on the video won't actually reach
-// the real viewport edges — not something fixable from our side if so.
+// the real viewport edges. The one met so far, a feed card's
+// content-visibility, is undone by __astryxForceVisible (PIP_STYLE_FNS_JS).
 internal const val PIP_FOCUS_MODE_JS = PIP_STYLE_FNS_JS + """
 (function() {
   // Android may pause the active video before PiP focus mode runs. Prefer the
@@ -101,7 +113,7 @@ internal const val PIP_FOCUS_MODE_JS = PIP_STYLE_FNS_JS + """
     // a renderable display - risk: unlike the other fixes here, this pushes
     // back against an ongoing Facebook process, not just passive residue, so
     // it may have side effects we haven't seen yet.
-    if (getComputedStyle(el).display === 'none') window.__astryxForceVisible(el);
+    window.__astryxForceVisible(el);
     el = el.parentElement;
   }
 
@@ -114,9 +126,7 @@ internal const val PIP_FOCUS_MODE_JS = PIP_STYLE_FNS_JS + """
     window.__astryxKeepVisibleObserver = new MutationObserver(function(mutations) {
       for (var mi = 0; mi < mutations.length; mi++) {
         var t = mutations[mi].target;
-        if (t.hasAttribute && t.hasAttribute('data-astryx-pip-keep') && getComputedStyle(t).display === 'none') {
-          window.__astryxForceVisible(t);
-        }
+        if (t.hasAttribute && t.hasAttribute('data-astryx-pip-keep')) window.__astryxForceVisible(t);
       }
     });
   }
@@ -824,7 +834,7 @@ internal const val PIP_KEEP_CHAIN_JS = PIP_STYLE_FNS_JS + """
           window.__astryxKeepVisibleObserver.observe(el, { attributes: true, attributeFilter: ['style', 'class'] });
         }
       }
-      if (getComputedStyle(el).display === 'none') window.__astryxForceVisible(el);
+      window.__astryxForceVisible(el);
     }
   }
   keepChain();
