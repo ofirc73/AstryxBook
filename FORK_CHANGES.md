@@ -3444,3 +3444,23 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `tools/canary-run.Tests.ps1` (`Get-ChecksFailure`, `Get-Shortened`), and the run's real
   `Update-Issue` tried with that day's failure text and a stand-in gh. No live check: it's the PC's
   tooling. Tools only, no release.
+
+## Story reply: the message box tapped once the story has settled
+
+- 2026-12-21: **a story's reply box is tapped only once the story has settled.** After a story's
+  Send message, the app taps the desktop story's message box so the keyboard comes up. The page asked
+  for that tap once the box had held still for 0.2 s, but the reply bar can still move as the story
+  starts to play: a recording over DevTools on the emulator showed it move 60 px down 0.4 s after the
+  tap was asked for, so the tap landed on the story and the box never got the focus (the live check's
+  failure in the run of 2026-12-21, issue 340). A tap on a story can move the viewer on, and one on
+  the reactions beside the box would send a reaction. `layer_story_viewer.js` now asks for the tap
+  only once the story's video, where it has one, is playing, the box has held still for a second,
+  and the box is what's at its middle; a tap that misses isn't tried again. Files:
+  `res/raw/layer_story_viewer.js`. Decision: `docs/decisions/0006-story-reply-tap-waits-to-settle.md`.
+  Testing: `LayerStoryViewerJsTest` (a bar that moves is tapped only once it holds still, where it
+  is then; no tap while the story's video hasn't started, or while something covers the box). Live:
+  `aStorysReply_opensItOnTheDesktopSite_withItsReplyBoxOnTheScreen`, run 6 times on the emulator
+  with the owner's story in the row: the 3 runs that reached the box all tapped it. The other 3
+  failed earlier, the mobile story's Send message not opening the desktop view, and one of the 3
+  that tapped found no keyboard though the box had the focus: neither is this change's, and both
+  came before it too.
