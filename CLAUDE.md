@@ -173,8 +173,8 @@ user-visible change.
   the emulator ran on until the PC woke. The checks' deadline is read from the clock (a wait's
   timeout can leave out standby). Nothing wakes the PC or keeps it awake (a wake timer, 12-02 to
   -07, came 46 minutes late; the failures then blamed on standby were the debug app logged out).
-  A run with the debug app logged out says only that (`Get-ChecksFailure`): log in on the emulator
-  again. A failed run's issue says the minutes it spent in standby (`Get-StandbyMinutes`), as a
+  A run with the debug app logged out, or its session ended by Facebook ("Facebook session
+  expired"), says only that (`Get-ChecksFailure`): log in on the emulator again. A failed run's issue says the minutes it spent in standby (`Get-StandbyMinutes`), as a
   fact. A cold-booted emulator's Play Store updates apps a few minutes in, and an update of Android
   System WebView stops the app under test ("Process crashed"; the device log names
   `installPackageLI`, 2026-12-08): rerun before chasing those failures. Since 2026-12-20 the daily

@@ -136,9 +136,14 @@ function Test-AttachFailed([string]$Output) {
 # listed every check).
 function Get-ChecksFailure([string]$Output) {
     if ($Output -match 'OK \(\d+ tests?\)') { return '' }
-    if ($Output -match 'Not logged in to Facebook') {
-        return 'The debug app on the emulator is not logged in to Facebook, so no check ran: log in to ' +
-            'the test account in it again (its data may have been wiped: the screen lock PIN goes with it).'
+    # Logged out, every check fails the same way: said once. Its login cookie gone at the start, or
+    # a session Facebook ended, the cookie kept and its login page in the feed's place (2026-12-21:
+    # all 64 checks listed, too long a text to report).
+    if ($Output -match 'Not logged in to Facebook|Facebook session expired') {
+        $counts = @($Output -split "`r?`n" | Where-Object { $_ -match '^Tests run:' }) -join "`n"
+        return 'The debug app on the emulator is not logged in to Facebook (or Facebook ended its ' +
+            'session), so the checks failed: log in to the test account in it again (its data may ' +
+            'have been wiped: the screen lock PIN goes with it).' + $(if ($counts) { "`n$counts" } else { '' })
     }
     $failure = ($Output -split "`r?`n" | Where-Object {
         $_ -match '^(\S+:)?\.*(Error in|\d+\) |[a-z][a-z0-9_]*(\.[A-Za-z0-9_$]+)+(Error|Exception)|Process crashed|INSTRUMENTATION_RESULT: shortMsg|Tests run:)'

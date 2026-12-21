@@ -133,6 +133,17 @@ Describe 'Get-ChecksFailure' {
         $said | Should Not Match 'Error in'
     }
 
+    It 'says a session Facebook ended in one line too, with the counts (2026-12-21)' {
+        $one = "Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" +
+            "java.lang.AssertionError: Facebook session expired: log in again (FB_TEST_COOKIES) (`"/?wtsid=`")`n" +
+            "Error in another(com.astryx.book.LiveFacebookCanaryTest):`n" +
+            "java.lang.AssertionError: story_layout.js never laid out the story editor`n"
+        $said = Get-ChecksFailure ($one * 32 + 'Tests run: 64,  Failures: 64')
+        $said | Should Match '^The debug app on the emulator is not logged in to Facebook'
+        $said | Should Match "`nTests run: 64,  Failures: 64$"
+        $said | Should Not Match 'Error in'
+    }
+
     It 'says there was no result when the runner gave none' {
         Get-ChecksFailure '' | Should Be 'No test result (see the log on the PC)'
     }
