@@ -3464,3 +3464,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   failed earlier, the mobile story's Send message not opening the desktop view, and one of the 3
   that tapped found no keyboard though the box had the focus: neither is this change's, and both
   came before it too.
+- 2026-12-21: **the story reply's live check taps Send message once more when no sheet came, and
+  says more when it fails.** Three runs in a row that morning tapped the story's Send message bar
+  and got no "Reply to Stories on the app" sheet, the story still on the screen; the next three got
+  it, so the cause is unknown. The check taps the bar again, once, when no sheet is on the screen (a
+  `story-no-sheet` note: the daily check opens an issue when it's needed 3 runs in a row), as it
+  already did when the viewer had moved on (`story-moved-on`). Its failures now name the sheets on
+  the screen, the app's log line for its tap on the message box, and where the layer's focus is
+  (the box focused with no keyboard, seen twice the same day). Files: `LiveFacebookCanaryTest.kt`.
+  Run once on the emulator with the owner's story in the row (passed). Tests only, no release.

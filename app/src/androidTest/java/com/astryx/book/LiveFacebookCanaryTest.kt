@@ -911,26 +911,35 @@ class LiveFacebookCanaryTest {
             return
         }
         // The viewer moves on to the next story by itself, and a tap as it does reached neither (twice
-        // in seven runs on a short photo story, 2026-12-16): tapped again on the story then shown.
+        // in seven runs on a short photo story, 2026-12-16): tapped again on the story then shown. A tap
+        // with the story still on the screen brought no sheet now and then too (3 runs in a row,
+        // 2026-12-21; the next 3 got it): tapped again, once, with no sheet on the screen.
         for (attempt in 1..2) {
             val tappedOn = eval("location.pathname")
             assertTrue("the story's Send message bar couldn't be tapped", app.tapOn(app.mainWebView(), replyBar, scroll = false))
             if (app.waitFor(15_000) { app.layerOpen() && app.layerWebView() != null }) break
-            assertTrue({ "the story wasn't opened in the desktop view (story_reply.js: the sheet \"Reply to Stories on the app\"; ${pageShape()})" },
-                attempt == 1 && eval("location.pathname") != tappedOn && eval("!!$replyBar") == "true")
-            note("story-moved-on", "the viewer moved on to the next story as its Send message bar was tapped: tapped again")
+            val sheets = eval(SHEETS_JS)
+            assertTrue({ "the story wasn't opened in the desktop view (story_reply.js: the sheet \"Reply to Stories on the app\"; " +
+                "sheets on the screen: $sheets; ${pageShape()})" }, attempt == 1 && sheets == "[]" && eval("!!$replyBar") == "true")
+            if (eval("location.pathname") != tappedOn) {
+                note("story-moved-on", "the viewer moved on to the next story as its Send message bar was tapped: tapped again")
+            } else note("story-no-sheet", "the story's Send message bar brought no reply sheet: tapped again")
         }
         val layer = app.layerWebView()!!
         val box = "[].filter.call(document.querySelectorAll('[data-astryx-reply-row] [role=textbox]'), function (b) {" +
             " var r = b.getBoundingClientRect(); return r.width > innerWidth / 2 && r.left >= 0 && r.right <= innerWidth; })[0]"
+        // The app's word on its tap ("Story reply: the message box tapped") and where the layer's focus is.
+        fun tapAndFocus() = "${logLines("Astryxbook").filter { it.startsWith("Story reply") }}, focus: " + runCatching {
+            app.eval("[document.hasFocus(), document.activeElement && document.activeElement.getAttribute('role')].join(' ')", layer)
+        }.getOrElse { "no layer page" }
         assertTrue({ "the desktop story's reply box isn't across the screen (layer_story_viewer.js: Click to view story, the reply bar's two " +
-            "lines; ${layerShape(layer)})" }, app.waitFor(60_000) { app.eval("!!$box", layer) == "true" })
-        assertTrue({ "the desktop story's message box wasn't tapped for typing (layer_story_viewer.js tapReplyBox; ${layerShape(layer)})" },
+            "lines, the box widened by its focus; ${tapAndFocus()}; ${layerShape(layer)})" }, app.waitFor(60_000) { app.eval("!!$box", layer) == "true" })
+        assertTrue({ "the desktop story's message box wasn't tapped for typing (layer_story_viewer.js tapReplyBox; ${tapAndFocus()}; ${layerShape(layer)})" },
             app.waitFor(10_000) { app.eval("document.activeElement && document.activeElement.getAttribute('role') === 'textbox'", layer) == "true" })
         assertTrue({ "the main view stayed on the story under the layer (story_reply.js leaveStories; ${pageShape()})" },
             app.waitFor(10_000) { !eval("location.pathname").startsWith("\"/stories/") })
         // The tapped box brings the keyboard up, which Android's first Back closes.
-        assertTrue("the keyboard didn't come up for the reply", app.waitFor(5_000) { app.keyboardShown() })
+        assertTrue({ "the keyboard didn't come up for the reply (${tapAndFocus()})" }, app.waitFor(5_000) { app.keyboardShown() })
         app.pressBack()
         assertTrue("Back didn't close the keyboard", app.waitFor(5_000) { !app.keyboardShown() })
         app.pressBack()
@@ -2911,6 +2920,10 @@ class LiveFacebookCanaryTest {
                 " ' icons=' + icons.join(','); })()"
         // How far down the feed, and through how many reels, the Remove ads checks look for an ad.
         private const val FEED_SCREENS = 15
+        // The text of each of Facebook's sheets (dialog screens) on the main view's screen, as a list.
+        private const val SHEETS_JS = "[].filter.call(document.querySelectorAll('.dialog-screen'), function (d) {" +
+            " var r = d.getBoundingClientRect(); return r.width > 0 && r.height > 0; })" +
+            ".map(function (d) { return (d.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 80); })"
         // What makes the story reply check checkable (CLAUDE.md): no account can reply to its own story.
         private const val STORY_TO_REPLY_TO = " (a story from the owner's account, its audience Custom: the test account alone, makes it checkable)"
         private const val REELS_TO_SEE = 15
