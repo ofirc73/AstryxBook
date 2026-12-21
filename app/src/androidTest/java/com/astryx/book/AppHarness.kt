@@ -1,4 +1,5 @@
 package com.astryx.book
+import com.astryx.book.notifications.Posting
 import com.astryx.book.utils.pageScript
 import android.app.Activity
 import android.app.PictureInPictureParams
@@ -496,6 +497,12 @@ class AppHarness {
         tapAt(box.exactCenterX(), box.exactCenterY())
         return true
     }
+
+    /**
+     * Forgets the last story posted, as a new process would: kept, the app reloads Home for it under
+     * the next test. On the main thread, as the app sets it, not the activity's (it may be away).
+     */
+    fun forgetPostedStory() = instrumentation.runOnMainSync { Posting.lastPosted = null }
 
     /** MainActivity is alive but in the background (Home, or Back leaving the app). */
     fun isInBackground(): Boolean {

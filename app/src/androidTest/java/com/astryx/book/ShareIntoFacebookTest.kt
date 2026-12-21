@@ -69,6 +69,8 @@ class ShareIntoFacebookTest {
         ShareMediaQueue.clear()
         ShareMediaQueue.noPress = false
         NativeShareController.clear()
+        // Kept for the process: the next test's Home was reloaded for this one's story.
+        app.forgetPostedStory()
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
 
