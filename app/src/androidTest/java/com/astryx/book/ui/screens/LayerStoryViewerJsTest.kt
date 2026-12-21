@@ -35,6 +35,12 @@ class LayerStoryViewerJsTest {
     private fun paneWidth() = eval("document.getElementById('pane').getBoundingClientRect().width").toFloat()
     private fun windowWidth() = eval("innerWidth").toFloat()
 
+    private fun tapsAsked() = eval("window.__pageCalls.length")
+
+    // Whether the one tap asked for is on the message box as it is now.
+    private fun tapOnTheBox() = eval("(function (c, b) { return c.x > b.left && c.x < b.right &&" +
+        " c.y > b.top && c.y < b.bottom; })(window.__pageCalls[0], document.querySelector('[role=textbox]').getBoundingClientRect())")
+
     @Test
     fun aStory_takesTheWholeWidth_withoutTheColumnOrTheBar() {
         load(STORY_URL)
@@ -159,18 +165,55 @@ class LayerStoryViewerJsTest {
     fun aStoryOpenedToReply_getsItsMessageBoxTapped() {
         load("$STORY_URL#astryx-reply", REPLY_BAR)
         assertTrue({ "no tap asked for (${page.pageCalls("x")})" }, page.waitFor { page.pageCalls("x").startsWith("\"tapReplyBox") })
-        assertEquals("the tap isn't on the message box", "true", eval("(function (c, b) { return c.x > b.left && c.x < b.right &&" +
-            " c.y > b.top && c.y < b.bottom && c.width === innerWidth; })(window.__pageCalls[0]," +
-            " document.querySelector('[role=textbox]').getBoundingClientRect())"))
+        assertEquals("the tap isn't on the message box", "true", tapOnTheBox())
+        assertEquals("the tap's width isn't the window's", "true", eval("window.__pageCalls[0].width === innerWidth"))
         Thread.sleep(600)
-        assertEquals("the tap was asked for again", "1", eval("window.__pageCalls.length"))
+        assertEquals("the tap was asked for again", "1", tapsAsked())
+    }
+
+    // The bar moves as the story starts (60 px down, 2026-12-21): the tap waits until it has held
+    // still for a second, and goes where it is then.
+    @Test
+    fun aReplyBarThatMoves_isTappedOnlyOnceItHoldsStill() {
+        load("$STORY_URL#astryx-reply", REPLY_BAR)
+        Thread.sleep(200)
+        eval("document.getElementById('row').style.top = '82px'; 1")
+        Thread.sleep(700)
+        assertEquals("a tap was asked for before the bar held still", "0", tapsAsked())
+        assertTrue("no tap asked for once the bar held still", page.waitFor { tapsAsked() == "1" })
+        assertEquals("the tap isn't where the box moved to", "true", tapOnTheBox())
+    }
+
+    // A story's video that hasn't started yet: its bar may still move, so no tap until it plays.
+    @Test
+    fun aStoryWhoseVideoHasntStarted_getsItsBoxTappedOnlyOnceItPlays() {
+        load("$STORY_URL#astryx-reply", REPLY_BAR.replace(STORY_BOX, STORY_BOX.replace("story</div>",
+            "<video id='video' style='width:360px;height:640px'></video></div>")))
+        Thread.sleep(1_500)
+        assertEquals("a tap was asked for before the story played", "0", tapsAsked())
+        eval("var v = document.getElementById('video'); Object.defineProperty(v, 'paused', { value: false });" +
+            " Object.defineProperty(v, 'currentTime', { value: 1 }); v.dispatchEvent(new Event('playing')); 1")
+        assertTrue("no tap asked for once the story played", page.waitFor { tapsAsked() == "1" })
+    }
+
+    // Something over the box's middle (a sheet, a toast) would take the tap: none until it's gone.
+    @Test
+    fun aBoxWithSomethingOverIt_isTappedOnlyOnceItsClear() {
+        load("$STORY_URL#astryx-reply", REPLY_BAR)
+        eval("var c = document.createElement('div'); c.id = 'cover';" +
+            " c.style.cssText = 'position:fixed;left:0;right:0;top:0;bottom:0;z-index:9'; document.body.appendChild(c); 1")
+        Thread.sleep(1_500)
+        assertEquals("a tap was asked for with the box covered", "0", tapsAsked())
+        eval("document.getElementById('cover').remove(); 1")
+        assertTrue("no tap asked for once the box was clear", page.waitFor { tapsAsked() == "1" })
+        assertEquals("the tap isn't on the box", "true", tapOnTheBox())
     }
 
     @Test
     fun aStoryOpenedFromAChat_getsNoTapOnItsBox() {
         load(STORY_URL, REPLY_BAR)
-        Thread.sleep(800)
-        assertEquals("0", eval("window.__pageCalls.length"))
+        Thread.sleep(1_500)
+        assertEquals("0", tapsAsked())
     }
 
     @Test
@@ -199,6 +242,7 @@ class LayerStoryViewerJsTest {
                 "<div role='button' aria-label='Next story'>&gt;</div></div>" +
                 "</div></body></html>"
         private const val STORY_URL = "https://www.facebook.com/stories/1000/UzpfSVNDOjE=/"
+        private const val STORY_BOX = "<div id='story' style='height:640px'>story</div>"
         // The story and its reply bar: a row centred on a point at the story's foot (an absolute
         // box of no width), its box's column and the reactions dialog side by side, in a viewer
         // drawn at 0.9.
@@ -207,7 +251,7 @@ class LayerStoryViewerJsTest {
                 "<div style='position:fixed;top:56px;left:0;right:0;bottom:0;display:flex;justify-content:center'>" +
                 "<style>.fb-text { width: 248px }</style>" +
                 "<div style='position:relative;width:100%;transform:scale(0.9);transform-origin:top center'>" +
-                "<div id='story' style='height:640px'>story</div>" +
+                STORY_BOX +
                 "<div style='position:absolute;left:50%;top:640px;width:0'>" +
                 "<div id='row' style='position:absolute;left:0;top:22px;width:690px;height:48px;display:flex;justify-content:center;" +
                 "transform:translate(-50%,-50%)'>" +

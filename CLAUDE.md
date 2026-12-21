@@ -272,7 +272,8 @@ user-visible change.
   (2026-12-01; told in any language by its shape after a tap at the story's foot): `story_reply.js`
   (main view) opens the story at its desktop address in the layer
   (`#astryx-reply`, which has `layer_story_viewer.js` press "Click to view story" and ask for a real
-  tap on the message box, AstryxPage `tapReplyBox`, given once within a minute, `StoryReplyTap`) and
+  tap on the message box, AstryxPage `tapReplyBox`, given once within a minute, `StoryReplyTap`, asked
+  for once the story plays and the box has held still for a second, docs/decisions/0006) and
   goes Back out of the stories viewer (each story it moved on to and the sheet have history entries
   of their own, `leaveStories`). Its live check runs only when a friend's story is in the test
   account's row (no account can reply to its own story, and the test account's one friend is the

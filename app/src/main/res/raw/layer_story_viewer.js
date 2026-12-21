@@ -18,7 +18,7 @@
 // (story_reply.js, its address marked #astryx-reply) gets Facebook's "Click to view story" pressed,
 // as it waits for a click before it plays, and then its message box tapped by the app (AstryxPage
 // `tapReplyBox`, a real tap: a script's focus() brings up no keyboard), as the user's tap on the
-// mobile site's Send message was for typing. ES5, like the PiP scripts.
+// mobile site's Send message was for typing, once the story plays and the box has held still. ES5, like the PiP scripts.
 (function () {
   if (window.__astryxStoryViewerInstalled) return;
   window.__astryxStoryViewerInstalled = true;
@@ -40,6 +40,11 @@
   var REACTIONS_ZOOM = 0.6;
   var REPLY_MARK = '#astryx-reply';
   var VIEW_MS = 20000;
+  // How long the message box must stay put before the app taps it. The bar moved 60 px down and
+  // narrowed as the story began to play, 0.4 s after a box that had held still for 0.2 s was asked
+  // for, so the tap landed on the story (the emulator, 2026-12-21; a tap there can move the viewer
+  // on, or send a reaction).
+  var SETTLE_MS = 1000;
 
   var style = document.createElement('style');
   style.textContent = 'html.' + ON + ' [' + HIDE + '] { display: none !important; }' +
@@ -65,22 +70,38 @@
   if (viewAsked) history.replaceState(history.state, '', location.pathname + location.search);
   var replyAsked = viewAsked;
   var lastBox = '';
+  var boxSince = 0;
 
-  // Once the story's message box shows (after Click to view story, where there is one) and has
-  // stayed put on the screen since the last look, the app is asked to tap it, once.
+  // The story's video (the largest on the screen), where it has one, hasn't started playing yet.
+  function storyStarting() {
+    var videos = document.querySelectorAll('video');
+    var story = null;
+    var area = 0;
+    for (var i = 0; i < videos.length; i++) {
+      var r = videos[i].getBoundingClientRect();
+      if (r.width * r.height > area) { area = r.width * r.height; story = videos[i]; }
+    }
+    return !!story && (story.paused || !story.currentTime);
+  }
+
+  // Once the story's message box shows (after Click to view story, where there is one), the story
+  // plays and the box has stayed put on the screen for SETTLE_MS with nothing over its middle, the
+  // app is asked to tap it, once. A tap that misses isn't tried again: the user taps the box.
   function tapReplyBox() {
     if (!replyAsked) return;
     if (Date.now() - replyAsked > VIEW_MS) { replyAsked = 0; return; }
     var box = document.querySelector('[' + ROW + '] [role="textbox"]');
     var r = box && box.getBoundingClientRect();
-    if (!r || !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) return;
+    if (!r || !r.width || r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) { lastBox = ''; return; }
     var at = Math.round(r.left) + ',' + Math.round(r.top) + ',' + Math.round(r.width);
+    if (at !== lastBox) { lastBox = at; boxSince = Date.now(); }
+    var x = r.left + r.width / 2;
+    var y = r.top + r.height / 2;
+    var hit = document.elementFromPoint(x, y);
     // Looked at again soon, whether or not the page changes meanwhile.
-    if (at !== lastBox) { lastBox = at; schedule(); return; }
+    if (Date.now() - boxSince < SETTLE_MS || storyStarting() || !hit || !box.contains(hit)) { schedule(); return; }
     replyAsked = 0;
-    if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({
-      call: 'tapReplyBox', x: r.left + r.width / 2, y: r.top + r.height / 2, width: innerWidth
-    }));
+    if (window.AstryxPage) window.AstryxPage.postMessage(JSON.stringify({ call: 'tapReplyBox', x: x, y: y, width: innerWidth }));
   }
 
   // The reply bar: the message box's ancestor that also holds the reactions (a dialog of buttons).
