@@ -85,7 +85,7 @@ private const val CAPTION_DONE_MS = 10_000L
  * (docs/decisions/0007): opened at once, it took the stories not posted yet with it.
  *
  * [request] asks MaterialbookWebView to open the share's page ([ShareMediaRequest], [ShareOpen]);
- * [open] opens a share that waited, as one just come.
+ * [open] opens a share, just come ([arrived]) or one that waited.
  */
 internal class NativeShareController(
     private val activity: ComponentActivity,
@@ -106,6 +106,7 @@ internal class NativeShareController(
     init {
         activity.lifecycle.addObserver(LifecycleEventObserver { _, event ->
             when (event) {
+                Lifecycle.Event.ON_CREATE -> takeOver()
                 Lifecycle.Event.ON_START -> {
                     AppShown.set(true)
                     Shared.withFacebook = false
@@ -157,6 +158,8 @@ internal class NativeShareController(
         var sent by mutableIntStateOf(0)
         // How many of the share sent are posting already (its stories, or its post).
         var started = 0
+        // The shares copied in that no activity has taken yet (Content).
+        val arrived = mutableStateListOf<Pair<ShareTarget, List<SharedFile>>>()
         // The shares that wait their turn, first come first; [waited]: the one on the screen did.
         val waiting = mutableStateListOf<Pair<ShareTarget, List<SharedFile>>>()
         var waited = false
@@ -172,8 +175,13 @@ internal class NativeShareController(
         /** The share on the screen, whatever activity shows it. */
         val current: NativeShare? get() = Shared.share
 
-        /** The files of the shares on the screen and waiting: their folders stay (dropUnusedShares). */
-        val held: List<SharedFile> get() = Shared.share?.files.orEmpty() + Shared.waiting.flatMap { it.second }
+        /** The files of the shares on the screen, waiting or just come: their folders stay (dropUnusedShares). */
+        val held: List<SharedFile> get() = Shared.share?.files.orEmpty() + (Shared.waiting + Shared.arrived).flatMap { it.second }
+
+        /** A share's [files] to [target] are copied in: for the activity showing now, or the next one. */
+        fun arrived(target: ShareTarget, files: List<SharedFile>) {
+            Shared.arrived += target to files
+        }
 
         /**
          * Whether a share that comes now waits its turn: one before it is still being sent, or failed
@@ -188,6 +196,7 @@ internal class NativeShareController(
         fun clear() {
             Shared.share = null
             Shared.waiting.clear()
+            Shared.arrived.clear()
             Shared.withFacebook = false
         }
     }
@@ -196,7 +205,7 @@ internal class NativeShareController(
      * Whether the share of [files] to [target], just come, waits its turn ([holdsNext]): said in a
      * toast, and Content opens it then.
      */
-    fun waits(target: ShareTarget, files: List<SharedFile>): Boolean {
+    private fun waits(target: ShareTarget, files: List<SharedFile>): Boolean {
         if (!holdsNext) return false
         Log.i(TAG, "Share: waits for the one before it")
         Shared.waiting += target to files
@@ -204,18 +213,34 @@ internal class NativeShareController(
         return true
     }
 
-    // Opens the shares that waited, each once nothing before it is on the screen, uploading or with
-    // Facebook's editor.
+    // Opens [shares]' first. It's off the list only once open: the screen it takes the place of goes
+    // meanwhile, and with it every copy nothing holds. Then the copies the page's queue held go too.
+    private fun openFirst(shares: MutableList<Pair<ShareTarget, List<SharedFile>>>) {
+        val (target, files) = shares.first()
+        open(target, files)
+        shares.removeAt(0)
+        dropUnusedShares(activity)
+    }
+
+    // Takes the shares just come, and opens those that waited, each once nothing before it is on the
+    // screen, uploading or with Facebook's editor.
     @Composable
-    private fun OpenWaiting() {
+    private fun OpenShares() {
+        LaunchedEffect(Unit) {
+            snapshotFlow { Shared.arrived.size }.collect {
+                while (Shared.arrived.isNotEmpty()) {
+                    val (target, files) = Shared.arrived.first()
+                    if (waits(target, files)) Shared.arrived.removeAt(0) else openFirst(Shared.arrived)
+                }
+            }
+        }
         LaunchedEffect(Posting.starts) { Shared.withFacebook = false }
         LaunchedEffect(Unit) {
             snapshotFlow { Shared.waiting.isNotEmpty() && Shared.share == null && !Shared.withFacebook }.collectLatest { next ->
                 if (!next) return@collectLatest
                 withTimeoutOrNull(POSTING_WAIT_MS) { snapshotFlow { Posting.current }.first { it == null } }
-                val (target, files) = Shared.waiting.removeAt(0)
                 Log.i(TAG, "Share: the one that waited opens")
-                open(target, files)
+                openFirst(Shared.waiting)
                 // Straight in Facebook's page (a group, say): the user's to finish there.
                 if (share == null) Shared.withFacebook = true else Shared.waited = true
             }
@@ -237,15 +262,45 @@ internal class NativeShareController(
         Shared.waited = false
         this.share = share
         StoryMusic.clear()
-        if (target != ShareTarget.STORY) return true
-        // The story creator loads under the screen meanwhile: with the first photo in it, for its
-        // description, when it's a photo; otherwise nothing's offered to it yet.
-        if (files.first().isPhoto()) describeEarly(share)
-        else {
-            ShareMediaQueue.prepare(target)
-            request(target, ShareOpen.PRELOAD)
-        }
+        readyEditor(share)
         return true
+    }
+
+    // A story's creator loads under the screen meanwhile: with the first photo in it, for its
+    // description, when it's a photo; otherwise nothing's offered to it yet.
+    private fun readyEditor(share: NativeShare) {
+        if (share.target != ShareTarget.STORY) return
+        if (share.files.first().isPhoto()) describeEarly(share)
+        else {
+            ShareMediaQueue.prepare(share.target)
+            request(share.target, ShareOpen.PRELOAD)
+        }
+    }
+
+    /**
+     * The activity was created again (font size, language) with a share on the screen: Facebook's pages
+     * went with the last one, and so did a share still being drawn for them. That one, which no page
+     * has got, is the user's to send again: it stayed at "Sharing" for good, or was taken for posted by
+     * an earlier share's count. A story's editor is made ready anew, its songs kept (each goes in on
+     * Share). A feed share handed over whose files no page has taken is offered to the new page; a
+     * story's creator comes back with the Messages layer and takes them by itself.
+     */
+    private fun takeOver() {
+        val share = share ?: return
+        if (share.phase == NativeShare.Phase.SENDING && !share.handed) {
+            Log.w(TAG, "Share: the activity was created again before the share was handed over")
+            share.phase = NativeShare.Phase.EDITING
+        }
+        if (share.phase == NativeShare.Phase.EDITING) {
+            share.early = null
+            share.staged = null
+            share.stagedPage = null
+            share.musicReady = null
+            StoryMusic.clear()
+            readyEditor(share)
+        } else if (share.phase == NativeShare.Phase.SENDING && ShareMediaQueue.pending(ShareTarget.FEED)) {
+            request(ShareTarget.FEED, ShareOpen.NEW)
+        }
     }
 
     /** Another share opens straight in Facebook's page (a group, say): the screen goes, its share given up. */
@@ -289,10 +344,11 @@ internal class NativeShareController(
     }
 
     // The photo Facebook's editor holds as the story itself (a story of one photo): the music
-    // picker's, or the one put in as the screen opened, while nothing's drawn on it and once the
-    // editor has taken it (before that, the editor takes the share as before).
+    // picker's, or the one put in as the screen opened, while nothing's drawn on it, no song is chosen
+    // for it (kept from before takeOver: this editor hasn't got it) and once the editor has taken it
+    // (before that, the editor takes the share as before).
     private fun NativeShare.inEditor(): String? =
-        if (!single) null else staged ?: early?.takeIf { asShared(0) && !ShareMediaQueue.pending(target) }
+        if (!single) null else staged ?: early?.takeIf { asShared(0) && musics[0] == null && !ShareMediaQueue.pending(target) }
 
     // Before the editor is used: the description's first ask done with its Alternative text panel
     // (closed by the page once Facebook answers, within seconds), or given up while the panel isn't
@@ -319,6 +375,7 @@ internal class NativeShareController(
 
     private fun send(share: NativeShare) {
         share.phase = NativeShare.Phase.SENDING
+        share.handed = false
         hand(share, auto = true)
     }
 
@@ -503,7 +560,7 @@ internal class NativeShareController(
                 ShareMediaQueue.start(share.target, emptyList(), auto = true, pressOnly = inEditor,
                     altTexts = mapOf(inEditor to share.altTexts[0]), aiLabel = share.aiLabel)
                 request(share.target, ShareOpen.STAGE)
-                Shared.sent++
+                sent(share)
             }
             return
         }
@@ -527,17 +584,23 @@ internal class NativeShareController(
                 else emptyMap(),
             )
             request(share.target, if (reload) ShareOpen.NEW else ShareOpen.REUSE)
-            if (auto) Shared.sent++ else {
+            if (auto) sent(share) else {
                 Shared.withFacebook = true
                 this@NativeShareController.share = null
             }
         }
     }
 
+    // Handed to the page: Content waits for it to post.
+    private fun sent(share: NativeShare) {
+        share.handed = true
+        Shared.sent++
+    }
+
     /** The screen, over the page, while there's a share on it. */
     @Composable
     fun Content(modifier: Modifier = Modifier) {
-        OpenWaiting()
+        OpenShares()
         val share = share ?: return
         NativeShareScreen(
             share = share,
@@ -555,7 +618,7 @@ internal class NativeShareController(
         // all of them), or to fail, or for NATIVE_SHARE_SEND_MS on screen without either (the share
         // waits while the app is away: it goes on only on screen).
         LaunchedEffect(share, Shared.sent) {
-            if (Shared.sent == 0 || share.phase != NativeShare.Phase.SENDING) return@LaunchedEffect
+            if (!share.handed || share.phase != NativeShare.Phase.SENDING) return@LaunchedEffect
             val expected = share.expected
             var started = 0
             Shared.started = 0

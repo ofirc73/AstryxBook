@@ -251,7 +251,7 @@ class MainActivity : FragmentActivity() {
         val mediaTarget = request.mediaTarget
         val startUrl = mediaTarget?.takeUnless { nativeShareFor(it) }?.let { shareStartPageUrl(it) }
             ?: startPageUrl(request.linkUrl, settingsVM.startOnFeeds.value)
-        mediaTarget?.let { receiveSharedMedia(this, intent, it, ::onSharedMediaReady) }
+        mediaTarget?.let { receiveSharedMedia(this, intent, it) }
         // Started by a tap on a posting notification: acted on over the start page.
         if (savedInstanceState == null && !isReplayedLaunch(intent.flags)) Posting.takeTap(intent)
 
@@ -351,7 +351,7 @@ class MainActivity : FragmentActivity() {
         setIntent(intent)
         if (Posting.takeTap(intent)) return
         mediaShareTarget(intent)?.let {
-            receiveSharedMedia(this, intent, it, ::onSharedMediaReady)
+            receiveSharedMedia(this, intent, it)
             return
         }
         val url = linkUrl(this, intent) ?: return
@@ -360,11 +360,6 @@ class MainActivity : FragmentActivity() {
 
     // The shared items are copied (IncomingIntents.kt): the native share screen (a story, the
     // feed), or the WebView opens Facebook's composer for them.
-    // Not while an earlier one is still being sent: it waits for that one.
-    private fun onSharedMediaReady(target: ShareTarget, files: List<SharedFile>) {
-        if (!nativeShare.waits(target, files)) openShare(target, files)
-    }
-
     private fun openShare(target: ShareTarget, files: List<SharedFile>) {
         if (nativeShareFor(target) && nativeShare.offer(target, files)) return
         nativeShare.drop()
