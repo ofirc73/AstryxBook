@@ -107,14 +107,19 @@ object StoryText {
         canvas.restore()
     }
 
+    // The photo's size and type as stored, without decoding it; null when it can't be read.
+    private fun boundsOf(file: File): BitmapFactory.Options? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        return bounds.takeIf { it.outWidth > 0 && it.outHeight > 0 }
+    }
+
     /**
      * [file] decoded at most [maxSide] px on its longer side (a power-of-two step down, then
      * scaled), turned as its EXIF says; null when it can't be read.
      */
     fun decode(file: File, maxSide: Int): Bitmap? {
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        val bounds = boundsOf(file) ?: return null
         var sample = 1
         while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
         val decoded = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
@@ -148,14 +153,29 @@ object StoryText {
     fun render(source: File, layers: List<StoryTextLayer>, out: File): Boolean {
         val bitmap = decode(source, STORY_MAX_SIDE) ?: return false
         val drawn = if (bitmap.isMutable) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, true).also { bitmap.recycle() }
-        return try {
-            val canvas = Canvas(drawn)
-            layers.forEach { draw(canvas, it, drawn.width, drawn.height) }
-            out.outputStream().use { drawn.compress(Bitmap.CompressFormat.JPEG, 92, it) }
-        } catch (e: Exception) {
-            false
-        } finally {
-            drawn.recycle()
-        }
+        val canvas = Canvas(drawn)
+        layers.forEach { draw(canvas, it, drawn.width, drawn.height) }
+        return write(drawn, out)
+    }
+
+    /**
+     * [source], a JPEG larger than a story photo is drawn at, written that size to [out]; false when
+     * it's small enough already, can't be read or written, or is another kind of picture (a PNG is a
+     * screenshot, whose text a JPEG blurs, or see-through, which it turns black): the caller hands on
+     * the photo itself.
+     */
+    fun shrink(source: File, out: File): Boolean {
+        val bounds = boundsOf(source) ?: return false
+        if (bounds.outMimeType != "image/jpeg" || max(bounds.outWidth, bounds.outHeight) <= STORY_MAX_SIDE) return false
+        return write(decode(source, STORY_MAX_SIDE) ?: return false, out)
+    }
+
+    // [bitmap] as a JPEG in [out], and let go; false when it can't be written.
+    private fun write(bitmap: Bitmap, out: File): Boolean = try {
+        out.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+    } catch (e: Exception) {
+        false
+    } finally {
+        bitmap.recycle()
     }
 }

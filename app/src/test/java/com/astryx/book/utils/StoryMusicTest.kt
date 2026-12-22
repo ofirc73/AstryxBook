@@ -56,6 +56,7 @@ class StoryMusicTest {
         var chosen: String? = null
         var done = 0
         var asks = 0
+        var captionClosed = 0
         fun songs(query: String): List<String> = when {
             query.isEmpty() -> forYou
             query.startsWith("#") -> tagged[query.drop(1)].orEmpty()
@@ -92,6 +93,7 @@ class StoryMusicTest {
                         ".hasRow(" in command.script -> (argument(command.script) in panel.songs(panel.showing)).toString()
                         ".caption(" in command.script -> if (panel.caption != null && ++panel.asks >= panel.captionAsks)
                             JSONObject(mapOf("state" to "done", "caption" to panel.caption)).toString() else "{\"state\":\"asking\"}"
+                        ".closeCaption(" in command.script -> { panel.captionClosed++; "\"ok\"" }
                         ".captionAgain(" in command.script -> { panel.caption = panel.later ?: panel.caption; panel.asks = 0; "\"asking\"" }
                         // A tag's or a search's songs come as the page reports them (askSearch types nothing).
                         ".askTag(" in command.script -> argument(command.script).let {
@@ -362,6 +364,25 @@ class StoryMusicTest {
         StoryMusic.photoSongs(description!!)
         page.cancel()
         assertEquals(listOf("t1", "f1"), StoryMusic.songs(StoryMusic.PHOTO)?.map { it.id })
+    }
+
+    // Facebook doesn't answer the first ask: given up on in time for the songs (its panel closed, for
+    // the music tool), and the description still comes once asked for again.
+    @Test
+    fun aCaptionThatDoesntCome_doesntHoldTheSongs_andIsAskedForAgain() = runBlocking {
+        StoryMusic.clear()
+        val panel = Panel(later = "May be an image of dog and suitcase")
+        val page = page(Strip(3821.0, 0.0), panel)
+        val started = System.currentTimeMillis()
+        val caption = StoryMusic.caption()
+        val took = System.currentTimeMillis() - started
+        val closed = panel.captionClosed
+        val description = StoryMusic.description(caption.orEmpty()) { true }
+        page.cancel()
+        assertEquals(null, caption)
+        assertTrue("the songs waited $took ms for the caption", took < 4_000)
+        assertEquals("the caption's panel wasn't closed", 1, closed)
+        assertEquals("May be an image of dog and suitcase", description)
     }
 
     // A description no longer wanted (the photo left the editor): not asked for again.

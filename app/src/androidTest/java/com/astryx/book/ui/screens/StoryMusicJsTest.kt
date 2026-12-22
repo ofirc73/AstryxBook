@@ -172,6 +172,14 @@ class StoryMusicJsTest {
         assertTrue(waitFor("window.__astryxStoryMusic.caption().caption === 'May be an image of dog'"))
         assertEquals("true", eval("window.__sent.length === $sent + 1 && window.__sent[$sent].body === window.__sent[$sent - 1].body"))
         assertEquals("1", eval("window.__altDone"))
+        // No answer yet: its panel closed for the music tool, the request kept to ask again.
+        open()
+        eval("window.__answer = ''; 1")
+        val closed = eval("window.__altDone || 0").toInt()
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.caption().state"))
+        assertEquals("\"ok\"", eval("window.__astryxStoryMusic.closeCaption()"))
+        assertEquals("the panel wasn't closed", "${closed + 1}", eval("window.__altDone"))
+        assertEquals("\"asking\"", eval("window.__astryxStoryMusic.captionAgain()"))
         // With the music panel open.
         open()
         eval("window.__astryxStoryMusic.open(); 1")

@@ -592,9 +592,10 @@ user-visible change.
   (For you, else a search by title; chosen; its start; Done) before that story's Share. Songs for the
   photo ("For this photo", `PhotoTags`): Facebook's description of it (the editor's Alternative text
   panel's answer, opened and closed before the music panel; written a while after the upload, so its
-  request is sent again, `captionAgain`; a story's first photo is staged as the screen opens for it,
-  `describeEarly`, `NativeShare.early`, kept by ♪ and only pressed by Share while nothing's drawn on
-  it; the layer shown under the screen doesn't turn the phone, `turnsScreen`) read as a search per
+  request is sent again, `captionAgain`; a photo reaches Facebook only at ♪, Share or Edit in Facebook,
+  never as the screen opens, docs/decisions/0009, and ♪ gives a large JPEG as a 2048 px copy, `musicFile`,
+  as the songs wait for Facebook to take it; the layer shown under the screen doesn't turn the phone,
+  `turnsScreen`) read as a search per
   scene (`PhotoTags` `Scene.search`: well-known songs, "flowers" gives Miley Cyrus; a raw word can
   miss, "narcissus" gave songs about narcissists) and as music tags (their moods: mostly library
   songs; in a holiday of today or of the day the photo was taken, by its EXIF, `Holidays`, from
