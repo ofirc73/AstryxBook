@@ -110,11 +110,11 @@ fun PostedStoryEffects(snackbarHostState: SnackbarHostState, onView: () -> Unit,
         while (true) {
             lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
             if (System.currentTimeMillis() - posted.at > STORIES_ROW_WINDOW_MS) return@LaunchedEffect
-            // Not on Home, or Home scrolled down: looked at again a little later (the user may go to
+            // Not on Home, Home scrolled down or not answering: looked at again a little later (the user may go to
             // Home's top meanwhile). Ending there left the row without the story when the app came
             // back elsewhere (v1.50.1, the user's report).
             val row = currentOnHome(STORIES_ROW_JS)
-            Log.d("Astryxbook", "Posting: stories row ${row ?: "not on Home"}")
+            Log.d("Astryxbook", "Posting: stories row ${row ?: "not on Home, or no answer"}")
             if (row == null || row.contains("away")) {
                 delay(STORIES_ROW_RETRY_MS)
                 continue

@@ -2138,6 +2138,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   now gets the same Try again screen as the main view (reloading by itself when the connection
   is back).
 - Found by the audit (2026-11-12). Covered by `MessagesLayerBackTest` and `ConnectionErrorTest`.
+- 2026-12-22: **three more waits for Facebook's page have a limit.** What the app asks a page
+  (`evaluated`, `NavigatorEval.kt`) was waited for without one, so an answer that never came stopped
+  what asked for good. After 5 s now: the page with your story, opened after Share to story, closes as
+  when the story isn't found; the link for Send as a message is offered to the chat again; and Home's
+  stories row is looked at again after a story is posted. Files: `NavigatorEval.kt`,
+  `MessagesLayer.kt`, `PostingOnScreen.kt`. Testing: `NavigatorEvalTest`; no live check of its own, as
+  Facebook's page can't be made to leave a call unanswered. Found while fixing the same in the music
+  picker, never seen.
 
 ## Posting: the right post, said once
 

@@ -352,15 +352,16 @@ fun MessagesLayer(
 
     // After Share to story: the user's own stories, new one included, on Facebook's stories page.
     // The page may draw its Your story card a moment after it moves there: tried for up to 5 s, then
-    // the layer closes as it would without this.
+    // the layer closes as it would without this; and so it does when the page doesn't answer.
     LaunchedEffect(ownStory, loadingState) {
         if (ownStory && loadingState is LoadingState.Finished) showSharedStory = true
     }
     LaunchedEffect(showSharedStory) {
         if (!showSharedStory) return@LaunchedEffect
         val script = resources.pageScript(R.raw.open_own_story)
-        repeat(SHARED_STORY_TRIES) {
-            if (navigator.evaluated(script).contains("opened")) return@LaunchedEffect
+        for (attempt in 1..SHARED_STORY_TRIES) {
+            val answer = navigator.evaluated(script) ?: break
+            if (answer.contains("opened")) return@LaunchedEffect
             delay(SHARED_STORY_RETRY_MS)
         }
         currentOnLeave(null, pageUrl)
@@ -384,7 +385,7 @@ fun MessagesLayer(
         var placed = false
         try {
             while (true) {
-                if (navigator.evaluated(script).contains("placed")) {
+                if (navigator.evaluated(script)?.contains("placed") == true) {
                     placed = true
                     Log.d("Astryxbook", "Link to send: in the chat's message box")
                     currentOnLinkToSendDone()

@@ -42,4 +42,7 @@ Proposed by Claude, decided by Ofir:
 ## Attribution
 
 - Decision: Ofir, choosing option (1) on 2026-12-22.
-- Reasoning: the facts above were gathered by Claude. Ofir's own reason: TODO (Ofir).
+- Reasoning: the facts above were gathered by Claude. Ofir's own reason: doubt that the
+  app should support versions that old, said before Claude recommended dropping them; Ofir then asked
+  whether Android 10 itself is still supported, and chose it (asked on 2026-12-22; Ofir had Claude
+  fill this in from the conversation).
