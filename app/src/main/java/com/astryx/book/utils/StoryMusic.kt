@@ -29,14 +29,17 @@ data class Playback(val songId: String?, val ms: Long, val paused: Boolean)
 
 /** What the story creator's page in the Messages layer is asked to do for the music picker. */
 sealed interface MusicCommand {
+    /** Given once it's done; cancelled when the picker no longer waits for it ([StoryMusic.runCommands]). */
+    val answer: CompletableDeferred<*>
+
     /**
-     * Evaluates [script] there; its result (null without the creator) goes to [result]. The page is
+     * Evaluates [script] there; its result (null without the creator) goes to [answer]. The page is
      * focused first ([focus]: Facebook's search box takes typed text only in a focused page), but
      * never for a read the picker repeats (it would take the focus from the picker's search box).
      */
-    class Eval(val script: String, val result: CompletableDeferred<String?>, val focus: Boolean = true) : MusicCommand
+    class Eval(val script: String, override val answer: CompletableDeferred<String?>, val focus: Boolean = true) : MusicCommand
     /** A real finger drag across the page, in CSS px of a viewport [viewport] px wide. */
-    class Drag(val fromX: Double, val toX: Double, val y: Double, val viewport: Double, val done: CompletableDeferred<Unit>) : MusicCommand
+    class Drag(val fromX: Double, val toX: Double, val y: Double, val viewport: Double, override val answer: CompletableDeferred<Unit>) : MusicCommand
 }
 
 /**
@@ -59,8 +62,31 @@ object StoryMusic {
         private set
 
     private val channel = Channel<MusicCommand>(Channel.UNLIMITED)
-    /** For MessagesLayer: the commands it runs on the creator's page. */
-    val commands = channel.receiveAsFlow()
+
+    /**
+     * For MessagesLayer: runs the commands on the creator's page with [perform], which gives each
+     * its answer, now or later. One page call at a time, and only for as long as the picker waits
+     * for it ([asked]): a page that never answered one left every later call waiting for it, until
+     * the creator was opened again. One the picker gave up on before its turn is left out: it would
+     * choose an earlier song, or drag the page, late.
+     */
+    suspend fun runCommands(perform: (MusicCommand) -> Unit) = channel.receiveAsFlow().collect { command ->
+        if (!command.answer.isActive) return@collect
+        perform(command)
+        if (command is MusicCommand.Eval) command.answer.join()
+    }
+
+    // The answer to the command [make] makes for it, or null without one within EVAL_MS: the command
+    // is then given up on (runCommands), as when the picker closes meanwhile.
+    private suspend fun <T> asked(make: (CompletableDeferred<T>) -> MusicCommand): T? {
+        val answer = CompletableDeferred<T>()
+        channel.send(make(answer))
+        return try {
+            withTimeoutOrNull(EVAL_MS) { answer.await() }
+        } finally {
+            answer.cancel()
+        }
+    }
 
     /** The songs story_music.js read from an answer to [query]. */
     fun onSongs(query: String, json: JSONArray) {
@@ -97,11 +123,7 @@ object StoryMusic {
     }
 
     /** [script]'s result on the creator's page, or null when it isn't there to answer (EVAL_MS). */
-    suspend fun eval(script: String, focus: Boolean = true): String? {
-        val result = CompletableDeferred<String?>()
-        channel.send(MusicCommand.Eval(script, result, focus))
-        return withTimeoutOrNull(EVAL_MS) { result.await() }
-    }
+    suspend fun eval(script: String, focus: Boolean = true): String? = asked { MusicCommand.Eval(script, it, focus) }
 
     // story_music.js's api called with [args]: its result as evaluateJavascript gives it (JSON).
     private suspend fun callJson(name: String, vararg args: Any, focus: Boolean = true): String? =
@@ -257,10 +279,8 @@ object StoryMusic {
             val right = strip.left + strip.width
             val (from, to) = if (off > 0) (right - EDGE_PX).let { it to (it - off).coerceAtLeast(EDGE_PX) }
             else (strip.left + EDGE_PX).let { it to (it - off).coerceAtMost(strip.viewport - EDGE_PX) }
-            val done = CompletableDeferred<Unit>()
             last = strip.scroll
-            channel.send(MusicCommand.Drag(from, to, strip.y, strip.viewport, done))
-            withTimeoutOrNull(EVAL_MS) { done.await() }
+            asked { MusicCommand.Drag(from, to, strip.y, strip.viewport, it) }
             delay(START_SETTLE_MS)
         }
         Log.d(TAG, "Music start: not there after $START_DRAGS drags")
