@@ -3,6 +3,7 @@ import android.app.ActivityManager
 import android.content.pm.ActivityInfo
 import android.content.ComponentName
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -31,6 +32,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.RandomAccessFile
 import java.net.URLDecoder
@@ -394,6 +396,26 @@ class ShareIntoFacebookTest {
         app.onActivity { it.nativeShare.onMusic(0) }
         assertTrue("the photo isn't the music picker's", app.waitFor { shared.staged == shared.files[0].name })
         assertTrue("the editor was loaded again", app.layerWebView() === layer)
+    }
+
+    // ♪ on a camera's large photo gives Facebook a smaller copy, whose songs come sooner
+    // (docs/decisions/0009); the picker closed without a song, Share sends the photo itself.
+    @Test
+    fun theMusicPicker_getsASmallerCopyOfALargePhoto_andShareWithoutASongThePhotoItself() {
+        val large = ByteArrayOutputStream().also {
+            Bitmap.createBitmap(3000, 4000, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 90, it)
+        }.toByteArray()
+        share("ShareToStory", app.servedUri(app.servedFile("camera.jpg", large)), type = "image/jpeg", edit = false)
+        val shared = app.nativeShare()
+        assertTrue("the creator never loaded under the share screen", app.waitFor(20_000) { app.layerWebView() != null })
+        app.onActivity { it.nativeShare.onMusic(0) }
+        assertTrue("the music picker didn't get a smaller copy: ${shared.staged}",
+            app.waitFor { shared.staged?.endsWith("_story.jpg") == true })
+        app.onActivity { it.nativeShare.onMusicClosed() }
+        assertTrue("the copy stayed in the editor", app.waitFor { shared.staged == null })
+        app.onActivity { it.nativeShare.onShare() }
+        assertTrue("the photo wasn't handed over", app.waitFor(15_000) { ShareMediaQueue.auto && ShareMediaQueue.pending(ShareTarget.STORY) })
+        assertEquals("the photo didn't go as shared", shared.files[0].name, ShareMediaQueue.take(ShareTarget.STORY)!!.name)
     }
 
     // The share screen turned off (Settings, Sharing): Facebook's own creator straight away, as before

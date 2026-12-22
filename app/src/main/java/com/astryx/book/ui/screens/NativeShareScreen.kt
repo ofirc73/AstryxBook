@@ -777,3 +777,16 @@ internal fun renderedFile(share: NativeShare, index: Int): SharedFile? {
     if (!StoryText.render(file.file, texts, out)) return null
     return SharedFile(out, name, "image/jpeg")
 }
+
+/**
+ * The music picker's file for page [index]: [renderedFile]'s, a large JPEG without texts as a copy
+ * the size one with texts is drawn at. Facebook takes a camera's photo seconds longer, and its songs
+ * come only after that (docs/decisions/0009).
+ */
+internal fun musicFile(share: NativeShare, index: Int): SharedFile? {
+    val file = share.files[index]
+    if (!share.asShared(index) || !file.isPhoto()) return renderedFile(share, index)
+    val name = file.name.substringBeforeLast('.') + "_story.jpg"
+    val out = File(file.file.parentFile, name)
+    return if (StoryText.shrink(file.file, out)) SharedFile(out, name, "image/jpeg") else file
+}

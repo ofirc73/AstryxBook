@@ -3136,10 +3136,19 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   share screen opened (above), so it reached Facebook even for a share the user gave up. The editor
   still loads under the screen, empty (`readyEditor`); `describeEarly` and `NativeShare.early` are gone.
   "For this photo" comes later for it: Facebook starts on the description at ♪.
-- 2026-12-22: Facebook's description is waited for 2 s at most before the songs (`FIRST_CAPTION_MS`, then
-  its panel is closed, `closeCaption`) and looked for every 0.1 s instead of 0.5.
+- 2026-12-22: **♪ gives Facebook a smaller copy of a large photo**, 2048 px on its longer side
+  (`musicFile`, `StoryText.shrink`), as a photo with texts already was: Facebook takes a camera's photo
+  seconds longer, and its songs come only after that. On the emulator the first songs came 4.8 to
+  7.3 s after ♪ (6.0 on average, 10 runs), against 6.8 to 8.1 at full size. A story of one photo with a
+  song is posted from the copy; without a song, and in a story of several, the photos go as shared. A
+  photo that size or smaller, and any picture but a JPEG (a screenshot), goes as it is. Facebook's description is
+  waited for 2 s at most before the songs (`FIRST_CAPTION_MS`, then its panel is closed,
+  `closeCaption`) and looked for every 0.1 s instead of 0.5.
 - Testing: `ShareIntoFacebookTest` (no photo offered to the page as the screen opens; Share hands it
-  over, with or without a text; ♪ uses the editor already loaded); `StoryMusicTest` (a description that doesn't come
+  over, with or without a text; ♪ uses the editor already loaded, with a smaller copy of a large
+  photo, and Share without a song sends the photo itself); `StoryTextRenderTest` (the copy's size, how
+  it looks at a story's size, its colours in Display P3, its EXIF turn, what's left as it is: no live
+  check, nothing of it depends on Facebook's page); `StoryMusicTest` (a description that doesn't come
   doesn't hold the songs, and is asked for again); `StoryMusicJsTest` (`closeCaption`). Live:
   `aStorysMusic_fromTheShareScreen_worksFacebooksMusicPanel` now gives the photo to the editor at ♪.
 

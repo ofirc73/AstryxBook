@@ -593,7 +593,8 @@ user-visible change.
   photo ("For this photo", `PhotoTags`): Facebook's description of it (the editor's Alternative text
   panel's answer, opened and closed before the music panel; written a while after the upload, so its
   request is sent again, `captionAgain`; a photo reaches Facebook only at ♪, Share or Edit in Facebook,
-  never as the screen opens, docs/decisions/0009; the layer shown under the screen doesn't turn the phone,
+  never as the screen opens, docs/decisions/0009, and ♪ gives a large JPEG as a 2048 px copy, `musicFile`,
+  as the songs wait for Facebook to take it; the layer shown under the screen doesn't turn the phone,
   `turnsScreen`) read as a search per
   scene (`PhotoTags` `Scene.search`: well-known songs, "flowers" gives Miley Cyrus; a raw word can
   miss, "narcissus" gave songs about narcissists) and as music tags (their moods: mostly library

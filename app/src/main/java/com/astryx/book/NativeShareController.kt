@@ -25,7 +25,7 @@ import com.astryx.book.notifications.Posting
 import com.astryx.book.ui.screens.NativeShare
 import com.astryx.book.ui.screens.NativeShareScreen
 import com.astryx.book.ui.screens.ShareOpen
-import com.astryx.book.ui.screens.renderedFile
+import com.astryx.book.ui.screens.musicFile
 import com.astryx.book.ui.screens.renderedFiles
 import com.astryx.book.utils.AppShown
 import com.astryx.book.utils.Holidays
@@ -336,7 +336,7 @@ internal class NativeShareController(
 
     /**
      * The music picker (♪) on page [page]'s photo: Facebook adds music only to a story in its editor,
-     * so the photo (its texts drawn on) goes there out of sight
+     * so the photo (its texts drawn on, or a large one made smaller: musicFile) goes there out of sight
      * first, then its music panel is opened (StoryMusic). Another photo there already (a story of
      * several): the editor is loaded again for this one, and a song this photo has is put in again.
      * Songs for the photo come after the panel opens (StoryMusic.photoSongs), from its description,
@@ -352,7 +352,7 @@ internal class NativeShareController(
         val tapped = System.currentTimeMillis()
         fun since() = System.currentTimeMillis() - tapped
         activity.lifecycleScope.launch {
-            val file = withContext(Dispatchers.IO) { renderedFile(share, page) }
+            val file = withContext(Dispatchers.IO) { musicFile(share, page) }
             if (this@NativeShareController.share !== share || share.musicPage != page) return@launch
             if (file == null) {
                 Toast.makeText(activity, R.string.native_share_render_failed, Toast.LENGTH_LONG).show()
