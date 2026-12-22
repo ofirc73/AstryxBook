@@ -3556,3 +3556,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aStorysSong_goesAlong_afterTheActivityIsCreatedAgain`,
   `aFeedShareHandedOver_isOfferedToThePageOfTheActivityCreatedAgain`). The feed share was found while
   fixing the audit's; none seen on a phone; no live check, for the same reasons.
+- 2026-12-22: **a feed post from the share screen goes out only with every photo in it.** The app
+  pressed Post once any one picture showed in Facebook's composer, and after 30 s without any. Now it
+  waits for each photo's preview, as long as they keep coming (30 s for the next, 90 s in all), and
+  otherwise says Facebook's page didn't take the files, posting nothing. Files: `share_media.js`
+  (`whenPreviewed`, `photosGiven`), `NativeShareScreen.kt` (`photosNotShown`). Testing:
+  `ShareMediaJsTest` (`feed_anAutoShare_postsOnlyOnceEveryPhotoShows`,
+  `feed_anAutoShare_whosePhotosDontAllShow_failsWithoutPosting`,
+  `feed_anAutoShare_ofTheSamePhotoTwice_isPosted`), `NativeShareTest`; the live check
+  `aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost` shares three photos now.
+  Found in the same audit, never seen to post an incomplete post.

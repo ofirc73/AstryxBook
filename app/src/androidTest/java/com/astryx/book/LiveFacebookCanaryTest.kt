@@ -707,8 +707,9 @@ class LiveFacebookCanaryTest {
         // A text of several lines, Hebrew and emoji in it, as the owner's that failed (2026-12-20):
         // Facebook's box (Lexical) must hold it once, in order (share_media.js typeCaption).
         val caption = "Astryxbook live check \uD83D\uDCA6\n\nשבוע טוב!\n\n\uD83C\uDF40\uD83C\uDF3B"
-        shareFromTheShareScreen("ShareToFeed") { it.caption = caption }
-        awaitComposerPhotos()
+        // Several photos: Post is found only once Facebook's composer shows every one (whenPreviewed).
+        shareFromTheShareScreen("ShareToFeed", count = SHARED_PHOTOS) { it.caption = caption }
+        awaitComposerPhotos(SHARED_PHOTOS)
         assertTrue({ "share_media.js never found the composer's Post ready (postButton; ${pageShape()})" }, app.waitFor(60_000) {
             wouldPress(app.mainWebView()) == "Post"
         })

@@ -125,7 +125,7 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
         companion object {
             /** The step share_media.js's [reason] names; a reason it doesn't know: not posted. */
             fun of(reason: String) = when (reason) {
-                "notTaken", "unreadable", "noComposer" -> NOT_TAKEN
+                "notTaken", "unreadable", "noComposer", "photosNotShown" -> NOT_TAKEN
                 "captionNotTyped" -> NOT_TYPED
                 "noSong" -> NO_SONG
                 else -> NOT_POSTED

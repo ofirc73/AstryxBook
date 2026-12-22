@@ -57,6 +57,7 @@ class NativeShareTest {
             "notTaken" to NativeShare.Failure.NOT_TAKEN,
             "unreadable" to NativeShare.Failure.NOT_TAKEN,
             "noComposer" to NativeShare.Failure.NOT_TAKEN,
+            "photosNotShown" to NativeShare.Failure.NOT_TAKEN,
             "captionNotTyped" to NativeShare.Failure.NOT_TYPED,
             "notPosted" to NativeShare.Failure.NOT_POSTED,
             "noSong" to NativeShare.Failure.NO_SONG,
