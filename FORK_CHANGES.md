@@ -2840,6 +2840,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   by the picker's Pause, its start moved and taken by Facebook, Done keeping it (Add music
   greyed out) with its sticker hidden on the story, and Share to story found, never pressed. A story with music hasn't been
   posted by the checks (they never post).
+- 2026-12-22: **a page call Facebook's story page never answers no longer stops the music picker.**
+  The picker's calls run one at a time, and one without an answer left every later one waiting until
+  the story page was opened again; calls the picker had given up on (5 s) could also run late, such
+  as an earlier song chosen. Now a call holds the others up only for those 5 s, and one given up on
+  before its turn is left out. Files: `StoryMusic.kt` (`runCommands`, `asked`), `MessagesLayer.kt`.
+  Testing: `StoryMusicTest` (`aCallThePageNeverAnswers_doesntHoldUpTheNext`,
+  `aCallNoLongerWaitedFor_isNotMadeLate`); no live check of its own, as Facebook's page can't be made
+  to leave a call unanswered: the music live checks cover the calls themselves. Found in a code audit
+  (2026-12-21), not seen on a phone.
 
 ## Messages layer: emoji pickers stay open
 

@@ -75,9 +75,9 @@ class StoryMusicTest {
 
     // The creator's page answering StoryMusic's commands for [strip] (and [panel]) until the job's cancelled.
     private fun CoroutineScope.page(strip: Strip, panel: Panel = Panel()): Job = launch {
-        StoryMusic.commands.collect { command ->
+        StoryMusic.runCommands { command ->
             when (command) {
-                is MusicCommand.Eval -> command.result.complete(
+                is MusicCommand.Eval -> command.answer.complete(
                     when {
                         ".open(" in command.script -> when {
                             panel.opensInMs == 0L -> "\"open\""
@@ -114,10 +114,44 @@ class StoryMusicTest {
                     if (strip.ignored > 0) strip.ignored--
                     else if (abs(moved) >= SLOP_PX) strip.scroll = (strip.scroll + moved).coerceIn(0.0, strip.range ?: 0.0)
                     strip.drags++
-                    command.done.complete(Unit)
+                    command.answer.complete(Unit)
                 }
             }
         }
+    }
+
+    // The page never answers the first call: the next one, asked for once that's given up on, is answered.
+    @Test
+    fun aCallThePageNeverAnswers_doesntHoldUpTheNext() = runBlocking {
+        val ran = mutableListOf<String>()
+        val page = launch {
+            StoryMusic.runCommands { command ->
+                command as MusicCommand.Eval
+                ran += command.script
+                if (command.script != "lost") command.answer.complete("\"${command.script}\"")
+            }
+        }
+        assertNull("the lost call was answered", StoryMusic.eval("lost"))
+        assertEquals("\"next\"", StoryMusic.eval("next"))
+        page.cancel()
+        assertEquals(listOf("lost", "next"), ran)
+    }
+
+    // A call given up on before the page came to it (the picker closed, or its time was up) isn't made late.
+    @Test
+    fun aCallNoLongerWaitedFor_isNotMadeLate() = runBlocking {
+        assertNull(withTimeoutOrNull(100) { StoryMusic.eval("choose an earlier song") })
+        val ran = mutableListOf<String>()
+        val page = launch {
+            StoryMusic.runCommands { command ->
+                command as MusicCommand.Eval
+                ran += command.script
+                command.answer.complete("1")
+            }
+        }
+        assertEquals("1", StoryMusic.eval("now"))
+        page.cancel()
+        assertEquals(listOf("now"), ran)
     }
 
     @Test

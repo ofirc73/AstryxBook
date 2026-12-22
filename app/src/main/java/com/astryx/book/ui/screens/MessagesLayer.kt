@@ -314,19 +314,19 @@ fun MessagesLayer(
     // The native share screen's music picker (StoryMusic): its calls run on the story creator's page,
     // and the clip start's drags are real finger drags on this WebView.
     LaunchedEffect(Unit) {
-        StoryMusic.commands.collect { command ->
+        StoryMusic.runCommands { command ->
             when (command) {
                 // The page focused first: Facebook's search box takes typed text only in a focused page.
-                is MusicCommand.Eval -> command.result.complete(
-                    if (isStoryCreatePage(state.lastLoadedUrl)) {
-                        if (command.focus) runCatching { state.nativeWebView.requestFocus() }
-                        navigator.evaluated(command.script)
-                    } else null
-                )
+                is MusicCommand.Eval -> if (isStoryCreatePage(state.lastLoadedUrl)) {
+                    if (command.focus) runCatching { state.nativeWebView.requestFocus() }
+                    navigator.evaluateJavaScript(command.script) { command.answer.complete(it) }
+                } else {
+                    command.answer.complete(null)
+                }
                 is MusicCommand.Drag -> {
                     val webView = runCatching { state.nativeWebView }.getOrNull()
-                    if (webView == null) command.done.complete(Unit)
-                    else dragPage(webView, command.fromX, command.toX, command.y, command.viewport) { command.done.complete(Unit) }
+                    if (webView == null) command.answer.complete(Unit)
+                    else dragPage(webView, command.fromX, command.toX, command.y, command.viewport) { command.answer.complete(Unit) }
                 }
             }
         }
