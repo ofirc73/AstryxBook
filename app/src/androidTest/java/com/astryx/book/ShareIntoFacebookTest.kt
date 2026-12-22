@@ -77,7 +77,8 @@ class ShareIntoFacebookTest {
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
 
-    private fun photo(name: String): Uri = app.servedUri(app.servedFile(name, app.picture()))
+    private fun photo(name: String, width: Int = 64, height: Int = 64): Uri =
+        app.servedUri(app.servedFile(name, app.picture(width, height)))
 
     // Big enough that copying it takes a while.
     private fun bigVideo(name: String): File =
@@ -178,7 +179,9 @@ class ShareIntoFacebookTest {
             assertTrue("the earlier share stayed", app.waitFor { NativeShareController.current == null })
         }
 
-        share("ShareToStory", photo("drawn.png"), edit = false)
+        // A phone's full size: a small one was drawn and handed over before the activity was created
+        // again (CI, 2026-12-22).
+        share("ShareToStory", photo("drawn.png", 3000, 4000), edit = false)
         val shared = app.nativeShare()
         createAgain {
             shared.texts[0] = listOf(StoryTextLayer("Hi"))
