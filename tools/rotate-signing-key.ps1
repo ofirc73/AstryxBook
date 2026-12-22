@@ -211,7 +211,7 @@ try {
 }
 
 Write-Host ''
-Write-Host "Release key (K0), Android 8.0-12L: $releaseKey"
+Write-Host "Release key (K0), Android 10-12L:  $releaseKey"
 Write-Host "Rotated key (K3), Android 13+:     $rotatedKey"
 Write-Host "Lineage: $lineage (public; it goes in the repo)"
 Write-Host 'Now back up astryxbook-rotated.p12 and its password, exactly like astryxbook-release.jks.' -ForegroundColor Yellow

@@ -1,7 +1,5 @@
 package com.astryx.book.utils
-import android.app.KeyguardManager
 import android.content.Context
-import android.os.Build
 import androidx.biometric.BiometricManager
 
 /**
@@ -37,16 +35,11 @@ fun shouldLockOnReturn(mode: String, hiddenAtMillis: Long?, nowMillis: Long): Bo
 }
 
 /**
- * Whether the device can unlock the app: it has a screen lock (and, from Android 9, the
- * system prompt accepts it). Without one, app lock would lock the user out for good.
+ * Whether the device can unlock the app: it has a screen lock, which the system prompt
+ * accepts. Without one, app lock would lock the user out for good.
  */
 fun canUseAppLock(context: Context): Boolean =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        BiometricManager.from(context).canAuthenticate(AppLock.AUTHENTICATORS) ==
-            BiometricManager.BIOMETRIC_SUCCESS
-    } else {
-        context.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true
-    }
+    BiometricManager.from(context).canAuthenticate(AppLock.AUTHENTICATORS) == BiometricManager.BIOMETRIC_SUCCESS
 
 /**
  * Whether the screen turning off locks the app at once, whatever the grace period: the lock

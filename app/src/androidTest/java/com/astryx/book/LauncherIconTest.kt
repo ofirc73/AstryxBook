@@ -31,7 +31,7 @@ import org.junit.runner.RunWith
  * that's tied to the real running OS version, not spoofable via
  * Configuration) — so on a 31+ test device this exercises values-v31 and
  * values-night-v31 but never plain values/values-night, and vice versa on
- * a pre-31 device. With minSdk 26, the test always exercises the adaptive
+ * a pre-31 device. With minSdk 29, the test always exercises the adaptive
  * icon in mipmap-anydpi/ic_launcher.xml.
  */
 @RunWith(AndroidJUnit4::class)

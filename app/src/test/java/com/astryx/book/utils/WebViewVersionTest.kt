@@ -17,7 +17,6 @@ class WebViewVersionTest {
 
     @Test
     fun webViewsBeforeChrome80_areTooOld() {
-        // The stock API 26 emulator image's WebView.
         assertTrue(isWebViewTooOld("69.0.3497.100"))
         assertTrue(isWebViewTooOld("79.0.3945.136"))
         assertFalse(isWebViewTooOld("80.0.3987.99"))

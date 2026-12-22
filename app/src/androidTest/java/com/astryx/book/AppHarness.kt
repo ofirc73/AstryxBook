@@ -24,7 +24,6 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
-import androidx.annotation.RequiresApi
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -111,7 +110,6 @@ class AppHarness {
     data class SavedDownload(val id: Long, val size: Long)
 
     /** The app's files ([extension]) added to Downloads at or after [sinceSeconds] (MediaStore's clock). */
-    @RequiresApi(Build.VERSION_CODES.Q)
     fun savedDownloads(sinceSeconds: Long, extension: String): List<SavedDownload> =
         context.contentResolver.query(
             MediaStore.Downloads.EXTERNAL_CONTENT_URI,
@@ -122,7 +120,6 @@ class AppHarness {
         )?.use { c -> List(c.count) { c.moveToNext(); SavedDownload(c.getLong(0), c.getLong(1)) } }.orEmpty()
 
     /** Removes [files] from Downloads. */
-    @RequiresApi(Build.VERSION_CODES.Q)
     fun deleteDownloads(files: List<SavedDownload>) = files.forEach {
         context.contentResolver.delete(ContentUris.withAppendedId(MediaStore.Downloads.EXTERNAL_CONTENT_URI, it.id), null, null)
     }

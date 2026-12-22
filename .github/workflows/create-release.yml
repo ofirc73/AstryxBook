@@ -166,7 +166,7 @@ jobs:
         with:
           name: apk-artifact
 
-      # Two keys (issue 263): the release key signs for Android 8.0-12L, the rotated key for 13 and
+      # Two keys (issue 263): the release key signs for Android 10-12L, the rotated key for 13 and
       # later, with signing/lineage-v31.bin proving the release key handed over to it.
       - name: Set up Keystores
         env:

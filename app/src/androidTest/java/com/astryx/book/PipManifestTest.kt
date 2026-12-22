@@ -3,10 +3,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.SdkSuppress
 import com.astryx.book.audio.LockScreenAudioService
 import com.eepiemi.materialbook.MainActivity
 import org.junit.Assert.assertEquals
@@ -39,7 +37,6 @@ class PipManifestTest {
     }
 
     @Test
-    @SdkSuppress(minSdkVersion = Build.VERSION_CODES.Q) // foregroundServiceType is API 29+
     fun lockScreenAudioServiceIsMediaPlaybackForegroundService() {
         // Android 14+ requires the mediaPlayback type for the service to be
         // promoted to the foreground; without it lock-screen audio would

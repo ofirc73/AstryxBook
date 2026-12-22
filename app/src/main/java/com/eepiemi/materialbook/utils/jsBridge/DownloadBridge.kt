@@ -5,7 +5,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.util.Base64
@@ -29,8 +28,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.io.File
-import java.io.FileOutputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.security.DigestInputStream
@@ -193,13 +190,6 @@ class DownloadBridge(private val context: Context) {
         val fileName = downloadFileName(Date(), extension)
         val digest = MessageDigest.getInstance("SHA-256")
         val stream = DigestInputStream(input, digest)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-            val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), fileName)
-            val bytes = FileOutputStream(file).use { stream.copyTo(it, COPY_BUFFER) }
-            Log.d("Astryxbook", "Download saved: $bytes bytes ($mimeType)")
-            toast(R.string.saved_to_downloads)
-            return
-        }
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.Downloads.DISPLAY_NAME, fileName)

@@ -19,7 +19,7 @@ Messages in desktop mode, app lock, and more). Everyone taking part follows the
 ## Building
 
 1. Install [Android Studio](https://developer.android.com/studio) (it brings the Android SDK and
-   JDK 17). The app builds against Android SDK 36 and runs on Android 8 (API 26) and newer.
+   JDK 17). The app builds against Android SDK 36 and runs on Android 10 (API 29) and newer.
 2. Clone the repository and open it in Android Studio, or build from a terminal:
    ```bash
    ./gradlew assembleDebug

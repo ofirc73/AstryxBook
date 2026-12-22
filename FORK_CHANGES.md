@@ -88,6 +88,13 @@ rewritten to the new one, keeping its schedule.
   half-works; it now says so when it starts and offers the WebView's Play Store page (Update /
   Not now, once per start). Older WebViews aren't otherwise supported. Covered by
   `WebViewVersionTest`.
+- 2026-12-22: **the app needs Android 10 (API level 29) or newer**, up from 8.0. A phone on Android 8
+  or 9 keeps the version it has and gets no more updates. Downloads failed there (the app never asked
+  for the storage permission). Gone with them: that permission, the old way to save a download
+  (`DownloadBridge.kt`), app lock's screen-lock confirmation for Android 8 (`AppLockController.kt`,
+  `AppLock.kt`), and the signing check's lines for API 26 to 28 (`check-release-signer.sh`). Decision:
+  docs/decisions/0008. Testing: the version checks the instrumented tests no longer need are out; no
+  test or live check of its own, as nothing changes on Android 10 and newer.
 
 ## Default behavior changes
 
