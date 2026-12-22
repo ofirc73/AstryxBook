@@ -3131,6 +3131,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   (`theHolidaysSongs_goOnlyToAPhotoThatShowsTheHoliday`), `PhotoTagsTest` (a flower named only by its
   plant), `HolidaysTest` (Christmas from the 15th to the 26th); the live check asks Facebook for every
   holiday search (`PhotoTags.SEARCHES`), which `askHolidays` sends, so its own step is gone.
+- 2026-12-22: **a story's photo goes to Facebook only once the user taps ♪, Share or Edit in Facebook**
+  (`docs/decisions/0009`). Since v1.60.0 the first photo went into Facebook's hidden editor as the
+  share screen opened (above), so it reached Facebook even for a share the user gave up. The editor
+  still loads under the screen, empty (`readyEditor`); `describeEarly` and `NativeShare.early` are gone.
+  "For this photo" comes later for it: Facebook starts on the description at ♪.
+- 2026-12-22: Facebook's description is waited for 2 s at most before the songs (`FIRST_CAPTION_MS`, then
+  its panel is closed, `closeCaption`) and looked for every 0.1 s instead of 0.5.
+- Testing: `ShareIntoFacebookTest` (no photo offered to the page as the screen opens; Share hands it
+  over, with or without a text; ♪ uses the editor already loaded); `StoryMusicTest` (a description that doesn't come
+  doesn't hold the songs, and is asked for again); `StoryMusicJsTest` (`closeCaption`). Live:
+  `aStorysMusic_fromTheShareScreen_worksFacebooksMusicPanel` now gives the photo to the editor at ♪.
 
 ## Edit post: Edit photos
 

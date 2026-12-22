@@ -1,5 +1,4 @@
 package com.astryx.book.ui.screens
-import kotlinx.coroutines.Deferred
 import android.graphics.Bitmap
 import kotlinx.coroutines.launch
 import androidx.compose.ui.layout.ContentScale
@@ -151,16 +150,6 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
     var staged by mutableStateOf<String?>(null)
     var stagedPage by mutableStateOf<Int?>(null)
 
-    /**
-     * A story's first photo, put into Facebook's editor as the screen opened, so Facebook writes its
-     * description (the songs for the photo) while the user looks at it: its name there ([early]; null
-     * once something else goes in), its caption as the editor first gave it ([firstCaption]: the
-     * Alternative text panel opened and closed again), and its description once Facebook wrote it
-     * ([description], StoryMusic.description).
-     */
-    internal var early: String? = null
-    internal var firstCaption: Deferred<String?>? = null
-    internal var description: Deferred<String?>? = null
     var musicReady by mutableStateOf<Boolean?>(null)
     val musics = mutableStateListOf<MusicChoice?>().apply { repeat(files.size) { add(null) } }
     var musicPage by mutableIntStateOf(0)
@@ -778,7 +767,7 @@ private fun TextEditor(initial: StoryTextLayer, onDone: (StoryTextLayer) -> Unit
 internal fun renderedFiles(share: NativeShare): List<SharedFile>? =
     share.files.indices.map { index -> renderedFile(share, index) ?: return null }
 
-/** [renderedFiles]' file for page [index] alone (the music picker's photo). */
+/** [renderedFiles]' file for page [index] alone. */
 internal fun renderedFile(share: NativeShare, index: Int): SharedFile? {
     val file = share.files[index]
     if (share.asShared(index)) return file

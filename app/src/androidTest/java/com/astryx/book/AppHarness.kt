@@ -253,9 +253,8 @@ class AppHarness {
     /**
      * "Edit in Facebook" on the native share screen: Facebook's own editor or composer gets the files.
      * Waits until they're handed over (the screen gone): the photos are drawn off the main thread
-     * first, and a story's first photo is already in the queue as the screen opens (its
-     * description), so a test that went on at once cleared the queue before the hand-over filled it
-     * again (CI, 2026-12-14).
+     * first, so a test that went on at once cleared the queue before the hand-over filled it
+     * (CI, 2026-12-14).
      */
     fun editInFacebook() {
         nativeShare()

@@ -38,7 +38,7 @@
 //   page's Back) to the first page, the search box's, first. That page in search mode (the box in
 //   use) has a Back too, in place of its Saved and Browse tabs.
 // The app calls window.__astryxStoryMusic: open(), search(text), play(id), choose(id), hasRow(id),
-// strip(), replay(), playback(), toggle(), done(), caption(), captionAgain(), askTag(id),
+// strip(), replay(), playback(), toggle(), done(), caption(), closeCaption(), captionAgain(), askTag(id),
 // askSearch(text), showTag(id); each returns at once, and
 // its result shows in state(). tool(kind) and altTextPanel() are share_media.js's too. ES5, like the
 // PiP scripts.
@@ -426,6 +426,8 @@
       if (!altTextPanel()) alt.click();
       return { state: 'asking' };
     },
+    // The caption's panel closed without its answer (the app no longer waits for it): the music tool next.
+    closeCaption: function () { closeAltText(); return 'ok'; },
     // Tag [id]'s songs, asked for as the panel asks for its own: its last request sent again with
     // the tag as its constraint (the answer reported as the list '#' + id). 'noTemplate' before the
     // panel has asked for any.

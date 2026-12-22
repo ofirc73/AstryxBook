@@ -42,14 +42,7 @@ import com.astryx.book.ui.screens.MusicActions
 import com.astryx.book.utils.dropUnusedShares
 import com.astryx.book.utils.endShare
 import com.eepiemi.materialbook.R
-import com.astryx.book.ui.screens.asShared
-import com.astryx.book.ui.screens.isPhoto
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
@@ -68,9 +61,6 @@ internal const val NATIVE_SHARE_SEND_MS = 120_000L
 // How long a share that waits its turn waits for what Facebook's page is still uploading (a big video
 // on a slow connection): a page that never says it's done doesn't hold it for good.
 private const val POSTING_WAIT_MS = 10 * 60_000L
-
-// How long Share or Edit in Facebook waits for Facebook's answer to the description's first ask.
-private const val CAPTION_DONE_MS = 10_000L
 
 /**
  * The native share screen's side in MainActivity ([NativeShareScreen]): a story or feed share
@@ -266,15 +256,12 @@ internal class NativeShareController(
         return true
     }
 
-    // A story's creator loads under the screen meanwhile: with the first photo in it, for its
-    // description, when it's a photo; otherwise nothing's offered to it yet.
+    // A story's creator loads under the screen meanwhile, anew and with nothing offered to it: a photo
+    // goes to Facebook only once the user taps ♪, Share or Edit in Facebook (docs/decisions/0009).
     private fun readyEditor(share: NativeShare) {
         if (share.target != ShareTarget.STORY) return
-        if (share.files.first().isPhoto()) describeEarly(share)
-        else {
-            ShareMediaQueue.prepare(share.target)
-            request(share.target, ShareOpen.PRELOAD)
-        }
+        ShareMediaQueue.prepare(share.target)
+        request(share.target, ShareOpen.PRELOAD)
     }
 
     /**
@@ -292,7 +279,6 @@ internal class NativeShareController(
             share.phase = NativeShare.Phase.EDITING
         }
         if (share.phase == NativeShare.Phase.EDITING) {
-            share.early = null
             share.staged = null
             share.stagedPage = null
             share.musicReady = null
@@ -310,54 +296,8 @@ internal class NativeShareController(
         StoryMusic.clear()
     }
 
-    // The story's first photo, as shared, into Facebook's editor under the screen (as ♪ does), and its
-    // caption asked for there, then its description until Facebook writes it (7 to 40 s after the
-    // upload, 2026-12-10): the songs for the photo are then ready about when ♪ is tapped. The editor
-    // is loaded anew: one an earlier share left (a story of several that failed in the background)
-    // never took the photo, and its music panel stood in for this one's (the phone, 2026-12-18).
-    private fun describeEarly(share: NativeShare) {
-        val file = share.files.first()
-        share.early = file.name
-        Log.d(TAG, "Music: the screen's photo goes to the editor for its description")
-        val failuresAt = ShareMediaQueue.failures
-        ShareMediaQueue.start(share.target, listOf(file), keepFiles = true)
-        request(share.target, ShareOpen.NEW)
-        // The page couldn't take it: the editor doesn't have it (♪ and Share would count on it), and
-        // is loaded again for the share as when the music is removed. Watched while the share's on the screen.
-        activity.lifecycleScope.launch {
-            snapshotFlow { ShareMediaQueue.failures > failuresAt || Shared.share !== share }.first { it }
-            if (Shared.share !== share || share.early != file.name) return@launch
-            Log.w(TAG, "Music: the editor didn't take the screen's photo")
-            share.early = null
-            ShareMediaQueue.prepare(share.target)
-            request(share.target, ShareOpen.PRELOAD)
-        }
-        val first = activity.lifecycleScope.async { StoryMusic.caption() }
-        share.firstCaption = first
-        share.description = activity.lifecycleScope.async {
-            first.await()?.let { caption ->
-                StoryMusic.description(caption) {
-                    this@NativeShareController.share === share && (share.early == file.name || share.staged == file.name)
-                }
-            }
-        }
-    }
-
-    // The photo Facebook's editor holds as the story itself (a story of one photo): the music
-    // picker's, or the one put in as the screen opened, while nothing's drawn on it, no song is chosen
-    // for it (kept from before takeOver: this editor hasn't got it) and once the editor has taken it
-    // (before that, the editor takes the share as before).
-    private fun NativeShare.inEditor(): String? =
-        if (!single) null else staged ?: early?.takeIf { asShared(0) && musics[0] == null && !ShareMediaQueue.pending(target) }
-
-    // Before the editor is used: the description's first ask done with its Alternative text panel
-    // (closed by the page once Facebook answers, within seconds), or given up while the panel isn't
-    // open yet (the editor not showing the story yet).
-    private suspend fun NativeShare.captionDone() {
-        val first = firstCaption ?: return
-        if (!StoryMusic.captionPanel) first.cancel()
-        withTimeoutOrNull(CAPTION_DONE_MS) { first.result() }
-    }
+    // The photo Facebook's editor holds as the story itself: the music picker's, in a story of one photo.
+    private fun NativeShare.inEditor(): String? = if (single) staged else null
 
     /** Share (or Post) pressed: the notification permission asked for first, where it's missing. */
     fun onShare() {
@@ -388,7 +328,7 @@ internal class NativeShareController(
             val shown = share.inEditor() != null || share.staged != null
             Shared.withFacebook = true
             this.share = null
-            if (shown) activity.lifecycleScope.launch { share.captionDone(); request(share.target, ShareOpen.REUSE) }
+            if (shown) request(share.target, ShareOpen.REUSE)
             return
         }
         hand(share, auto = false)
@@ -396,19 +336,18 @@ internal class NativeShareController(
 
     /**
      * The music picker (♪) on page [page]'s photo: Facebook adds music only to a story in its editor,
-     * so the photo (its texts drawn on) goes there out of sight first, then its music panel is opened
-     * (StoryMusic). Another photo there already (a story of several): the editor is loaded again for
-     * this one, and a song this photo has is put in again. Songs for the photo come after the panel
-     * opens (StoryMusic.photoSongs), from its description: the one asked for as the screen opened for
-     * the first photo (the editor's still the same when nothing's been drawn on it), else asked for
-     * here before the panel opens (StoryMusic.caption, StoryMusic.description).
+     * so the photo (its texts drawn on) goes there out of sight
+     * first, then its music panel is opened (StoryMusic). Another photo there already (a story of
+     * several): the editor is loaded again for this one, and a song this photo has is put in again.
+     * Songs for the photo come after the panel opens (StoryMusic.photoSongs), from its description,
+     * first asked for before the panel opens (StoryMusic.caption, StoryMusic.description).
      */
     fun onMusic(page: Int) {
         val share = share ?: return
         share.musicPage = page
         if (share.stagedPage == page) return
         share.musicReady = false
-        val again = share.staged != null || share.early != null
+        val again = share.staged != null
         // How long each step takes, from the tap (the phone's log: where a slow list waited).
         val tapped = System.currentTimeMillis()
         fun since() = System.currentTimeMillis() - tapped
@@ -420,35 +359,23 @@ internal class NativeShareController(
                 share.musicReady = null
                 return@launch
             }
-            // The editor has had this very photo since the screen opened: kept. Otherwise the first
-            // photo's description, once written, is still its own (texts drawn on it since).
-            val kept = share.early == file.name
-            share.early = null
-            val known = share.description?.takeIf { page == 0 && it.isCompleted }?.result()
-            if (!kept) share.description?.cancel()
             share.staged = file.name
             share.stagedPage = page
             val failuresAt = ShareMediaQueue.failures
-            if (!kept) {
-                if (known == null) StoryMusic.clearPhoto()
-                ShareMediaQueue.start(share.target, listOf(file), keepFiles = true)
-                request(share.target, if (again) ShareOpen.NEW else ShareOpen.STAGE)
-            }
+            StoryMusic.clearPhoto()
+            ShareMediaQueue.start(share.target, listOf(file), keepFiles = true)
+            request(share.target, if (again) ShareOpen.NEW else ShareOpen.STAGE)
             // Not opened, or the page couldn't take the photo (then nothing opens: the picker waited
             // 2 minutes for it, the phone 2026-12-18): the picker says music isn't available now
             // (Edit in Facebook is the way).
             val ready = unlessPageFails(failuresAt) {
-                val caption = when {
-                    kept -> share.firstCaption.result()
-                    known == null -> StoryMusic.caption()
-                    else -> null
-                }
+                val caption = StoryMusic.caption()
                 (StoryMusic.open() && (share.music?.let { StoryMusic.apply(it.songStart()) } ?: true)) to caption
             }
             val caption = ready?.second
             val open = ready?.first == true
             Log.d(TAG, "Music: Facebook's panel ${if (open) "open" else if (ready == null) "didn't open: the page didn't take the photo" else "didn't open"} " +
-                "after ${since()} ms (photo kept: $kept)")
+                "after ${since()} ms")
             if (share.stagedPage == page) share.musicReady = if (open) true else null
             if (!open) return@launch
             val wanted = { this@NativeShareController.share === share && share.stagedPage == page }
@@ -457,11 +384,8 @@ internal class NativeShareController(
             // log, 2026-12-11), for a photo that shows one.
             val holidays = withContext(Dispatchers.IO) { Holidays.on() + Holidays.takenOn(share.files[page].file)?.let(Holidays::on).orEmpty() }
             if (wanted()) launch { StoryMusic.askHolidays(holidays) }
-            val description = when {
-                kept -> share.description.result()
-                known != null -> known
-                else -> caption?.let { StoryMusic.description(it, wanted) }
-            }
+            // One that didn't come in time, or isn't written yet, is asked for again behind the songs.
+            val description = StoryMusic.description(caption.orEmpty(), wanted)?.ifEmpty { null }
             Log.d(TAG, "Music: the photo's description ${if (description != null) "read" else "not read"} after ${since()} ms")
             // What's written on it: the songs' first search.
             val texts = share.texts[page].map { it.text }
@@ -548,20 +472,15 @@ internal class NativeShareController(
     // loaded again for the first.
     private fun hand(share: NativeShare, auto: Boolean) {
         val inEditor = share.inEditor()
-        // An editor with another photo in it (or this one, texts drawn on it since) is loaded again.
-        val reload = share.staged != null || (share.early != null && !ShareMediaQueue.pending(share.target))
-        share.early = null
+        // An editor with another photo in it is loaded again.
+        val reload = share.staged != null
         if (inEditor != null) {
-            activity.lifecycleScope.launch {
-                share.captionDone()
-                if (this@NativeShareController.share !== share) return@launch
-                Shared.startsAtShare = Posting.starts
-                Shared.failuresAtShare = ShareMediaQueue.failures
-                ShareMediaQueue.start(share.target, emptyList(), auto = true, pressOnly = inEditor,
-                    altTexts = mapOf(inEditor to share.altTexts[0]), aiLabel = share.aiLabel)
-                request(share.target, ShareOpen.STAGE)
-                sent(share)
-            }
+            Shared.startsAtShare = Posting.starts
+            Shared.failuresAtShare = ShareMediaQueue.failures
+            ShareMediaQueue.start(share.target, emptyList(), auto = true, pressOnly = inEditor,
+                altTexts = mapOf(inEditor to share.altTexts[0]), aiLabel = share.aiLabel)
+            request(share.target, ShareOpen.STAGE)
+            sent(share)
             return
         }
         activity.lifecycleScope.launch {
@@ -644,16 +563,6 @@ internal class NativeShareController(
         }
     }
 }
-
-// A description job's answer: null when there's none, or it was cancelled (by an activity gone).
-private suspend fun Deferred<String?>?.result(): String? =
-    if (this == null || isCancelled) null
-    else try {
-        await()
-    } catch (e: CancellationException) {
-        currentCoroutineContext().ensureActive()
-        null
-    }
 
 // How many postings a sent share makes: each photo of a story is a story of its own; the feed's is one post.
 private val NativeShare.expected get() = if (target == ShareTarget.STORY) files.size else 1

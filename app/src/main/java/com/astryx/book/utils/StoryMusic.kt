@@ -343,44 +343,39 @@ object StoryMusic {
      * of ..."): its Alternative text panel opened, which asks Facebook for it, and closed again
      * (story_music.js caption). Asked before the music panel opens: with that open, the tool does
      * nothing. Null when the editor never showed the story ([OPEN_TRIES]) or no caption came within
-     * [CAPTION_MS] of asking. [again]: Facebook's request for it sent again instead (story_music.js
-     * captionAgain), after the panel has asked once.
+     * [FIRST_CAPTION_MS] of asking: the panel is then closed, so the songs don't wait for it.
+     * [again]: Facebook's request for it sent again instead (story_music.js captionAgain), after the
+     * panel has asked once; given [CAPTION_MS], the songs already showing.
      */
     suspend fun caption(again: Boolean = false): String? {
         if (again && call("captionAgain", focus = false) != "asking") return null
         val started = System.currentTimeMillis()
         var askedAt = 0L
-        try {
-            repeat(OPEN_TRIES * (OPEN_RETRY_MS / CAPTION_POLL_MS).toInt()) {
-                val state = callJson("caption", focus = false)?.let { runCatching { JSONObject(it) }.getOrNull() }
-                when (state?.optString("state")) {
-                    // Timed (the phone's log): the editor's tool usable, then Facebook's answer.
-                    "done" -> return state.optString("caption").also {
-                        lastCaption = it
-                        Log.d(TAG, "Music: the photo's caption: \"$it\" (after ${System.currentTimeMillis() - started} ms)")
+        repeat(OPEN_TRIES * (OPEN_RETRY_MS / CAPTION_POLL_MS).toInt()) {
+            val state = callJson("caption", focus = false)?.let { runCatching { JSONObject(it) }.getOrNull() }
+            when (state?.optString("state")) {
+                // Timed (the phone's log): the editor's tool usable, then Facebook's answer.
+                "done" -> return state.optString("caption").also {
+                    lastCaption = it
+                    Log.d(TAG, "Music: the photo's caption: \"$it\" (after ${System.currentTimeMillis() - started} ms)")
+                }
+                "busy" -> return null
+                "asking" -> {
+                    val now = System.currentTimeMillis()
+                    if (askedAt == 0L) askedAt = now.also {
+                        if (!again) Log.d(TAG, "Music: the editor's Alternative text tool usable after ${now - started} ms")
                     }
-                    "busy" -> return null
-                    "asking" -> {
-                        val now = System.currentTimeMillis()
-                        if (askedAt == 0L) askedAt = now.also {
-                            captionPanel = true
-                            if (!again) Log.d(TAG, "Music: the editor's Alternative text tool usable after ${now - started} ms")
-                        }
-                        else if (now - askedAt > CAPTION_MS) return null.also { Log.d(TAG, "Music: no caption for the photo") }
+                    else if (now - askedAt > if (again) CAPTION_MS else FIRST_CAPTION_MS) {
+                        if (!again) call("closeCaption", focus = false)
+                        Log.d(TAG, "Music: no caption for the photo in ${now - askedAt} ms")
+                        return null
                     }
                 }
-                delay(CAPTION_POLL_MS)
             }
-            return null
-        } finally {
-            if (askedAt != 0L) captionPanel = false
+            delay(CAPTION_POLL_MS)
         }
+        return null
     }
-
-    /** Whether [caption] has the editor's Alternative text panel open for the caption (until Facebook answers). */
-    @Volatile
-    var captionPanel = false
-        private set
 
     /**
      * The songs for the photo [caption] describes, under [PHOTO]: its concepts' searches and tags
@@ -498,10 +493,13 @@ object StoryMusic {
     // How long a search's songs are waited for (apply), and how far Facebook's start may be from the
     // one chosen before the clip is moved.
     private const val SEARCH_MS = 20_000L
-    // The photo's caption, asked for this often, given this long once asked; each tag's songs, this long.
-    private const val CAPTION_POLL_MS = 500L
+    // The photo's caption, looked for this often, given this long once asked (the first ask, which the
+    // songs wait for: 5 s is the most they may take, docs/decisions/0009), and asked for again this
+    // long after an answer; each tag's songs, this long.
+    private const val CAPTION_POLL_MS = 100L
+    private const val FIRST_CAPTION_MS = 2_000L
     private const val CAPTION_MS = 10_000L
-    private const val CAPTION_AGAIN_MS = 500L
+    private const val CAPTION_AGAIN_MS = 700L
     private const val CAPTION_WAIT_MS = 90_000L
     private const val ANSWER_MS = 15_000L
     private const val ANSWER_POLL_MS = 200L

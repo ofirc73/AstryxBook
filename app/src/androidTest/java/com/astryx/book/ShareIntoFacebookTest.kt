@@ -197,8 +197,8 @@ class ShareIntoFacebookTest {
         assertEquals(NativeShare.Phase.SENDING, shared.phase)
     }
 
-    // Created again with a song chosen for a story's one photo: Facebook's editor, loaded again, has the
-    // photo but not the song, so Share hands both over instead of only pressing its Share.
+    // Created again with a song chosen for a story's one photo: Facebook's editor, loaded again, has
+    // neither, so Share hands both over instead of only pressing its Share.
     @Test
     fun aStorysSong_goesAlong_afterTheActivityIsCreatedAgain() {
         share("ShareToStory", photo("song.png"), edit = false)
@@ -206,9 +206,7 @@ class ShareIntoFacebookTest {
         val song = Song("7", "Sunshine", "Lesley Gore", "", 94_000)
         app.onActivity { shared.music = MusicChoice(song, targetMs = 12_000, startMs = 12_000) }
         createAgain()
-        assertTrue("the photo wasn't offered to the new editor", app.waitFor { shared.early != null })
-        // The editor has the photo (no login here: its page may never take it).
-        while (ShareMediaQueue.pending(ShareTarget.STORY)) ShareMediaQueue.take(ShareTarget.STORY)
+        assertTrue("the new editor wasn't made ready", app.waitFor { ShareMediaQueue.preparing(ShareTarget.STORY) })
         app.onActivity { it.nativeShare.onShare() }
         assertTrue(app.waitFor { ShareMediaQueue.auto })
         assertEquals("the song didn't go along", mapOf(shared.files[0].name to SongStart(song, 12_000)), ShareMediaQueue.songs)
@@ -336,11 +334,11 @@ class ShareIntoFacebookTest {
     }
 
     // A story or feed share shows the app's own share screen first. For a story, Facebook's creator
-    // loads under it meanwhile (its text-story backgrounds skipped) and takes the first photo as
-    // shared, so Facebook writes its description (the songs for the photo) while the screen shows;
-    // the phone stays in portrait (the creator, shown under the screen, doesn't turn it).
+    // loads under it meanwhile (its text-story backgrounds skipped) and is offered no photo: one goes
+    // to Facebook only on ♪, Share or Edit in Facebook (docs/decisions/0009). The phone stays in
+    // portrait (the creator under the screen doesn't turn it).
     @Test
-    fun toYourStory_showsTheShareScreen_withTheCreatorTakingItsPhotoUnderIt() {
+    fun toYourStory_showsTheShareScreen_andOffersFacebookNoPhotoYet() {
         share("ShareToStory", photo("story.png"), edit = false)
         val shared = app.nativeShare()
         assertEquals(ShareTarget.STORY, shared.target)
@@ -349,55 +347,52 @@ class ShareIntoFacebookTest {
         assertTrue("the creator never loaded under the share screen", app.waitFor(20_000) {
             app.layerWebView()?.let { decoded(app.url(it)).contains("/stories/create") } == true
         })
-        assertEquals("the creator wasn't given the first photo for its description", shared.files[0].name, shared.early)
-        assertTrue("the photo's file isn't kept for the share", ShareMediaQueue.keepFiles)
+        assertNoPhotoOffered()
         assertEquals("a background was loaded under the share screen", 204, app.clientAnswer(app.layerWebView()!!, BACKGROUND)?.statusCode)
         assertEquals("the creator under the share screen let the phone turn", ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT,
             app.onActivity { it.requestedOrientation })
     }
 
-    // The editor took the photo as the screen opened: Share with nothing drawn on it only presses
-    // Facebook's Share there (with its alternative text); with a text drawn on it, the drawn photo is
-    // handed over instead (the editor loaded again for it).
+    private fun assertNoPhotoOffered() {
+        assertTrue("the story's creator isn't made ready", ShareMediaQueue.preparing(ShareTarget.STORY))
+        assertFalse("a photo was offered to Facebook before \u266A or Share", ShareMediaQueue.pending(ShareTarget.STORY))
+    }
+
+    // The photo goes to Facebook on Share, not before: as shared, or drawn with its text.
     @Test
-    fun aStoryWhoseEditorTookItsPhoto_isOnlyPressedOnShare_unlessATextWasDrawnOnIt() {
+    fun aStorysPhoto_goesToFacebook_onlyOnShare() {
         for (text in listOf("", "Hi")) {
             share("ShareToStory", photo("story.png"), edit = false)
             val shared = app.nativeShare()
             assertTrue("the creator never loaded under the share screen", app.waitFor(20_000) { app.layerWebView() != null })
-            // As the editor's page takes it.
-            assertEquals(shared.early, ShareMediaQueue.take(ShareTarget.STORY)?.name)
+            assertNoPhotoOffered()
             app.onActivity {
                 shared.texts[0] = if (text.isEmpty()) emptyList() else listOf(StoryTextLayer(text))
                 shared.altTexts[0] = "A test photo"
                 it.nativeShare.onShare()
             }
-            if (text.isEmpty()) {
-                assertTrue({ "Share didn't only press the editor's photo (pressOnly ${ShareMediaQueue.pressOnly})" },
-                    app.waitFor(15_000) { ShareMediaQueue.auto && ShareMediaQueue.pressOnly == shared.files[0].name })
-                assertEquals("A test photo", ShareMediaQueue.altTexts[shared.files[0].name])
-            } else {
-                assertTrue("the photo with its text wasn't handed over", app.waitFor {
-                    ShareMediaQueue.auto && ShareMediaQueue.pressOnly == null && ShareMediaQueue.pending(ShareTarget.STORY)
-                })
-                assertTrue("the photo went without its text drawn on it", ShareMediaQueue.take(ShareTarget.STORY)?.name?.endsWith("_text.jpg") == true)
-            }
+            assertTrue("the photo wasn't handed over", app.waitFor(15_000) {
+                ShareMediaQueue.auto && ShareMediaQueue.pressOnly == null && ShareMediaQueue.pending(ShareTarget.STORY)
+            })
+            val name = ShareMediaQueue.take(ShareTarget.STORY)!!.name
+            if (text.isEmpty()) assertEquals("the photo didn't go as shared", shared.files[0].name, name)
+            else assertTrue("the photo went without its text drawn on it", name.endsWith("_text.jpg"))
+            assertEquals("A test photo", ShareMediaQueue.altTexts[name])
             app.onActivity { it.nativeShare.onCancel() }
             ShareMediaQueue.clear()
         }
     }
 
-    // ♪ on the photo the editor took as the screen opened: the same editor and photo, not loaded again.
+    // ♪ gives the photo to the editor loaded as the screen opened, which isn't loaded again.
     @Test
-    fun theMusicPicker_keepsThePhotoTheEditorTookAsTheScreenOpened() {
+    fun theMusicPicker_usesTheEditorLoadedAsTheScreenOpened() {
         share("ShareToStory", photo("story.png"), edit = false)
         val shared = app.nativeShare()
         assertTrue("the creator never loaded under the share screen", app.waitFor(20_000) { app.layerWebView() != null })
+        assertNoPhotoOffered()
         val layer = app.layerWebView()
-        val id = ShareMediaQueue.id
         app.onActivity { it.nativeShare.onMusic(0) }
         assertTrue("the photo isn't the music picker's", app.waitFor { shared.staged == shared.files[0].name })
-        assertEquals("the photo was given to the editor again", id, ShareMediaQueue.id)
         assertTrue("the editor was loaded again", app.layerWebView() === layer)
     }
 
