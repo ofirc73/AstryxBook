@@ -45,4 +45,5 @@ Proposed by Claude, decided by Ofir:
 
 - Decision: Ofir, choosing option (1) on 2026-12-22.
 - Reasoning: proposed by Claude: nothing is lost and there's nothing to answer. Ofir's own reason:
-  TODO (Ofir).
+  none on record beyond Claude's recommendation, which Ofir took as proposed (asked on 2026-12-22;
+  Ofir didn't remember one, and had Claude fill this in from the conversation).
