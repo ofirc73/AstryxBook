@@ -3610,3 +3610,12 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `feed_anAutoShare_ofTheSamePhotoTwice_isPosted`), `NativeShareTest`; the live check
   `aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost` shares three photos now.
   Found in the same audit, never seen to post an incomplete post.
+- 2026-12-22: **two different photos of the same size count as two.** The wait above told photos
+  apart by their size, so the same photo shared twice made one preview; two different photos with
+  the same byte size counted as one too, and Post could go out with the last still loading. Files of
+  one size are now compared byte for byte, a few MB at a time (nothing is read when the sizes
+  differ), and one that can't be read counts as its own photo: the share then fails rather than
+  posts early. Files: `share_media.js` (`photosGiven`, `sameBytes`, `whenPreviewed`). Testing:
+  `ShareMediaJsTest` (`feed_anAutoShare_postsOnlyOnceEveryPhotoShows` now has two different photos
+  of one size; the fake bridge's `fill`); no live check: it's the script's own counting, which
+  doesn't depend on Facebook's page. Found re-checking the audit's fixes, never seen on a phone.

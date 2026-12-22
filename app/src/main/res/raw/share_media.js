@@ -143,13 +143,36 @@
     });
     return pictures.length;
   }
-  // The photos given to the page: how many previews they make (the same photo twice makes one: told
-  // by its size), and the images that were on the page before them.
+  // The photos given to the page: how many previews they make (the same photo twice makes one), and
+  // the images that were on the page before them. Two files are the same photo only when their bytes
+  // are: different photos can have one size, and told apart by size they counted as one, so Post went
+  // out with the last still loading. count is null until the files are compared; one that can't be
+  // read counts as a photo of its own (a share then fails rather than posts early).
   var given = null;
   function photosGiven(files) {
-    var sizes = [];
-    for (var i = 0; i < files.length; i++) if (sizes.indexOf(files[i].size) === -1) sizes.push(files[i].size);
-    return { count: sizes.length, before: previews() };
+    var photos = { count: null, before: previews() };
+    var kept = [];
+    files.reduce(function (done, file) {
+      return done.then(function () {
+        return kept.reduce(function (found, other) {
+          return found.then(function (same) { return same || (other.size === file.size && sameBytes(other, file, 0)); });
+        }, Promise.resolve(false)).then(function (same) { if (!same) kept.push(file); });
+      });
+    }, Promise.resolve()).then(function () { photos.count = kept.length; },
+      function () { photos.count = files.length; });
+    return photos;
+  }
+  // Whether two files of one size hold the same bytes, read a piece at a time from [at] (only files
+  // of one size are read: a video's whole bytes would fill the page's memory).
+  var COMPARE_PIECE = 4 * 1024 * 1024;
+  function sameBytes(a, b, at) {
+    if (at >= a.size) return Promise.resolve(true);
+    var end = at + COMPARE_PIECE;
+    return Promise.all([a.slice(at, end).arrayBuffer(), b.slice(at, end).arrayBuffer()]).then(function (pieces) {
+      var x = new Uint8Array(pieces[0]), y = new Uint8Array(pieces[1]);
+      for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+      return sameBytes(a, b, end);
+    });
   }
   // done(true) once every photo of [photos] (photosGiven) shows its preview; done(false) when none
   // came for ADDING_MS, or not all within ADDING_MOST_MS (the app gives a share up after 2 minutes,
@@ -162,7 +185,7 @@
     var shown = 0;
     (function check() {
       var now = previewsSince(photos.before);
-      if (now >= photos.count) { done(true); return; }
+      if (photos.count !== null && now >= photos.count) { done(true); return; }
       if (now > shown) { shown = now; last = Date.now(); }
       if (Date.now() - last > ADDING_MS || Date.now() - started > ADDING_MOST_MS) { done(false); return; }
       setTimeout(check, 250);
