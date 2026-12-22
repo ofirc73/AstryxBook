@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import android.util.Log
@@ -707,8 +706,9 @@ class LiveFacebookCanaryTest {
         // A text of several lines, Hebrew and emoji in it, as the owner's that failed (2026-12-20):
         // Facebook's box (Lexical) must hold it once, in order (share_media.js typeCaption).
         val caption = "Astryxbook live check \uD83D\uDCA6\n\nשבוע טוב!\n\n\uD83C\uDF40\uD83C\uDF3B"
-        shareFromTheShareScreen("ShareToFeed") { it.caption = caption }
-        awaitComposerPhotos()
+        // Several photos: Post is found only once Facebook's composer shows every one (whenPreviewed).
+        shareFromTheShareScreen("ShareToFeed", count = SHARED_PHOTOS) { it.caption = caption }
+        awaitComposerPhotos(SHARED_PHOTOS)
         assertTrue({ "share_media.js never found the composer's Post ready (postButton; ${pageShape()})" }, app.waitFor(60_000) {
             wouldPress(app.mainWebView()) == "Post"
         })
@@ -2529,7 +2529,6 @@ class LiveFacebookCanaryTest {
         // fetches it and writes it to Downloads as it arrives (DownloadBridge.downloadUrl): the
         // server's answer (a video, from a media server, over https) and the app's log of the saved
         // size say it worked. The file is removed after.
-        assumeTrue("Downloads are MediaStore's from Android 10", Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         openPlayingReel()
         val since = System.currentTimeMillis() / 1000 - 1
         val saves = logLines("Astryxbook").count { it.startsWith("Download saved:") }

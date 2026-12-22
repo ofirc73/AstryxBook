@@ -1,11 +1,9 @@
 package com.astryx.book
 
-import android.os.Build
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.eepiemi.materialbook.utils.jsBridge.DownloadBridge
 import org.junit.Assert.assertEquals
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.InputStream
@@ -38,8 +36,6 @@ class SaveToDownloadsTest {
 
     @Test
     fun aVideoBiggerThanTheAppsMemory_isWrittenToDownloads() {
-        // MediaStore's Downloads collection (Android 10+); before it the file goes straight to the folder.
-        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         val size = Runtime.getRuntime().maxMemory() + 64L * 1024 * 1024
         val since = System.currentTimeMillis() / 1000 - 1
         DownloadBridge(context).save(Generated(size), "video/mp4", "mp4")

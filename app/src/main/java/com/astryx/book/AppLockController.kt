@@ -1,9 +1,5 @@
 package com.astryx.book
-import android.app.Activity
-import android.app.KeyguardManager
-import android.os.Build
 import android.os.SystemClock
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricPrompt
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -28,7 +24,7 @@ val LocalAppLocked = compositionLocalOf { false }
  * for the fingerprint/face or the screen lock. The page keeps running underneath (PiP and
  * lock-screen audio are unaffected). Locks on every cold start, and on coming back after being
  * out of sight for the setting's grace period (see shouldLockOnReturn). [mode] is the setting
- * (AppLock). Created with the activity: it registers for an activity result.
+ * (AppLock).
  */
 class AppLockController(private val activity: FragmentActivity, private val mode: () -> String) {
 
@@ -40,18 +36,9 @@ class AppLockController(private val activity: FragmentActivity, private val mode
     // The screen turned off with "Lock when the screen turns off" on (MainActivity's
     // screenOffReceiver).
     var lockOnNextStart = false
-    // The prompt (or the screen-lock confirmation, which is an activity of its own) is up:
-    // the stop/start it causes doesn't count as leaving the app.
+    // The prompt is up: the stop/start it can cause doesn't count as leaving the app.
     private var isAuthenticating = false
     private lateinit var biometricPrompt: BiometricPrompt
-
-    // Android 8.x: the system's screen-lock confirmation (BiometricPrompt's own fallback
-    // there is a fingerprint-only dialog).
-    private val confirmDeviceCredential =
-        activity.registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-            isAuthenticating = false
-            if (result.resultCode == Activity.RESULT_OK) isLocked = false
-        }
 
     /** From the activity's onCreate: sets up the prompt and locks a cold start. */
     fun onCreate() {
@@ -86,24 +73,12 @@ class AppLockController(private val activity: FragmentActivity, private val mode
         }
         isAuthenticating = true
         val title = activity.getString(R.string.app_lock_prompt_title, activity.getString(R.string.app_name))
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            biometricPrompt.authenticate(
-                BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(title)
-                    .setAllowedAuthenticators(AppLock.AUTHENTICATORS)
-                    .build()
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            val intent = activity.getSystemService(KeyguardManager::class.java)
-                ?.createConfirmDeviceCredentialIntent(title, null)
-            if (intent == null) {
-                isAuthenticating = false
-                isLocked = false
-            } else {
-                confirmDeviceCredential.launch(intent)
-            }
-        }
+        biometricPrompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setAllowedAuthenticators(AppLock.AUTHENTICATORS)
+                .build()
+        )
     }
 
     /** From onStart: locks again after the grace period, or after the screen went off. */

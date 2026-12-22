@@ -448,7 +448,6 @@ class MainActivityPipTest {
     @Test
     fun afterARendererCrash_pipWorksOnTheNewWebView() {
         // A lost renderer replaces the WebView (RendererRecovery); the PiP effects must follow it.
-        assumeTrue(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
         loadReelPage()
         val first = app.mainWebView()
         instrumentation.runOnMainSync { first.webViewRenderProcess?.terminate() }

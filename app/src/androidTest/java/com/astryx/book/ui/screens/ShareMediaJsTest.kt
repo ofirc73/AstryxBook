@@ -191,7 +191,7 @@ class ShareMediaJsTest {
         h.eval("var p1 = document.createElement('img'); p1.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; document.body.appendChild(p1); 1")
         Thread.sleep(600)
         assertEquals("true", h.eval("!!document.getElementById('astryx-share-adding')"))
-        h.eval("var p2 = document.createElement('img'); p2.src = 'data:image/gif;base64,R0lGODlhAQABAAAAACw='; document.body.appendChild(p2); 1")
+        h.eval("var p2 = document.createElement('img'); p2.src = 'data:image/gif;base64,R0lGODlhAgABAAAAACw='; document.body.appendChild(p2); 1")
         assertTrue(h.waitFor("!document.getElementById('astryx-share-adding')"))
     }
 
@@ -409,6 +409,45 @@ class ShareMediaJsTest {
         assertEquals("Post tapped before the photo's preview showed", "true", h.eval("window.__photoFirst"))
         assertTrue(h.calls(), h.waitFor("window.__calls.indexOf('finished:feed') >= 0"))
         assertTrue("Post wasn't the app's own tap: ${h.calls()}", h.calls().contains("tap:feed"))
+    }
+
+    // Several photos, their previews coming one by one, one of them drawn twice: Post waits for the
+    // last. It waited for any one picture on the page, and a post could go out without the others.
+    @Test
+    fun feed_anAutoShare_postsOnlyOnceEveryPhotoShows() {
+        val h = autoComposer()
+        // A picture on the page before the photos isn't one of theirs.
+        h.eval("window.__noPreview = true; __preview('before');")
+        h.files(Triple("0_a.jpg", "image/jpeg", 5), Triple("1_b.jpg", "image/jpeg", 6), Triple("2_c.jpg", "image/jpeg", 7))
+        h.run("feed", AUTO)
+        assertTrue("the composer never got the photos", h.waitFor("!!window.__got", 8000))
+        h.eval("__preview('one'); __preview('one'); __preview('two');")
+        // Past the wait for the page to take the photos (TAKE_MS, 5 s) and Post found ready.
+        Thread.sleep(9000)
+        assertEquals("posted without the last photo (${h.calls()})", "0", h.eval("window.__posted"))
+        h.eval("__preview('three');")
+        assertTrue({ "Post was never tapped (${h.calls()})" }, h.waitFor("window.__posted === 1", 15_000))
+    }
+
+    @Test
+    fun feed_anAutoShare_whosePhotosDontAllShow_failsWithoutPosting() {
+        val h = autoComposer()
+        h.eval("window.__noPreview = true;")
+        h.files(Triple("0_a.jpg", "image/jpeg", 5), Triple("1_b.jpg", "image/jpeg", 6))
+        h.run("feed", "$AUTO window.__astryxShareAddingMs = 2000;")
+        assertTrue("the composer never got the photos", h.waitFor("!!window.__got", 8000))
+        h.eval("__preview('one');")
+        assertTrue({ "the share didn't fail (${h.calls()})" }, h.waitFor("window.__calls.indexOf('failed:feed:photosNotShown') >= 0", 15_000))
+        assertEquals("0", h.eval("window.__posted"))
+    }
+
+    // The same photo picked twice makes one picture: both are in, and it's posted.
+    @Test
+    fun feed_anAutoShare_ofTheSamePhotoTwice_isPosted() {
+        val h = autoComposer()
+        h.files(Triple("0_a.jpg", "image/jpeg", 5), Triple("1_a.jpg", "image/jpeg", 5))
+        h.run("feed", AUTO)
+        assertTrue({ "Post was never tapped (${h.calls()})" }, h.waitFor("window.__posted === 1", 15_000))
     }
 
     // A text of several lines (the owner's phone, 2026-12-20: Hebrew lines, a blank line between, emoji):
@@ -850,7 +889,8 @@ class ShareMediaJsTest {
         // feed_posting.js tells apart (stubbed here: Post by its id). The box is an editable box that,
         // like Facebook's Lexical editor, puts its own text back unless the app has focused the page
         // (the bridge's "focus"; never with window.__noFocus). A file given shows its preview a
-        // moment later; Post records the press (window.__posted) and whether the preview was in.
+        // moment later (never with window.__noPreview: __preview(name) then adds one); Post records the
+        // press (window.__posted) and whether the preview was in.
         const val AUTO_COMPOSER_PAGE =
             "<div id='top' style='display:flex;justify-content:space-between;height:48px'>" +
                 "<div role='button' aria-label='Back' style='width:48px'>&lt;</div>" +
@@ -868,7 +908,9 @@ class ShareMediaJsTest {
                 "    box.dispatchEvent(new Event('input', { bubbles: true })); }); });" +
                 "window.__astryxFeedPosting = { posting: false, isPostButton: function (b) { return b.id === 'post'; } };" +
                 "document.getElementById('in').addEventListener('change', function () {" +
-                "  setTimeout(function () { document.getElementById('previews').innerHTML = \"$PREVIEW\"; }, 300); });" +
+                "  if (!window.__noPreview) setTimeout(function () { document.getElementById('previews').innerHTML = \"$PREVIEW\"; }, 300); });" +
+                "window.__preview = function (name) { var i = document.createElement('img');" +
+                "  i.src = 'data:image/png;name=' + name + ';base64,AA=='; document.getElementById('previews').appendChild(i); };" +
                 "document.getElementById('post').addEventListener('click', function () { window.__posted++;" +
                 "  window.__photoFirst = !!document.querySelector('#previews img');" +
                 "  window.__astryxFeedPosting.posting = true; });</script>"

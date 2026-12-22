@@ -30,7 +30,7 @@ extensions.configure<ApplicationExtension> {
 
     defaultConfig {
         applicationId = "com.astryx.book"
-        minSdk = 26
+        minSdk = 29
         targetSdk = 36
 
         // CI passes -PversionNameOverride=<tag-without-v> from the resolved

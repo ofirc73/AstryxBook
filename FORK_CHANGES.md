@@ -88,6 +88,13 @@ rewritten to the new one, keeping its schedule.
   half-works; it now says so when it starts and offers the WebView's Play Store page (Update /
   Not now, once per start). Older WebViews aren't otherwise supported. Covered by
   `WebViewVersionTest`.
+- 2026-12-22: **the app needs Android 10 (API level 29) or newer**, up from 8.0. A phone on Android 8
+  or 9 keeps the version it has and gets no more updates. Downloads failed there (the app never asked
+  for the storage permission). Gone with them: that permission, the old way to save a download
+  (`DownloadBridge.kt`), app lock's screen-lock confirmation for Android 8 (`AppLockController.kt`,
+  `AppLock.kt`), and the signing check's lines for API 26 to 28 (`check-release-signer.sh`). Decision:
+  docs/decisions/0008. Testing: the version checks the instrumented tests no longer need are out; no
+  test or live check of its own, as nothing changes on Android 10 and newer.
 
 ## Default behavior changes
 
@@ -3556,3 +3563,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aStorysSong_goesAlong_afterTheActivityIsCreatedAgain`,
   `aFeedShareHandedOver_isOfferedToThePageOfTheActivityCreatedAgain`). The feed share was found while
   fixing the audit's; none seen on a phone; no live check, for the same reasons.
+- 2026-12-22: **a feed post from the share screen goes out only with every photo in it.** The app
+  pressed Post once any one picture showed in Facebook's composer, and after 30 s without any. Now it
+  waits for each photo's preview, as long as they keep coming (30 s for the next, 90 s in all), and
+  otherwise says Facebook's page didn't take the files, posting nothing. Files: `share_media.js`
+  (`whenPreviewed`, `photosGiven`), `NativeShareScreen.kt` (`photosNotShown`). Testing:
+  `ShareMediaJsTest` (`feed_anAutoShare_postsOnlyOnceEveryPhotoShows`,
+  `feed_anAutoShare_whosePhotosDontAllShow_failsWithoutPosting`,
+  `feed_anAutoShare_ofTheSamePhotoTwice_isPosted`), `NativeShareTest`; the live check
+  `aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost` shares three photos now.
+  Found in the same audit, never seen to post an incomplete post.

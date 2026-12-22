@@ -7,7 +7,7 @@
 # Environment (passwords through apksigner's env: form, never on its command line, where any
 # process on the machine could read them):
 #   KEYSTORE, KEY_ALIAS, KEYSTORE_PASSWORD, KEY_PASSWORD
-#       The release key (K0, RSA 2048). It signs the v2 and v3.0 blocks: Android 8.0 to 12L check
+#       The release key (K0, RSA 2048). It signs the v2 and v3.0 blocks: Android 10 to 12L check
 #       only it, for as long as the app supports them.
 #   ROTATED_KEYSTORE, ROTATED_KEYSTORE_PASSWORD   (optional)
 #       The rotated key (K3, RSA 4096, issue 263's phase 1), one key in a PKCS12 keystore whose

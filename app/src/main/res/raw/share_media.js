@@ -128,14 +128,47 @@
 
   // A note over the composer while Facebook prepares the shared photos (it resizes each one and
   // draws its preview, a few seconds for a phone's full-size photo), until their previews are
-  // all there or ADDING_MS. The previews are data: images, so this works in any language. Its
-  // text comes from the app (window.__astryxShareAdding).
-  var ADDING_MS = 30000;
+  // all there or no more come (whenPreviewed). Its text comes from the app (window.__astryxShareAdding).
   var ADDING_ID = 'astryx-share-adding';
-  function previewCount() {
-    return document.querySelectorAll('img[src^="data:image"]').length;
+  // The previews are data: images, so this works in any language.
+  function previews() {
+    return Array.prototype.slice.call(document.querySelectorAll('img[src^="data:image"]'));
   }
-  function showAdding(count, before) {
+  // How many photos show, those images aside that were on the page [before]. Told apart by their
+  // pictures: the composer can show one photo twice.
+  function previewsSince(before) {
+    var pictures = [];
+    previews().forEach(function (image) {
+      if (before.indexOf(image) === -1 && pictures.indexOf(image.src) === -1) pictures.push(image.src);
+    });
+    return pictures.length;
+  }
+  // The photos given to the page: how many previews they make (the same photo twice makes one: told
+  // by its size), and the images that were on the page before them.
+  var given = null;
+  function photosGiven(files) {
+    var sizes = [];
+    for (var i = 0; i < files.length; i++) if (sizes.indexOf(files[i].size) === -1) sizes.push(files[i].size);
+    return { count: sizes.length, before: previews() };
+  }
+  // done(true) once every photo of [photos] (photosGiven) shows its preview; done(false) when none
+  // came for ADDING_MS, or not all within ADDING_MOST_MS (the app gives a share up after 2 minutes,
+  // NATIVE_SHARE_SEND_MS: one posted after that was said to have failed).
+  var ADDING_MS = window.__astryxShareAddingMs || 30000; // tests shorten it
+  var ADDING_MOST_MS = 90000;
+  function whenPreviewed(photos, done) {
+    var started = Date.now();
+    var last = started;
+    var shown = 0;
+    (function check() {
+      var now = previewsSince(photos.before);
+      if (now >= photos.count) { done(true); return; }
+      if (now > shown) { shown = now; last = Date.now(); }
+      if (Date.now() - last > ADDING_MS || Date.now() - started > ADDING_MOST_MS) { done(false); return; }
+      setTimeout(check, 250);
+    })();
+  }
+  function showAdding(photos) {
     var text = window.__astryxShareAdding;
     if (!text || document.getElementById(ADDING_ID)) return;
     var note = document.createElement('div');
@@ -147,14 +180,7 @@
       'background:rgba(32,33,36,0.92);color:#fff;font:500 14px/20px system-ui,sans-serif;' +
       'text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.3);pointer-events:none;';
     document.body.appendChild(note);
-    var started = Date.now();
-    (function check() {
-      if (previewCount() - before >= count || Date.now() - started > ADDING_MS) {
-        if (note.parentNode) note.parentNode.removeChild(note);
-        return;
-      }
-      setTimeout(check, 250);
-    })();
+    whenPreviewed(photos, function () { if (note.parentNode) note.parentNode.removeChild(note); });
   }
 
   function giveFiles(input, files) {
@@ -199,7 +225,7 @@
   // change, even once its input allows several).
   function answerFileClick(button, files) {
     var rest = [];
-    var before = previewCount();
+    given = photosGiven(files);
     var taken = whenFileClicked(function (input) {
       if (input.multiple) {
         giveFiles(input, files);
@@ -210,7 +236,7 @@
     });
     button.click();
     // The composer opens with the first photo given (before TAKE_MS): the note shows from then.
-    waitFor(taken, TAKE_MS, function (given) { if (given) showAdding(files.length, before); });
+    waitFor(taken, TAKE_MS, function (ok) { if (ok) showAdding(given); });
     setTimeout(function () {
       if (!taken()) { notTaken(taken); return; }
       addOneByOne(rest);
@@ -240,9 +266,9 @@
     }
     HTMLInputElement.prototype.click = answering;
     setTimeout(stop, TAKE_MS);
-    var given = function () { return taken; };
-    given.stop = stop;
-    return given;
+    var clicked = function () { return taken; };
+    clicked.stop = stop;
+    return clicked;
   }
 
   // A click whenFileClicked waited for didn't come: it stops answering now (a tap on the page's
@@ -392,11 +418,13 @@
     })();
   }
 
-  // An auto feed share's last step: the photos' previews in (or ADDING_MS), the text typed, then
-  // a real tap on Post (feed_posting.js sees it and reports the posting). A text that didn't go in
-  // fails the share: never posted without it.
+  // An auto feed share's last step: every photo's preview in, the text typed, then a real tap on
+  // Post (feed_posting.js sees it and reports the posting). A photo that doesn't show, or a text that
+  // didn't go in, fails the share: never posted without them.
   function autoPost() {
-    waitFor(function () { return previewCount() > 0; }, ADDING_MS, function () {
+    whenPreviewed(given, function (shown) {
+      if (replaced()) return;
+      if (!shown) { send({ call: 'failed', reason: 'photosNotShown' }); return; }
       typeCaption(window.__astryxShareCaption, function (typed) {
         if (!typed) { send({ call: 'failed', reason: 'captionNotTyped' }); return; }
         pressWhenReady(postButton, function (button) {

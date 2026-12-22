@@ -1,8 +1,8 @@
 package com.astryx.book.utils
 /**
  * The oldest Android System WebView (Chrome) version the page scripts work on. They use optional
- * chaining (`?.`, Chrome 80), so on an older WebView (Android 8/9 without Play updates, e.g. the
- * stock API 26 emulator image's Chrome 69) most of them fail to parse and the app half-works.
+ * chaining (`?.`, Chrome 80), so on an older WebView (Android 10, from 2019, is older than Chrome 80:
+ * a phone without Play updates can still have one) most of them fail to parse and the app half-works.
  * Not rewritten for older ones by choice (2026-10-08); the app asks for a WebView update instead.
  */
 const val MIN_WEBVIEW_MAJOR = 80

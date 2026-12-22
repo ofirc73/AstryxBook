@@ -78,7 +78,7 @@ user-visible change.
   signing planned in issue 263 edits that script's `EXPECTED` lines in the same PR, and the
   README's "Signing certificate SHA-256" line (users check downloads against it). Two keys sign
   since issue 263's phase 1: the release key (K0, `astryxbook-release.jks`, secrets `KEYSTORE_*`,
-  `KEY_*`) for Android 8.0-12L, and the rotated key (K3, RSA 4096, `astryxbook-rotated.p12`, secrets
+  `KEY_*`) for Android 10-12L, and the rotated key (K3, RSA 4096, `astryxbook-rotated.p12`, secrets
   `ROTATED_KEYSTORE_*`) for 13+, with `signing/lineage-v31.bin` (public, K0 signing K3 in) in the
   APK; both sign through `.github/scripts/sign-release.sh`, the release job and
   `tools/rotate-signing-key.ps1` (the owner's, which made K3, the lineage and the secrets, and signs
@@ -377,7 +377,7 @@ user-visible change.
   The native player takes only an https address on Facebook's media servers (`isHandoffEligible`,
   `isFacebookCdnHost`): a test page's video elsewhere isn't handed off.
 - Page scripts use optional chaining (`?.`, Chrome 80+), so on a WebView older than
-  that (e.g. the stock API 26 emulator image, Chrome 69) `scripts.js` and most others
+  that (Android 10 without Play updates) `scripts.js` and most others
   fail to parse. Keep new PiP scripts ES5-style; they also run there. On such a WebView the app
   asks the user to update it at start (`utils/WebViewVersion.kt`, `MIN_WEBVIEW_MAJOR`).
 - All PiP, lock-screen audio and fullscreen logs use the tag `AstryxbookPiP`:

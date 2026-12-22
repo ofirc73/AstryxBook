@@ -24,14 +24,13 @@ RELEASE_KEY=e4f4840051a26b76c3ebb6c7892aa5c34d74a6718aeb470e96d913acbbe17532
 ROTATED_KEY=5f27e76c03e5338ff4c47177cb289a891b10145b5f77d7c61a0279fb37e04e7f
 
 # <min API> <max API> <certificate SHA-256 digests apksigner reports for that range>
-# One line per signature block a device in that range verifies: v2 (Android 8.0-8.1), v3.0
-# (9-12L), v3.1 (13+, the block a key rotation uses) and v3.2 (17+, hybrid post-quantum).
+# One line per signature block a device in that range verifies: v3.0 (Android 10-12L), v3.1 (13+,
+# the block a key rotation uses) and v3.2 (17+, hybrid post-quantum).
 # A rotation edits the lines it moves (and README.md's "Signing certificate SHA-256", which users
 # check their downloads against). From API 33 on, apksigner also lists the v3.0 block's key, so
 # since the v3.1 rotation the lines from 33 on name both the rotated key and the release key.
 EXPECTED=(
-  "26 27 $RELEASE_KEY"
-  "28 32 $RELEASE_KEY"
+  "29 32 $RELEASE_KEY"
   "33 36 $ROTATED_KEY $RELEASE_KEY"
   "37 2147483647 $ROTATED_KEY $RELEASE_KEY"
 )

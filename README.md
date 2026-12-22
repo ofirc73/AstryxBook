@@ -8,7 +8,7 @@
 
 <p align="middle">
     <a href="./LICENSE"><img alt="License: GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-blue.svg"></a>
-    <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-green.svg">
+    <img alt="Android 10+" src="https://img.shields.io/badge/Android-10%2B-green.svg">
     <a href="https://github.com/ofirc73/AstryxBook/actions/workflows/create-release.yml"><img alt="Release build" src="https://github.com/ofirc73/AstryxBook/actions/workflows/create-release.yml/badge.svg?branch=main"></a>
 </p>
 
@@ -195,7 +195,8 @@ and that both the app and Android system PiP permissions are enabled.
     🛠️ Setup
 </h2>
 
-Astryxbook requires Android 8.0 (API level 26) or newer.
+Astryxbook requires Android 10 (API level 29) or newer. The last releases for Android 8 and 9 are
+the 1.64 ones.
 
 1.  **Clone the repository**
     * In Android Studio:
