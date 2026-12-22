@@ -34,7 +34,7 @@ class ShareMediaJsTest {
             eval(FAKE_BRIDGE)
         }
 
-        /** Queues files for the fake app: name, type and size in bytes. */
+        /** Queues files for the fake app: name, type and size in bytes (zeros; a file's `fill` byte in window.__files makes it another photo of that size). */
         fun files(vararg files: Triple<String, String, Int>, base64: Boolean = false) = eval(
             "window.__base64 = $base64; window.__files = [" +
                 files.joinToString(",") { (n, t, s) -> "{name:'$n',type:'$t',bytes:$s}" } + "];"
@@ -413,12 +413,15 @@ class ShareMediaJsTest {
 
     // Several photos, their previews coming one by one, one of them drawn twice: Post waits for the
     // last. It waited for any one picture on the page, and a post could go out without the others.
+    // Two of them are different photos of one size: told apart by size, they counted as one, and
+    // Post went out with the last still loading.
     @Test
     fun feed_anAutoShare_postsOnlyOnceEveryPhotoShows() {
         val h = autoComposer()
         // A picture on the page before the photos isn't one of theirs.
         h.eval("window.__noPreview = true; __preview('before');")
-        h.files(Triple("0_a.jpg", "image/jpeg", 5), Triple("1_b.jpg", "image/jpeg", 6), Triple("2_c.jpg", "image/jpeg", 7))
+        h.files(Triple("0_a.jpg", "image/jpeg", 5), Triple("1_b.jpg", "image/jpeg", 6), Triple("2_c.jpg", "image/jpeg", 6))
+        h.eval("window.__files[2].fill = 1;")
         h.run("feed", AUTO)
         assertTrue("the composer never got the photos", h.waitFor("!!window.__got", 8000))
         h.eval("__preview('one'); __preview('one'); __preview('two');")
@@ -710,7 +713,7 @@ class ShareMediaJsTest {
               return btoa(s);
             }
             function __pieces(f) {
-              var bytes = new Uint8Array(f.bytes), out = [];
+              var bytes = new Uint8Array(f.bytes).fill(f.fill || 0), out = [];
               for (var at = 0; at < bytes.length; at += window.__chunk) out.push(__payload(bytes.slice(at, at + window.__chunk)));
               out.push(f.failed ? '{"end":true,"failed":true}' : '{"end":true}');
               return out;
