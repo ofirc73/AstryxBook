@@ -42,5 +42,6 @@ Proposed by Claude, decided by Ofir:
 ## Attribution
 
 - Decision: Ofir, choosing option (1) on 2026-12-23.
-- Reasoning: the options and their downsides are Claude's, who recommended (1). Ofir's own reason:
-  TODO (Ofir).
+- Reasoning: the options and their downsides are Claude's, who recommended (1). Ofir's reason,
+  adopting Claude's explanation (2026-12-23): a real break wouldn't stay hidden, since a second tap
+  needed three runs in a row opens the "workarounds needed" issue.
