@@ -1530,6 +1530,7 @@ class LiveFacebookCanaryTest {
             "row, the story in its editor, no dialog; ${app.layerWebView()?.let { app.eval(STORY_LAYOUT_JS, it) }})" }, app.waitFor(90_000) {
             app.layerWebView()?.let { wouldPress(it) } == "Share to story"
         })
+        assertTheStorysFrameHeldStill(photoFillsIt = true)
         // The share screen's alternative text and AI label went into Facebook's editor first
         // (share_media.js storyExtras): its switch on, and the text kept as a custom one, as the
         // Alternative text panel shows it again (closed by its Done after).
@@ -1684,6 +1685,22 @@ class LiveFacebookCanaryTest {
             "${app.layerWebView()?.let { app.eval(STORY_LAYOUT_JS, it) + " share run " + app.eval("window.__astryxShareRunning", it) +
                 " dialogs " + shownDialogs(it) }})" },
             app.waitFor(90_000) { app.layerWebView()?.let { wouldPress(it) } == "Share to story" })
+        assertTheStorysFrameHeldStill()
+    }
+
+    // When share_media.js finds Share to story ready, the story's frame is 9:16 and holds still
+    // (story_layout.js frameSettled), and a 9:16 photo fills it: Facebook posts the photo's box over
+    // the frame's, and a Share pressed mid-fit posted the photo 10% too tall (2026-12-23).
+    private fun assertTheStorysFrameHeldStill(photoFillsIt: Boolean = false) {
+        val layer = app.layerWebView()!!
+        val shape = JSONObject(app.eval(STORY_FRAME_JS, layer))
+        val width = shape.getDouble("w")
+        val height = shape.getDouble("h")
+        assertTrue({ "the story's frame wasn't 9:16 and held still when Share was found: $shape" },
+            shape.getBoolean("settled") && Math.abs(width * 16 / 9 - height) <= 2)
+        if (photoFillsIt) assertTrue({ "the 9:16 photo didn't fill the story's frame when Share was found: $shape" },
+            Math.abs(shape.getDouble("pw") - width) <= 1 && Math.abs(shape.getDouble("ph") - height) <= 1 &&
+                Math.abs(shape.getDouble("px")) <= 1 && Math.abs(shape.getDouble("py")) <= 1)
     }
 
     @Test
@@ -2764,6 +2781,19 @@ class LiveFacebookCanaryTest {
               popup();
               new MutationObserver(popup).observe(root, { attributes: true, attributeFilter: ['class'] });
             })()
+        """
+
+        // The story's frame (story_layout.js finds it) and its largest picture, relative to it.
+        private const val STORY_FRAME_JS = """
+            (function (l) {
+              var f = l && l.frame();
+              if (!f) return { w: 0, h: 0, settled: false };
+              var r = f.getBoundingClientRect();
+              var p = [].slice.call(f.querySelectorAll('img, video')).map(function (m) { return m.getBoundingClientRect(); })
+                .sort(function (a, b) { return b.width * b.height - a.width * a.height; })[0] || r;
+              return { w: r.width, h: r.height, settled: l.frameSettled(),
+                pw: p.width, ph: p.height, px: p.left - r.left, py: p.top - r.top };
+            })(window.__astryxStoryLayout)
         """
 
         private const val STORY_LAYOUT_JS = """

@@ -624,7 +624,8 @@ user-visible change.
   every photo at once; where the box can't, the app loads the composer (`openComposer`; a group, its
   Photo button). Story and reel: the desktop creators in the Messages layer (m.facebook.com sends them to
   the app). The story editor is laid out like the app's by `story_layout.js` (phone width, tools on
-  the story, a bottom bar; the frame sized through a reported `innerHeight`; finger drags replayed
+  the story, a bottom bar; the frame sized through a reported `innerHeight`, and an auto share's Share to story pressed only once
+  that frame holds still, `frameSettled`: pressed mid-fit, a story was posted 10% too tall, 2026-12-23; finger drags replayed
   as mouse drags, which is all Facebook's editor follows); the reel creator is laid out wide
   (`useWideViewPort` + a viewport rewrite). A reel share keeps `/reel/` in the layer. To iterate on
   story_layout.js live, `window.__astryxStoryLayout.stop()` undoes it, then evaluate the new copy;

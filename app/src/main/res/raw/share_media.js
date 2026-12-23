@@ -828,6 +828,10 @@
     })) return null;
     var main = document.querySelector('[data-astryx-story="main"]');
     if (!main || !main.querySelector('img, video, canvas')) return null;
+    // The story's frame holding still (story_layout.js): pressed while it was still being fitted,
+    // Share posted the photo stretched (2026-12-23).
+    var layout = window.__astryxStoryLayout;
+    if (layout && layout.frameSettled && !layout.frameSettled()) return null;
     var buttons = document.querySelectorAll('[data-astryx-story="actions"] [role="button"]');
     var button = buttons[buttons.length - 1];
     if (!button || buttons.length < 2 || !/\S/.test(button.innerText || '')) return null;

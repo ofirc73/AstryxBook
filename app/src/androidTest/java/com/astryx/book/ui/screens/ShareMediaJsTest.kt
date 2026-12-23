@@ -315,6 +315,21 @@ class ShareMediaJsTest {
 
     // The song sticker's icon-only style menu (a dialog with nothing to read) stays beside the sticker
     // once a song is added, and Facebook's own Share works with it there: it doesn't hold Share.
+    // story_layout.js's frame still being fitted (frameSettled): Share waits, as pressed then it
+    // posted the photo stretched (2026-12-23).
+    @Test
+    fun story_anAutoShare_waitsForTheStorysFrameToHoldStill() {
+        val h = autoStory()
+        h.eval("window.__settled = false; window.__astryxStoryLayout = { frameSettled: function () { return window.__settled; } }; 1")
+        h.files(Triple("0_a.jpg", "image/jpeg", 4))
+        h.run("story", AUTO)
+        assertTrue(h.waitFor("window.__got.length === 1"))
+        Thread.sleep(2500)
+        assertEquals("Share pressed with the frame still being fitted", "0", h.eval("window.__shared"))
+        h.eval("window.__settled = true; 1")
+        assertTrue({ "Share never pressed once the frame held still (${h.calls()})" }, h.waitFor("window.__shared === 1", 5000))
+    }
+
     @Test
     fun story_anAutoShare_isntHeldByAnIconOnlyDialog() {
         val h = autoStory()
