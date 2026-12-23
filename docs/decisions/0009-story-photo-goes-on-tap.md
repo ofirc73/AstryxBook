@@ -63,5 +63,6 @@ similarity to the original: 0.965 to 0.996 with the copy, 0.969 to 0.996 without
 ## Attribution
 
 - Decision: Ofir, on 2026-12-22, choosing among the options above.
-- Reasoning: the facts above were gathered by Claude, who recommended both choices. Ofir's own
-  reason: TODO (Ofir).
+- Reasoning: the facts above were gathered by Claude, who recommended both choices. Ofir's
+  reason, adopting Claude's explanation: a photo shouldn't reach Facebook before the user decides to
+  share it, and waiting about 5 seconds for the songs is acceptable.
