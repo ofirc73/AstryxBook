@@ -117,9 +117,11 @@ class PagesAndSettingsTest {
     // Settings closed, the page reloaded with the stories tray hidden.
     private fun assertStoriesHiddenAfterReload() {
         assertTrue("Settings stayed open", app.waitFor { !app.textShown(settingsTitle) })
-        assertTrue("the page wasn't reloaded with the new setting", app.waitFor(20_000) {
-            app.eval("!window.__notReloaded && !!window.__testPage") == "true"
-        })
+        // Asked as the page reloads, WebView may never answer: eval's 20 s for one answer were then the
+        // whole wait, and the test failed with the page reloaded (issue 373). Given up on, it's asked again.
+        assertTrue({ "the page wasn't reloaded with the new setting (it shows " +
+            "${app.evalWithin(3_000, "[location.href, document.readyState, !window.__notReloaded, !!window.__testPage].join(' ')")})" },
+            app.waitFor(20_000) { app.evalWithin(3_000, "!window.__notReloaded && !!window.__testPage") == "true" })
         assertTrue("the stories tray shows after Hide stories was turned on", app.waitFor {
             app.eval("getComputedStyle(document.getElementById('stories')).display") == "\"none\""
         })
