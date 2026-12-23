@@ -3662,3 +3662,17 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Reproduced on the emulator by making the activity again during the load: `AppHarnessTest` failed
   with the old harness and passes with this one. Test code only, no release. Files:
   `AppHarness.kt`, `AppHarnessTest.kt`.
+
+## Tests: the settings tests ask a reloading page again
+
+- 2026-12-24: **a page asked just as it reloads no longer fails the settings tests** (issue 373).
+  `PagesAndSettingsTest.aPageSettingChanged_offersReload_thatScreenReadersCanFindAndPress` failed
+  once in 6 runs on 2026-12-23, "the page wasn't reloaded with the new setting". A script sent as the
+  page is replaced can go unanswered; `AppHarness.eval` waits 20 s for an answer, the whole of this
+  check's wait, so it never asked again. The check now gives up on an answer after 3 s
+  (`evalWithin`) and asks again, and its failure message says what the page shows. Tried with
+  reloads of the test page on the emulator, 12 each way: one answer was lost each way, which failed
+  the old way of asking and not the new; the page had reloaded every time. That the 2026-12-23
+  failure was this fits its log (20 s from Settings closing to the failure), but what the page
+  showed then wasn't recorded. No live check: it doesn't depend on Facebook's page. Test code only,
+  no release. File: `PagesAndSettingsTest.kt`.
