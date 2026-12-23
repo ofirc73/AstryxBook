@@ -911,7 +911,11 @@ lost it as the page it asked for came (the copy-text check's "evaluateJavascript
   Add music, seen as an open panel with the keyboard down, and a tap on Discard closing it through
   its close button without going through (tried on Discard, never Share; `StoryLayoutJsTest`). The
   music muted while a story posts can't be checked live without posting (`StoryPostingJsTest`); its
-  `<audio>` element was read on the emulator with a song picked (2026-11-17).
+  `<audio>` element was read on the emulator with a song picked (2026-11-17). A tap that opens no
+  list within 15 s is made once more, with no dialog on the screen, and noted
+  (`story-music-second-tap`) with what the first one hit (docs/decisions/0010): it failed there on
+  2026-12-02, 12-16 and 12-23 (issue 366), and passed 5 of 5 on the same build right after. The
+  cause isn't known.
 - `aStoryFromTheShareScreen_withItsText_findsFacebooksShareToStory`,
   `aPhotoPostedFromTheShareScreen_hasItsTextTyped_andFindsFacebooksPost`: a picture shared to Your
   story (a text drawn on it) or Feed (with the post's text), Share pressed on the app's share

@@ -1698,11 +1698,26 @@ class LiveFacebookCanaryTest {
         assertStoryEditorLaidOut(layer)
         val music = "[].filter.call(document.querySelectorAll('[data-astryx-story=tool]'), function (b) {" +
             " return /music/i.test(b.innerText); })[0]"
-        assertTrue("no Add music tool on the story editor (by its English label, among story_layout.js's " +
-            "data-astryx-story=tool buttons)", app.tapOn(layer, music))
-        assertTrue({ "the music list never opened as a popup (data-astryx-story-popup; ${app.eval(STORY_MUSIC_STATE_JS, layer)})" }, app.waitFor(15_000) {
-            app.eval("document.documentElement.classList.contains('astryx-story-popup-open')", layer) == "true"
-        })
+        app.eval(RECORD_STORY_TAPS_JS, layer)
+        fun taps() = app.eval("(window.__astryxStoryTaps || []).join(', ')", layer).trim('"')
+        fun tapOpensTheList(): Boolean {
+            assertTrue("no Add music tool on the story editor (by its English label, among story_layout.js's " +
+                "data-astryx-story=tool buttons)", app.tapOn(layer, music))
+            return app.waitFor(15_000) {
+                app.eval("document.documentElement.classList.contains('astryx-story-popup-open')", layer) == "true"
+            }
+        }
+        // The tap brought no list now and then (2026-12-02, 12-16 and 12-23, issue 366; why isn't
+        // known, 5 of 5 opened it right after): tapped again, once, with no dialog on the screen
+        // (one means the tap did something else), and noted with what the first tap hit.
+        var opened = tapOpensTheList()
+        if (!opened && shownDialogs(layer).trim('"') == "[]") {
+            val first = taps()
+            opened = tapOpensTheList()
+            if (opened) note("story-music-second-tap", "the story editor's Add music opened its list only on the second tap (the first: $first)")
+        }
+        assertTrue({ "the music list never opened as a popup (data-astryx-story-popup; ${app.eval(STORY_MUSIC_STATE_JS, layer)}; " +
+            "taps: ${taps()}; dialogs ${shownDialogs(layer)})" }, opened)
         Thread.sleep(1500)
         assertFalse("the keyboard came up with the music list (story_layout.js: the popup's focused search box)", app.keyboardShown())
         app.eval("document.querySelector('[data-astryx-story=actions] [role=button]').click(); 1", layer)
@@ -2722,6 +2737,34 @@ class LiveFacebookCanaryTest {
         // what it has.
         // story_music.js's view of the creator: its panel, rows, a chosen song, the songs it read.
         private const val STORY_MUSIC_STATE_JS = "JSON.stringify(window.__astryxStoryMusic && window.__astryxStoryMusic.state())"
+
+        // What the touches on the story editor hit, and each opening and closing of a popup there,
+        // timed from now, in window.__astryxStoryTaps: for a tap that brought nothing. A tool by its
+        // label, anything else by its tag, role and place only (no names from the page).
+        private const val RECORD_STORY_TAPS_JS = """
+            (function () {
+              if (window.__astryxStoryTaps) return;
+              var seen = window.__astryxStoryTaps = [], from = Date.now(), root = document.documentElement;
+              function add(what) { seen.push((Date.now() - from) + ' ms ' + what); }
+              function name(e) {
+                var tool = e.closest('[data-astryx-story=tool]'), part = e.closest('[data-astryx-story]');
+                if (tool) return 'tool ' + (tool.innerText || '').replace(/\s+/g, ' ').trim() +
+                  (tool.getAttribute('aria-disabled') === 'true' || tool.getAttribute('tabindex') === '-1' ? ' (disabled)' : '');
+                return e.tagName + ' ' + (e.getAttribute('role') || '') + (part ? ' in ' + part.getAttribute('data-astryx-story') : '');
+              }
+              ['pointerdown', 'pointercancel', 'click'].forEach(function (type) {
+                document.addEventListener(type, function (e) { if (e.isTrusted) add(type + ' on ' + name(e.target)); }, true);
+              });
+              var open = null;
+              function popup() {
+                var now = root.classList.contains('astryx-story-popup-open');
+                if (now !== open && (open !== null || now)) add(now ? 'popup open' : 'popup closed');
+                open = now;
+              }
+              popup();
+              new MutationObserver(popup).observe(root, { attributes: true, attributeFilter: ['class'] });
+            })()
+        """
 
         private const val STORY_LAYOUT_JS = """
             (function () {
