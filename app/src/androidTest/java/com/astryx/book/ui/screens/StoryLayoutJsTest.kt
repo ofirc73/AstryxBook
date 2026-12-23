@@ -2,6 +2,7 @@ package com.astryx.book.ui.screens
 import android.webkit.WebView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.astryx.book.PageFixture
+import com.astryx.book.assertTrue
 import com.eepiemi.materialbook.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -67,6 +68,24 @@ class StoryLayoutJsTest {
         // The story is shared or discarded: the page gets its real height back.
         h.eval("window.__hideFrame()")
         assertTrue(h.waitFor("window.innerHeight === window.__realHeight"))
+    }
+
+    // share_media.js's auto Share waits for this: pressed while Facebook was still fitting the frame,
+    // Share posted the photo 10% too tall (2026-12-23). No frame: nothing to wait for.
+    @Test
+    fun theFrame_isSettledOnlyOnceFitted_andHoldingStill() {
+        val h = Harness()
+        h.load(CREATOR)
+        h.run()
+        val settled = "window.__astryxStoryLayout.frameSettled()"
+        assertEquals("held with no frame", "true", h.eval(settled))
+        h.eval("window.__showFrame()")
+        assertEquals("settled as the frame came", "false", h.eval(settled))
+        assertTrue({ "never settled: ${h.eval("JSON.stringify(window.__frameSize())")}" }, h.waitFor(settled))
+        // Facebook's resize gives the frame another width: unsettled until it's fitted again.
+        h.eval("document.getElementById('frame').style.width = '200px'; 1")
+        assertEquals("settled right after the frame changed", "false", h.eval(settled))
+        assertTrue({ "never settled again: ${h.eval("JSON.stringify(window.__frameSize())")}" }, h.waitFor(settled))
     }
 
     @Test

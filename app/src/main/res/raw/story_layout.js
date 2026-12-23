@@ -78,7 +78,43 @@
     });
   } catch (e) { /* the frame keeps Facebook's size */ }
 
+  // Whether the story's frame holds still (frameSettled, for share_media.js's auto Share). Facebook
+  // sizes what it posts from the photo's box over the frame's, measured a moment after each change:
+  // a Share pressed while the frame was still being fitted posted the photo 10% too tall
+  // (2026-12-23). Settled: fitted to 9:16 and unchanged for SETTLED_MS, or, when it can't be
+  // fitted, unchanged for UNFITTED_MS; with no frame found, nothing to wait for.
+  var SETTLED_MS = 1000;
+  var UNFITTED_MS = 5000;
+  var fitted = false;
+  var shape = '';
+  var shapeSince = 0;
+  // The frame's box and its photo's (its largest picture: a song's sticker and its art can move).
+  function shapeOf(frame) {
+    if (!frame) return '';
+    var boxes = [].slice.call(frame.querySelectorAll('img, video')).map(function (m) { return m.getBoundingClientRect(); })
+      .sort(function (a, b) { return b.width * b.height - a.width * a.height; }).slice(0, 1);
+    boxes.unshift(frame.getBoundingClientRect());
+    return boxes.map(function (r) {
+      return [r.left, r.top, r.width, r.height].map(Math.round).join(',');
+    }).join(' ');
+  }
+  function noteShape(frame) {
+    var now = shapeOf(frame);
+    if (now !== shape) { shape = now; shapeSince = Date.now(); }
+  }
+  function frameSettled() {
+    noteShape(storyFrame());
+    if (!shape) return true;
+    return Date.now() - shapeSince >= (fitted ? SETTLED_MS : UNFITTED_MS);
+  }
+
   function fitFrame(frame) {
+    fitted = false;
+    fit(frame);
+    noteShape(frame);
+  }
+
+  function fit(frame) {
     if (!frame) {
       lastWidth = 0;
       if (reported) {
@@ -109,7 +145,8 @@
     var height = Math.round(wanted * 16 / 9 + below) + 'px';
     if (box.style.height !== height) box.style.height = height;
     var next = Math.round(wanted * 16 / 9 + margin);
-    if (next === reported || Math.abs(width - wanted) < 1) return;
+    fitted = Math.abs(width - wanted) < 1;
+    if (next === reported || fitted) return;
     reported = next;
     steady = 0;
     window.dispatchEvent(new Event('resize'));
@@ -845,6 +882,8 @@
   popupFirst();
 
   window.__astryxStoryLayout = {
+    frame: storyFrame,
+    frameSettled: frameSettled,
     stop: function () {
       for (var i = 0; i < timers.length; i++) clearInterval(timers[i]);
       for (var j = 0; j < observers.length; j++) observers[j].disconnect();

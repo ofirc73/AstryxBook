@@ -3623,3 +3623,25 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `ShareMediaJsTest` (`feed_anAutoShare_postsOnlyOnceEveryPhotoShows` now has two different photos
   of one size; the fake bridge's `fill`); no live check: it's the script's own counting, which
   doesn't depend on Facebook's page. Found re-checking the audit's fixes, never seen on a phone.
+
+## Share screen: a story's photo posted unstretched
+
+- 2026-12-23: **a story's Share is pressed only once the story's frame holds still.** A story of one
+  photo with no song, shared from the share screen, came out about 10% too tall on the test account,
+  cut off at the top (found while checking a photo's sharpness for the owner). Facebook's editor posts
+  what its preview shows: the photo's box measured against the frame's, a moment after each change.
+  `story_layout.js` fits that frame to the phone in steps over about a second, and one step is a
+  frame 329 x 530 px, the photo's shape stretched by the same 10%. The app's Share came 0.1 s after
+  the frame's last step. With every request of the page held over DevTools and failed (nothing
+  posted, owner's OK), a Share pressed after the frame settled gave Facebook an exact 1080 x 1920
+  picture of the photo, both on its canvas and in the file it uploads. `story_layout.js` now tells
+  when the frame holds still (`frameSettled`: fitted to 9:16 and its box and its photo's unchanged
+  for a second, or unchanged for 5 s when it can't be fitted; no frame found holds nothing), and
+  `share_media.js` finds Share to story ready only then, so it's pressed at least 2 s after the
+  frame's last change. Files: `res/raw/story_layout.js`, `res/raw/share_media.js`. Testing:
+  `StoryLayoutJsTest` (`theFrame_isSettledOnlyOnceFitted_andHoldingStill`), `ShareMediaJsTest`
+  (`story_anAutoShare_waitsForTheStorysFrameToHoldStill`). Live: the story checks from the share
+  screen now also check, when Share is found, that the frame is 9:16 and settled and that a 9:16
+  photo fills it (`assertTheStorysFrameHeldStill`); `aStoryFromTheShareScreen_withItsText_…` and
+  `aStorysMusic_fromTheShareScreen_…` passed on the emulator. Not posted: whether a posted story is
+  now exact needs a real post.
