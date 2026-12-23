@@ -416,26 +416,37 @@ class AppHarness {
      * Loads [html] into [webView] as if it came from [url] (a Facebook address, so the app's
      * scripts and effects treat it as Facebook's), and waits for the app's scripts to have run.
      * With [asHistory] the WebView also reports [url] as its address (WebView.url), as the app's
-     * Back handling reads it; a reload then fetches the real page.
+     * Back handling reads it; a reload then fetches the real page. When Android makes the activity
+     * again meanwhile, the main view's page is loaded into the new WebView.
      */
     fun loadPage(url: String, html: String, webView: WebView = mainWebView(), asHistory: Boolean = false) {
-        // Whatever the WebView was loading (the start page, a page the app opened) finishes
-        // first: a load still under way replaced the test page with the real one at its address.
-        waitFor(20_000) { onActivity { webView.progress } == 100 }
-        Thread.sleep(1000)
-        var loaded = false
-        for (attempt in 1..3) {
+        val isMain = runCatching { webView === mainWebView() }.getOrDefault(false)
+        var view = webView
+        // On CI's emulator Android made the activity again half a minute after the boot: the page
+        // went into the old WebView, which still answered, and the test looked for it in the new
+        // one, on Home (2026-12-23, AttachFromCameraTest, a release run).
+        fun replaced() = isMain && runCatching { webViews().firstOrNull() !== view }.getOrDefault(false)
+        for (attempt in 1..LOAD_TRIES) {
+            if (replaced()) {
+                Log.w("AppHarness", "The activity was made again: loading the test page into its new WebView")
+                assertTrue("the app's WebView never came back", waitFor { view = mainWebView(); true })
+            }
+            // Whatever the WebView was loading (the start page, a page the app opened) finishes
+            // first: a load still under way replaced the test page with the real one at its address.
+            waitFor(20_000) { replaced() || onActivity { view.progress } == 100 }
+            Thread.sleep(1000)
             instrumentation.runOnMainSync {
-                webView.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url.takeIf { asHistory })
+                view.loadDataWithBaseURL(url, html, "text/html", "UTF-8", url.takeIf { asHistory })
             }
-            loaded = waitFor {
-                evalWithin(3_000, "location.href === '$url' && document.readyState === 'complete' && !!window.__testPage", webView) == "true"
+            val loaded = waitFor {
+                replaced() ||
+                    evalWithin(3_000, "location.href === '$url' && document.readyState === 'complete' && !!window.__testPage", view) == "true"
             }
-            if (loaded) break
-            waitFor(20_000) { onActivity { webView.progress } == 100 }
+            if (!loaded) continue
+            Thread.sleep(1500) // the app's scripts run once the page has finished loading
+            if (!replaced()) return
         }
-        assertTrue("the test page never loaded (the WebView shows ${eval("location.href + ' ' + document.readyState", webView)})", loaded)
-        Thread.sleep(1500) // the app's scripts run once the page has finished loading
+        throw AssertionError("the test page never loaded (the WebView shows ${eval("location.href + ' ' + document.readyState", view)})")
     }
 
     /** The page tells the app a video is playing, as pip_video_detector.js does for a real one. */
@@ -616,6 +627,8 @@ class AppHarness {
 
 // How long a tap holds the screen; a long press holds it for LONG_PRESS_MS (Android takes 0.4 s or more).
 private const val TAP_MS = 80L
+// loadPage: how often a test page that never came, or went into an old WebView, is loaded again.
+private const val LOAD_TRIES = 3
 // tapIn: how often a tap the page didn't see is sent again, and how long to wait for it to see one.
 private const val TAP_TRIES = 3
 private const val TAP_SEEN_MS = 2_000L

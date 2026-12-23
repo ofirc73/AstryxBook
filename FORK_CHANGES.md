@@ -841,6 +841,8 @@ on their own can't:
   request working, a document request opening the picker at once (the picker and the camera app
   answered by the test). Its live check: `homesPhotoButton_asksWhereThePhotoComesFrom`, Facebook's
   own Photo button asking, dismissed.
+- `AppHarnessTest`: the harness itself: a test page loaded while Android makes the activity again
+  ends in the new WebView. No live check: it doesn't depend on Facebook's page.
 - `AdsPixelBlockTest`: the main view's and the Messages layer's own WebView clients answering
   Facebook's Google Ads pixel with an empty response.
 
@@ -3645,3 +3647,18 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   photo fills it (`assertTheStorysFrameHeldStill`); `aStoryFromTheShareScreen_withItsText_…` and
   `aStorysMusic_fromTheShareScreen_…` passed on the emulator. Not posted: whether a posted story is
   now exact needs a real post.
+
+## Tests: a test page follows the app into its new WebView
+
+- 2026-12-23: **an activity Android makes again no longer fails a test that's loading its page.**
+  v1.66.2's release run failed its first try in
+  `AttachFromCameraTest.aRequestTheCameraCantAnswer_opensThePickerAtOnce`: about half a minute after
+  CI's emulator booted, `MainActivity` was made again (its start-up lines come twice in the device
+  log; what made Android do it isn't there). `AppHarness.loadPage` had taken the old WebView, which
+  still loaded the page and answered, and the test then looked for its file input in the new one, on
+  Home. `loadPage` now checks that the main view's page is in the WebView on screen, and loads it
+  into the new one when it isn't (logged under `AppHarness`). The Messages layer's pages are loaded
+  as before. Not covered: the activity made again later in a test, after its page has loaded.
+  Reproduced on the emulator by making the activity again during the load: `AppHarnessTest` failed
+  with the old harness and passes with this one. Test code only, no release. Files:
+  `AppHarness.kt`, `AppHarnessTest.kt`.
