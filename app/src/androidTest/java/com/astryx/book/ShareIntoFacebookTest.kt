@@ -471,6 +471,29 @@ class ShareIntoFacebookTest {
         assertTrue(NativeShareController.current == null)
     }
 
+    // Facebook's music panel not open within the limit (here the test creator has none, so it never
+    // opens; on the phone a weak connection, 2026-12-24): the picker says it's slow, and Try again
+    // loads the editor again for the photo and waits anew.
+    @Test
+    fun theMusicPicker_givesUpAtItsLimit_andTryAgainLoadsTheEditorAgain() {
+        val limit = musicOpenMs
+        musicOpenMs = 3_000
+        try {
+            share("ShareToStory", photo("story.png"), edit = false)
+            val shared = app.nativeShare()
+            assertTrue(app.waitFor(20_000) { app.layerWebView() != null })
+            app.onActivity { it.nativeShare.onMusic(0) }
+            assertTrue({ "the picker didn't say the music is slow (ready ${shared.musicReady}, slow ${shared.musicSlow})" },
+                app.waitFor(20_000) { shared.musicReady == null && shared.musicSlow })
+            app.onActivity { it.nativeShare.onMusicAgain() }
+            assertTrue("Try again didn't wait anew", shared.musicReady == false && !shared.musicSlow && shared.stagedPage == null)
+            assertTrue("Try again didn't give the photo to the editor again", app.waitFor { shared.stagedPage == 0 })
+            assertTrue("the second try didn't give up at the limit either", app.waitFor(20_000) { shared.musicSlow })
+        } finally {
+            musicOpenMs = limit
+        }
+    }
+
     // Share once the photo's in the editor: only Facebook's Share to story pressed (press only), with
     // the photo's alternative text; Remove music takes the photo back (the creator loaded again, out
     // of sight, the texts free again).

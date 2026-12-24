@@ -1559,13 +1559,19 @@ class LiveFacebookCanaryTest {
     // Facebook (its preview played from there), Done keeps it (Facebook's Add music greyed out) with
     // its sticker hidden on the story (story_layout.js: so it's off the posted story too), and Share
     // finds Share to story (never pressed).
+    // Facebook's music panel opens for [what] after ♪, within the picker's limit (musicOpenMs: past it
+    // the picker says the music is slow and the wait ends there).
+    private fun assertMusicPanelOpens(shared: NativeShare, what: String) {
+        app.waitFor(90_000) { shared.musicReady == true || shared.musicSlow }
+        assertTrue({ "Facebook's music panel never opened for $what${if (shared.musicSlow) ", not in ${musicOpenMs / 1000} s" else ""} " +
+            "(${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" }, shared.musicReady == true)
+    }
+
     @Test
     fun aStorysMusic_fromTheShareScreen_worksFacebooksMusicPanel() {
         shareFromTheShareScreen("ShareToStory", 720, 1280, prepare = { shared ->
             app.onActivity { it.nativeShare.onMusic(0) }
-            assertTrue({ "Facebook's music panel never opened for the photo (story_music.js open: the Add music tool, " +
-                "usable once the editor shows the story; ${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" },
-                app.waitFor(90_000) { shared.musicReady == true })
+            assertMusicPanelOpens(shared, "the photo (story_music.js open: the Add music tool, usable once the editor shows the story)")
             assertTrue({ "no For you songs read from Facebook's answer (story_music.js: StoriesCreateMusicSelectorMainPageQuery's " +
                 "AudioAssets; ${StoryMusic.songs("")?.size} songs)" }, app.waitFor(30_000) { (StoryMusic.songs("")?.size ?: 0) >= 5 })
             val forYou = StoryMusic.songs("")!!
@@ -1637,8 +1643,7 @@ class LiveFacebookCanaryTest {
         var chosen: MusicChoice? = null
         shareFromTheShareScreen("ShareToStory", 720, 1280, count = 2, prepare = { shared ->
             app.onActivity { it.nativeShare.onMusic(0) }
-            assertTrue({ "Facebook's music panel never opened for the first photo (${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" },
-                app.waitFor(90_000) { shared.musicReady == true })
+            assertMusicPanelOpens(shared, "the first photo")
             app.onActivity { it.nativeShare.onSearch("love") }
             assertTrue("a search found no songs", app.waitFor(30_000) { (StoryMusic.songs("love")?.size ?: 0) > 0 })
             val song = StoryMusic.songs("love")!!.first()

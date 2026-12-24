@@ -183,6 +183,8 @@
     <string name="native_share_music">موسيقى</string>
     <string name="native_share_music_preparing">جارٍ تجهيز قصتك للموسيقى…</string>
     <string name="native_share_music_unavailable">موسيقى فيسبوك غير متاحة الآن. استخدم التعديل في فيسبوك لإضافتها هناك.</string>
+    <string name="native_share_music_slow">موسيقى فيسبوك بطيئة على هذا الاتصال. حاول مرة أخرى، أو استخدم التعديل في فيسبوك لإضافتها هناك.</string>
+    <string name="native_share_music_again">حاول مرة أخرى</string>
     <string name="native_share_music_search">البحث عن موسيقى</string>
     <string name="native_share_music_for_you">لك</string>
     <string name="native_share_music_for_photo">لهذه الصورة</string>

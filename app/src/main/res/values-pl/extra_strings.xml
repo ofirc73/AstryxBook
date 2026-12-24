@@ -184,6 +184,8 @@
     <string name="native_share_music">Muzyka</string>
     <string name="native_share_music_preparing">Przygotowujemy relację do dodania muzyki…</string>
     <string name="native_share_music_unavailable">Muzyka Facebooka jest teraz niedostępna. Dodaj ją przez Edytuj na Facebooku.</string>
+    <string name="native_share_music_slow">Muzyka Facebooka wczytuje się wolno przy tym połączeniu. Spróbuj ponownie albo dodaj ją przez Edytuj na Facebooku.</string>
+    <string name="native_share_music_again">Spróbuj ponownie</string>
     <string name="native_share_music_search">Szukaj muzyki</string>
     <string name="native_share_music_for_you">Dla Ciebie</string>
     <string name="native_share_music_for_photo">Do tego zdjęcia</string>
