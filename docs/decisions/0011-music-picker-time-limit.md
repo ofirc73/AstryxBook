@@ -45,7 +45,8 @@ Proposed by Claude, decided by Ofir:
   Not chosen: Ofir can wait for a better signal (2026-12-24). It would also have changed what's
   posted with a song, which 0009 settled.
 
-Reason for A and its 45 seconds: TODO (Ofir). For B (Ofir): better usability.
+Reason for A and its 45 seconds (Ofir, 2026-12-24): "I found it fair enough for a low signal timeout."
+For B (Ofir): better usability.
 
 ## Details chosen by Claude, not yet reviewed
 
