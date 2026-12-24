@@ -168,7 +168,8 @@
     <string name="native_share_setting_title">Pantalla para compartir</string>
     <string name="native_share_setting_desc">Las fotos compartidas en tu historia o en el feed abren primero la pantalla de la app (texto, texto alternativo, etiqueta de IA). Desactivado: el editor de Facebook</string>
     <string name="native_share_music">Música</string>
-    <string name="native_share_music_preparing">Preparando tu historia para la música…</string>
+    <string name="native_share_music_preparing">Enviando tu foto a Facebook…</string>
+    <string name="native_share_music_opening">Abriendo la música de Facebook…</string>
     <string name="native_share_music_unavailable">La música de Facebook no está disponible ahora. Usa Editar en Facebook para añadirla allí.</string>
     <string name="native_share_music_slow">La música de Facebook va lenta con esta conexión. Vuelve a intentarlo o usa Editar en Facebook para añadirla allí.</string>
     <string name="native_share_music_again">Reintentar</string>

@@ -123,7 +123,8 @@ internal fun MusicPicker(share: NativeShare, actions: MusicActions, modifier: Mo
                 }
             }
             when {
-                share.musicReady == false -> Waiting(stringResource(R.string.native_share_music_preparing))
+                share.musicReady == false -> Waiting(stringResource(
+                    if (share.musicOpening) R.string.native_share_music_opening else R.string.native_share_music_preparing))
                 share.musicReady == null && share.musicSlow -> Waiting(stringResource(R.string.native_share_music_slow), spinner = false) {
                     Button(onClick = actions.again, modifier = Modifier.padding(top = 16.dp).testTag("musicAgain")) {
                         Text(stringResource(R.string.native_share_music_again))

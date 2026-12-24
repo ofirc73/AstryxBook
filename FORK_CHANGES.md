@@ -2072,10 +2072,13 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `musicOpenMs` (30 s) from ♪ to open (`NativeShareController.onMusic`); past it the picker says
   Facebook's music is slow on this connection and offers Try again (`MusicPicker`,
   `NativeShare.musicSlow`, `onMusicAgain`: the editor loaded again for the photo, a song it has kept).
-  docs/decisions/0011. Covered by `MusicPickerTest` (the message and Try again) and
+  While it waits, the picker says which step it's on: "Sending your photo to Facebook…", then
+  "Opening Facebook's music…" once the editor has the photo (`NativeShare.musicOpening`).
+  docs/decisions/0011. Covered by `MusicPickerTest` (the steps, the message and Try again) and
   `ShareIntoFacebookTest` (the limit reached, Try again loading the editor again and waiting anew,
   with a 3 s limit). No live check of the limit: a live check can't make the connection weak. The
-  story-music live checks stop waiting when the picker gives up, and say so.
+  story-music live checks stop waiting when the picker gives up, and say so, and check that the
+  opening step was shown.
 
 ## Camera for a page's file request
 

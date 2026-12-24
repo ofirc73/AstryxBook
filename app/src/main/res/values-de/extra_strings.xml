@@ -163,7 +163,8 @@
     <string name="native_share_setting_title">Teilen-Bildschirm</string>
     <string name="native_share_setting_desc">In deine Story oder deinen Feed geteilte Fotos öffnen zuerst den Teilen-Bildschirm der App (Text, Alternativtext, KI-Label). Aus: Facebooks eigener Editor</string>
     <string name="native_share_music">Musik</string>
-    <string name="native_share_music_preparing">Deine Story wird für Musik vorbereitet…</string>
+    <string name="native_share_music_preparing">Dein Foto wird an Facebook gesendet…</string>
+    <string name="native_share_music_opening">Facebooks Musik wird geöffnet…</string>
     <string name="native_share_music_unavailable">Facebooks Musik ist gerade nicht verfügbar. Füge sie über „In Facebook bearbeiten“ hinzu.</string>
     <string name="native_share_music_slow">Facebooks Musik lädt über diese Verbindung zu langsam. Versuche es noch einmal oder füge sie über „In Facebook bearbeiten“ hinzu.</string>
     <string name="native_share_music_again">Noch einmal</string>

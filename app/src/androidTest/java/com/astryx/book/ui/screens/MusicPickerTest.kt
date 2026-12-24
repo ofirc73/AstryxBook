@@ -73,6 +73,17 @@ class MusicPickerTest {
         compose.onNodeWithText("you song 15").assertIsDisplayed()
     }
 
+    // While the panel opens, the picker says which step it waits on: the photo going to Facebook's
+    // editor, then the music opening there.
+    @Test
+    fun whileThePanelOpens_thePickerSaysWhichStepItWaitsOn() {
+        val share = NativeShare(ShareTarget.STORY, emptyList()).apply { musicReady = false }
+        showPicker(share)
+        compose.onNodeWithText(context.getString(R.string.native_share_music_preparing)).assertIsDisplayed()
+        share.musicOpening = true
+        compose.onNodeWithText(context.getString(R.string.native_share_music_opening)).assertIsDisplayed()
+    }
+
     // Facebook's music panel didn't open in time (a weak connection, NativeShareController's
     // musicOpenMs): the picker says it's slow, and Try again asks for it anew.
     @Test

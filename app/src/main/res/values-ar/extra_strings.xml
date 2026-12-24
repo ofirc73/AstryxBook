@@ -181,7 +181,8 @@
     <string name="native_share_setting_title">شاشة المشاركة</string>
     <string name="native_share_setting_desc">تُفتح الصور المشاركة إلى قصتك أو الموجز في شاشة المشاركة الخاصة بالتطبيق أولاً (نص، نص بديل، تصنيف الذكاء الاصطناعي). عند الإيقاف: محرر فيسبوك نفسه</string>
     <string name="native_share_music">موسيقى</string>
-    <string name="native_share_music_preparing">جارٍ تجهيز قصتك للموسيقى…</string>
+    <string name="native_share_music_preparing">جارٍ إرسال صورتك إلى فيسبوك…</string>
+    <string name="native_share_music_opening">جارٍ فتح موسيقى فيسبوك…</string>
     <string name="native_share_music_unavailable">موسيقى فيسبوك غير متاحة الآن. استخدم التعديل في فيسبوك لإضافتها هناك.</string>
     <string name="native_share_music_slow">موسيقى فيسبوك بطيئة على هذا الاتصال. حاول مرة أخرى، أو استخدم التعديل في فيسبوك لإضافتها هناك.</string>
     <string name="native_share_music_again">حاول مرة أخرى</string>

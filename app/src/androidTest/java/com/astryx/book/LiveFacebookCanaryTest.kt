@@ -1565,6 +1565,7 @@ class LiveFacebookCanaryTest {
         app.waitFor(90_000) { shared.musicReady == true || shared.musicSlow }
         assertTrue({ "Facebook's music panel never opened for $what${if (shared.musicSlow) ", not in ${musicOpenMs / 1000} s" else ""} " +
             "(${app.layerWebView()?.let { app.eval(STORY_MUSIC_STATE_JS, it) }})" }, shared.musicReady == true)
+        assertTrue("the picker never said the music was opening (NativeShare.musicOpening)", shared.musicOpening)
     }
 
     @Test

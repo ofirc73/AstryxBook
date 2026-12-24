@@ -291,6 +291,7 @@ internal class NativeShareController(
             share.stagedPage = null
             share.musicReady = null
             share.musicSlow = false
+            share.musicOpening = false
             StoryMusic.clear()
             readyEditor(share)
         } else if (share.phase == NativeShare.Phase.SENDING && ShareMediaQueue.pending(ShareTarget.FEED)) {
@@ -357,6 +358,7 @@ internal class NativeShareController(
         if (share.stagedPage == page) return
         share.musicReady = false
         share.musicSlow = false
+        share.musicOpening = false
         val again = share.staged != null
         // How long each step takes, from the tap (the phone's log: where a slow list waited).
         val tapped = System.currentTimeMillis()
@@ -383,6 +385,9 @@ internal class NativeShareController(
             val ready = withTimeoutOrNull(musicOpenMs) {
                 unlessPageFails(failuresAt) {
                     val caption = StoryMusic.caption()
+                    // The editor has the photo (its caption asked for, or given up on): the picker
+                    // says the music is opening.
+                    if (share.stagedPage == page) share.musicOpening = true
                     (StoryMusic.open() && (share.music?.let { StoryMusic.apply(it.songStart()) } ?: true)) to caption
                 }.also { ended = true }
             }
@@ -474,6 +479,7 @@ internal class NativeShareController(
         share.stagedPage = null
         share.musicReady = null
         share.musicSlow = false
+        share.musicOpening = false
         ShareMediaQueue.clear()
         request(share.target, ShareOpen.CLOSE)
         ShareMediaQueue.prepare(share.target)

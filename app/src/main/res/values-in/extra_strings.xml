@@ -167,7 +167,8 @@
     <string name="native_share_setting_title">Layar berbagi</string>
     <string name="native_share_setting_desc">Foto yang dibagikan ke cerita atau feed Anda membuka layar berbagi aplikasi terlebih dahulu (teks, teks alternatif, label AI). Nonaktif: editor Facebook sendiri</string>
     <string name="native_share_music">Musik</string>
-    <string name="native_share_music_preparing">Menyiapkan cerita Anda untuk musik…</string>
+    <string name="native_share_music_preparing">Mengirim foto Anda ke Facebook…</string>
+    <string name="native_share_music_opening">Membuka musik Facebook…</string>
     <string name="native_share_music_unavailable">Musik Facebook sedang tidak tersedia. Gunakan Edit di Facebook untuk menambahkannya di sana.</string>
     <string name="native_share_music_slow">Musik Facebook lambat di koneksi ini. Coba lagi, atau gunakan Edit di Facebook untuk menambahkannya di sana.</string>
     <string name="native_share_music_again">Coba lagi</string>

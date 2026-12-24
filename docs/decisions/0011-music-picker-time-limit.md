@@ -1,4 +1,4 @@
-# 0011: The music picker gives up after 30 seconds, with Try again
+# 0011: The music picker gives up after 30 seconds, with Try again, and says what it waits on
 
 Date: 2026-12-24.
 
@@ -28,6 +28,9 @@ From ♪, Facebook's music panel gets 30 seconds to open. Past that, the picker 
 slow on this connection and shows Try again, which loads the editor again for the photo and waits
 anew. Edit in Facebook stays the other way.
 
+While it waits, the picker says which step it's on: "Sending your photo to Facebook…" until
+Facebook's editor has the photo, then "Opening Facebook's music…".
+
 ## Options considered
 
 Proposed by Claude, decided by Ofir:
@@ -35,12 +38,13 @@ Proposed by Claude, decided by Ofir:
 - (A) A time limit with Try again. Chosen, with 30 seconds (Claude's suggestion; a normal open takes
   5 to 8 s, decision 0009).
 - (B) A, plus showing which step the picker is on (the photo going to Facebook, the music opening).
-  Not chosen. More to keep working, since the steps are read from Facebook's page.
+  Added by Ofir after choosing A (2026-12-24), "for better usability". Claude had noted it's more to
+  keep working, since the steps are read from Facebook's page.
 - (C) A, plus a smaller photo copy (1080 px instead of 2048) when Android reports a slow connection.
   Not chosen: Ofir can wait for a better signal (2026-12-24). It would also have changed what's
   posted with a song, which 0009 settled.
 
-Reason: TODO (Ofir)
+Reason for A and its 30 seconds: TODO (Ofir). For B (Ofir): better usability.
 
 ## Details chosen by Claude, not yet reviewed
 
@@ -50,3 +54,13 @@ Reason: TODO (Ofir)
 - The page not taking the photo still says at once that music isn't available, without Try again
   (decision 0009's case, not a slow connection).
 - The live checks that open the panel stop waiting when the picker gives up, and say so.
+- B's two steps: the photo's step ends when the app's wait for the photo's caption ends (the editor's
+  Alternative text tool usable, so the photo is in, and its answer read or given up on). No step is
+  read from Facebook's page beyond what ♪ already read, so nothing new can break when it changes.
+  "Getting your story ready for music…" became "Sending your photo to Facebook…".
+
+## Measured on the emulator
+
+The live music check, 2026-12-24, on the first share after a cold start, ♪ tapped as the share screen
+opened: the panel opened after 20.7 s, 18.3 of them until the editor had the photo. That's within
+the 30 s, but closer than decision 0009's 5 to 8 s.

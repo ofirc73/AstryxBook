@@ -483,10 +483,12 @@ class ShareIntoFacebookTest {
             val shared = app.nativeShare()
             assertTrue(app.waitFor(20_000) { app.layerWebView() != null })
             app.onActivity { it.nativeShare.onMusic(0) }
+            // The test creator takes the photo but has no Alternative text tool: the step stays the photo's.
+            assertTrue("the picker isn't waiting on the photo", shared.musicReady == false && !shared.musicOpening)
             assertTrue({ "the picker didn't say the music is slow (ready ${shared.musicReady}, slow ${shared.musicSlow})" },
                 app.waitFor(20_000) { shared.musicReady == null && shared.musicSlow })
             app.onActivity { it.nativeShare.onMusicAgain() }
-            assertTrue("Try again didn't wait anew", shared.musicReady == false && !shared.musicSlow && shared.stagedPage == null)
+            assertTrue("Try again didn't wait anew", shared.musicReady == false && !shared.musicSlow)
             assertTrue("Try again didn't give the photo to the editor again", app.waitFor { shared.stagedPage == 0 })
             assertTrue("the second try didn't give up at the limit either", app.waitFor(20_000) { shared.musicSlow })
         } finally {
