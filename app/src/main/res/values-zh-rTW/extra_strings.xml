@@ -162,6 +162,7 @@
     <string name="native_share_music_opening">正在開啟 Facebook 的音樂…</string>
     <string name="native_share_music_unavailable">Facebook 的音樂目前無法使用。請改用「在 Facebook 中編輯」加入。</string>
     <string name="native_share_music_slow">在這個連線上，Facebook 的音樂載入很慢。請再試一次，或改用「在 Facebook 中編輯」加入。</string>
+    <string name="native_share_music_slow_facebook">Facebook 的音樂目前載入時間過長。請再試一次，或改用「在 Facebook 中編輯」加入。</string>
     <string name="native_share_music_again">再試一次</string>
     <string name="native_share_music_search">搜尋音樂</string>
     <string name="native_share_music_for_you">為你推薦</string>

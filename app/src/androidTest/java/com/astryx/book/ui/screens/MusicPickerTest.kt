@@ -89,9 +89,15 @@ class MusicPickerTest {
     @Test
     fun aPanelThatDidntOpenInTime_isSaidToBeSlow_andTryAgainAsksAgain() {
         var asked = 0
-        showPicker(NativeShare(ShareTarget.STORY, emptyList()).apply { musicReady = null; musicSlow = true }) { asked++ }
+        val share = NativeShare(ShareTarget.STORY, emptyList()).apply { musicReady = null; musicSlow = true; musicOnWeakConnection = true }
+        showPicker(share) { asked++ }
         compose.onNodeWithText(context.getString(R.string.native_share_music_slow)).assertIsDisplayed()
         compose.onNodeWithTag("musicAgain").assertIsDisplayed().performClick()
         assertEquals(1, asked)
+        // Android's readings showed no weak connection: Facebook's music is said to take too long, and
+        // the connection isn't blamed.
+        share.musicOnWeakConnection = false
+        compose.onNodeWithText(context.getString(R.string.native_share_music_slow_facebook)).assertIsDisplayed()
+        compose.onNodeWithTag("musicAgain").assertIsDisplayed()
     }
 }

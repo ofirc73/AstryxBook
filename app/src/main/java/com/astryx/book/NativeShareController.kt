@@ -1,5 +1,6 @@
 package com.astryx.book
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
@@ -28,11 +29,13 @@ import com.astryx.book.ui.screens.ShareOpen
 import com.astryx.book.ui.screens.musicFile
 import com.astryx.book.ui.screens.renderedFiles
 import com.astryx.book.utils.AppShown
+import com.astryx.book.utils.ConnectionReading
 import com.astryx.book.utils.Holidays
 import com.astryx.book.utils.firstOrNull
 import com.astryx.book.utils.PhotoTags
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.ShareTarget
+import com.astryx.book.utils.readConnection
 import com.astryx.book.utils.SharedFile
 import com.astryx.book.utils.Song
 import com.astryx.book.utils.SongStart
@@ -66,6 +69,13 @@ internal const val NATIVE_SHARE_SEND_MS = 120_000L
  * A var for the tests.
  */
 internal var musicOpenMs = 45_000L
+
+/**
+ * How the music picker reads the connection, at ♪ and when it gives up: for the log, and for its
+ * message, which blames the connection only when Android's readings show it weak or slow
+ * (ConnectionReading.weak; Ofir, 2026-12-24). A var for the tests.
+ */
+internal var connectionReader: (Context) -> ConnectionReading = ::readConnection
 
 // How long a share that waits its turn waits for what Facebook's page is still uploading (a big video
 // on a slow connection): a page that never says it's done doesn't hold it for good.
@@ -364,6 +374,8 @@ internal class NativeShareController(
         // How long each step takes, from the tap (the phone's log: where a slow list waited).
         val tapped = System.currentTimeMillis()
         fun since() = System.currentTimeMillis() - tapped
+        val atTap = connectionReader(activity)
+        Log.d(TAG, "Music: the connection at the tap: $atTap")
         activity.lifecycleScope.launch {
             val file = withContext(Dispatchers.IO) { musicFile(share, page) }
             if (this@NativeShareController.share !== share || share.musicPage != page) return@launch
@@ -394,11 +406,16 @@ internal class NativeShareController(
             }
             val caption = ready?.second
             val open = ready?.first == true
+            // Away, Android may block the app's network and give none: that isn't a weak connection.
+            val atEnd = connectionReader(activity).let {
+                if (it.kind == ConnectionReading.Kind.NONE && !AppShown.shown) ConnectionReading.UNKNOWN else it
+            }
             Log.d(TAG, "Music: Facebook's panel ${if (open) "open" else if (!ended) "didn't open in time" else if (ready == null) "didn't open: the page didn't take the photo" else "didn't open"} " +
-                "after ${since()} ms")
+                "after ${since()} ms; the connection then: $atEnd")
             if (share.stagedPage == page) {
                 share.musicReady = if (open) true else null
                 share.musicSlow = !ended
+                share.musicOnWeakConnection = atTap.weak || atEnd.weak
             }
             if (!open) return@launch
             val wanted = { this@NativeShareController.share === share && share.stagedPage == page }

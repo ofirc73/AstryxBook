@@ -171,6 +171,7 @@
     <string name="native_share_music_opening">Membuka musik Facebook…</string>
     <string name="native_share_music_unavailable">Musik Facebook sedang tidak tersedia. Gunakan Edit di Facebook untuk menambahkannya di sana.</string>
     <string name="native_share_music_slow">Musik Facebook lambat di koneksi ini. Coba lagi, atau gunakan Edit di Facebook untuk menambahkannya di sana.</string>
+    <string name="native_share_music_slow_facebook">Musik Facebook terlalu lama dimuat saat ini. Coba lagi, atau gunakan Edit di Facebook untuk menambahkannya di sana.</string>
     <string name="native_share_music_again">Coba lagi</string>
     <string name="native_share_music_search">Cari musik</string>
     <string name="native_share_music_for_you">Untuk Anda</string>

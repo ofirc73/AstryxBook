@@ -153,6 +153,10 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
     var musicReady by mutableStateOf<Boolean?>(null)
     // Not open because it didn't open within musicOpenMs: the picker offers to try again.
     var musicSlow by mutableStateOf(false)
+    // Set with musicSlow: whether Android's readings at ♪ or at the limit showed a weak or slow
+    // connection (ConnectionReading.weak). The picker says the connection is slow only then, else that
+    // Facebook's music is taking too long.
+    var musicOnWeakConnection by mutableStateOf(false)
     // While it opens: the photo is in Facebook's editor and the panel is being opened (before that,
     // the photo is on its way there). The picker says which.
     var musicOpening by mutableStateOf(false)

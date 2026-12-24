@@ -525,6 +525,11 @@ rewritten to the new one, keeping its schedule.
   the Messages layer. Tried on the emulator (2026-11-11): started in airplane mode, the screen
   showed, and the feed loaded about 5 s after airplane mode went off. Covered by
   `ConnectionErrorTest` and `NetworkReturnTest`.
+- **The no-connection screen can't crash on Android's network check** (2026-12-24, Joe's review of
+  PR 377): its read of the connection at the start (`NetworkReturn.kt`, `isOnline`) was the one
+  Android call left unguarded (WorkManager guards the same calls). One that throws now counts as
+  online (`onlineOrAssumed`), so nothing reloads by itself and Try again still works. Covered by
+  `NetworkReturnTest`; no live check, as it doesn't depend on Facebook's page.
 - Battery: with **Material You** or **AMOLED Black** on, the page kept the CPU busy. On every change
   to the page (a new post, a video's timeline, a counter), `material_you.js` and `amoled_black.js`
   went over every styled element of the whole page again: in desktop Chromium, on a mock feed that
@@ -2079,6 +2084,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   with a 3 s limit). No live check of the limit: a live check can't make the connection weak. The
   story-music live checks stop waiting when the picker gives up, and say so, and check that the
   opening step was shown.
+- **The music picker blames the connection only when Android says it's weak** (2026-12-24, Ofir's
+  question whether the phone's signal data could confirm a weak signal). At ♪ and when it gives up,
+  the picker reads the connection (`utils/ConnectionReading.kt`: what it is, a VPN, the data SIM's
+  bars, the signal's dBm, Android's speed estimates; under a VPN, what Android says it runs over, the
+  dBm from the one network of that kind; never throwing) and logs it
+  ("Music: the connection at the tap: …", and on the "Facebook's panel" line). Past the limit it says
+  "slow on this connection" only when either reading was weak (`ConnectionReading.weak`: no
+  connection, 1 bar, Wi-Fi at -80 dBm or under, an upload estimate under 1,000 kbps; no connection
+  at the limit with the app away counts as unknown), else
+  "Facebook's music is taking too long right now" (`NativeShare.musicOnWeakConnection`). No new
+  permission. docs/decisions/0012. Covered by `ConnectionReadingTest` (what counts as weak, the log
+  text, the network read: a VPN over Wi-Fi with mobile data up too, over both, over none), `MusicPickerTest` (both messages) and `ShareIntoFacebookTest`'s limit test (a weak reading,
+  then a good one, through `connectionReader`). No live check: the readings are Android's, not
+  Facebook's page, and a live check can't make the connection weak.
 
 ## Camera for a page's file request
 

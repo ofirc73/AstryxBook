@@ -185,6 +185,7 @@
     <string name="native_share_music_opening">جارٍ فتح موسيقى فيسبوك…</string>
     <string name="native_share_music_unavailable">موسيقى فيسبوك غير متاحة الآن. استخدم التعديل في فيسبوك لإضافتها هناك.</string>
     <string name="native_share_music_slow">موسيقى فيسبوك بطيئة على هذا الاتصال. حاول مرة أخرى، أو استخدم التعديل في فيسبوك لإضافتها هناك.</string>
+    <string name="native_share_music_slow_facebook">موسيقى فيسبوك تستغرق وقتًا طويلاً الآن. حاول مرة أخرى، أو استخدم التعديل في فيسبوك لإضافتها هناك.</string>
     <string name="native_share_music_again">حاول مرة أخرى</string>
     <string name="native_share_music_search">البحث عن موسيقى</string>
     <string name="native_share_music_for_you">لك</string>
