@@ -28,7 +28,7 @@ Proposed by Claude, decided by Ofir (2026-12-24):
   or slow connection, else "Facebook's music is taking too long right now". Chosen, with A.
 - (C) Time the photo's upload to Facebook from its page, and base the message on that. Not chosen.
 
-Reason: TODO (Ofir).
+Reason (Ofir, 2026-12-24): better usability.
 
 ## Decision
 
