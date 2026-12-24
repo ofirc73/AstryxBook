@@ -2081,14 +2081,16 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   opening step was shown.
 - **The music picker blames the connection only when Android says it's weak** (2026-12-24, Ofir's
   question whether the phone's signal data could confirm a weak signal). At ♪ and when it gives up,
-  the picker reads the connection (`utils/ConnectionReading.kt`: what it is, a VPN, the cell's bars,
-  the signal's dBm, Android's speed estimates; under a VPN, of the network it runs over) and logs it
+  the picker reads the connection (`utils/ConnectionReading.kt`: what it is, a VPN, the data SIM's
+  bars, the signal's dBm, Android's speed estimates; under a VPN, what Android says it runs over, the
+  dBm from the one network of that kind; never throwing) and logs it
   ("Music: the connection at the tap: …", and on the "Facebook's panel" line). Past the limit it says
   "slow on this connection" only when either reading was weak (`ConnectionReading.weak`: no
-  connection, 1 bar or none, Wi-Fi at -80 dBm or under, an upload estimate under 1,000 kbps), else
+  connection, 1 bar, Wi-Fi at -80 dBm or under, an upload estimate under 1,000 kbps; no connection
+  at the limit with the app away counts as unknown), else
   "Facebook's music is taking too long right now" (`NativeShare.musicOnWeakConnection`). No new
   permission. docs/decisions/0012. Covered by `ConnectionReadingTest` (what counts as weak, the log
-  text), `MusicPickerTest` (both messages) and `ShareIntoFacebookTest`'s limit test (a weak reading,
+  text, the network read: a VPN over Wi-Fi with mobile data up too, over both, over none), `MusicPickerTest` (both messages) and `ShareIntoFacebookTest`'s limit test (a weak reading,
   then a good one, through `connectionReader`). No live check: the readings are Android's, not
   Facebook's page, and a live check can't make the connection weak.
 

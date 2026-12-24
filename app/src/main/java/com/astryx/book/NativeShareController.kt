@@ -406,7 +406,10 @@ internal class NativeShareController(
             }
             val caption = ready?.second
             val open = ready?.first == true
-            val atEnd = connectionReader(activity)
+            // Away, Android may block the app's network and give none: that isn't a weak connection.
+            val atEnd = connectionReader(activity).let {
+                if (it.kind == ConnectionReading.Kind.NONE && !AppShown.shown) ConnectionReading.UNKNOWN else it
+            }
             Log.d(TAG, "Music: Facebook's panel ${if (open) "open" else if (!ended) "didn't open in time" else if (ready == null) "didn't open: the page didn't take the photo" else "didn't open"} " +
                 "after ${since()} ms; the connection then: $atEnd")
             if (share.stagedPage == page) {

@@ -22,6 +22,9 @@ object AppShown {
     var leaves = 0
         private set
 
+    /** Whether the app is on screen now. */
+    val shown: Boolean get() = state.value
+
     /** MainActivity started ([on]) or stopped. */
     fun set(on: Boolean) {
         if (!on && state.value) leaves++
