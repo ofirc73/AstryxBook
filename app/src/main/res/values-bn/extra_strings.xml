@@ -167,6 +167,7 @@
     <string name="native_share_music_opening">Facebook-এর মিউজিক খোলা হচ্ছে…</string>
     <string name="native_share_music_unavailable">Facebook-এর মিউজিক এখন পাওয়া যাচ্ছে না। সেখানে যোগ করতে Facebook-এ এডিট করুন।</string>
     <string name="native_share_music_slow">এই সংযোগে Facebook-এর মিউজিক ধীরে আসছে। আবার চেষ্টা করুন, অথবা সেখানে যোগ করতে Facebook-এ এডিট করুন।</string>
+    <string name="native_share_music_slow_facebook">Facebook-এর মিউজিক এখন অনেক সময় নিচ্ছে। আবার চেষ্টা করুন, অথবা সেখানে যোগ করতে Facebook-এ এডিট করুন।</string>
     <string name="native_share_music_again">আবার চেষ্টা করুন</string>
     <string name="native_share_music_search">মিউজিক খুঁজুন</string>
     <string name="native_share_music_for_you">আপনার জন্য</string>

@@ -172,6 +172,7 @@
     <string name="native_share_music_opening">Ouverture de la musique de Facebook…</string>
     <string name="native_share_music_unavailable">La musique de Facebook n\'est pas disponible pour le moment. Utilisez Modifier dans Facebook pour l\'ajouter.</string>
     <string name="native_share_music_slow">La musique de Facebook est lente avec cette connexion. Réessayez, ou utilisez Modifier dans Facebook pour l\'ajouter.</string>
+    <string name="native_share_music_slow_facebook">La musique de Facebook met trop de temps en ce moment. Réessayez, ou utilisez Modifier dans Facebook pour l\'ajouter.</string>
     <string name="native_share_music_again">Réessayer</string>
     <string name="native_share_music_search">Rechercher de la musique</string>
     <string name="native_share_music_for_you">Pour vous</string>

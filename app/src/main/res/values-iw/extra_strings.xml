@@ -184,6 +184,7 @@
     <string name="native_share_music_opening">פותחים את המוזיקה של פייסבוק…</string>
     <string name="native_share_music_unavailable">המוזיקה של פייסבוק לא זמינה כרגע. אפשר להוסיף אותה ב‑\"עריכה בפייסבוק\".</string>
     <string name="native_share_music_slow">המוזיקה של פייסבוק איטית בחיבור הזה. אפשר לנסות שוב, או להוסיף אותה ב‑\"עריכה בפייסבוק\".</string>
+    <string name="native_share_music_slow_facebook">המוזיקה של פייסבוק מתעכבת כרגע. אפשר לנסות שוב, או להוסיף אותה ב‑\"עריכה בפייסבוק\".</string>
     <string name="native_share_music_again">לנסות שוב</string>
     <string name="native_share_music_search">חיפוש מוזיקה</string>
     <string name="native_share_music_for_you">בשבילך</string>

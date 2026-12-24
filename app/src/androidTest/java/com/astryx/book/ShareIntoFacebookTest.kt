@@ -14,6 +14,7 @@ import com.astryx.book.ui.screens.NativeShare
 import com.astryx.book.ui.screens.ShareMediaJsTest
 import com.astryx.book.ui.screens.shareMediaScript
 import com.astryx.book.ui.screens.StoryLayoutJsTest
+import com.astryx.book.utils.ConnectionReading
 import com.astryx.book.utils.ShareMediaQueue
 import com.astryx.book.utils.SharedFile
 import com.astryx.book.utils.ShareTarget
@@ -473,11 +474,15 @@ class ShareIntoFacebookTest {
 
     // Facebook's music panel not open within the limit (here the test creator has none, so it never
     // opens; on the phone a weak connection, 2026-12-24): the picker says it's slow, and Try again
-    // loads the editor again for the photo and waits anew.
+    // loads the editor again for the photo and waits anew. It blames the connection only when
+    // Android's reading of it was weak: a weak one at the first try, a good one at the second.
     @Test
     fun theMusicPicker_givesUpAtItsLimit_andTryAgainLoadsTheEditorAgain() {
         val limit = musicOpenMs
+        val reader = connectionReader
         musicOpenMs = 3_000
+        var reading = ConnectionReading(ConnectionReading.Kind.CELLULAR, bars = 1)
+        connectionReader = { reading }
         try {
             share("ShareToStory", photo("story.png"), edit = false)
             val shared = app.nativeShare()
@@ -487,12 +492,16 @@ class ShareIntoFacebookTest {
             assertTrue("the picker isn't waiting on the photo", shared.musicReady == false && !shared.musicOpening)
             assertTrue({ "the picker didn't say the music is slow (ready ${shared.musicReady}, slow ${shared.musicSlow})" },
                 app.waitFor(20_000) { shared.musicReady == null && shared.musicSlow })
+            assertTrue("a weak reading didn't blame the connection", shared.musicOnWeakConnection)
+            reading = ConnectionReading(ConnectionReading.Kind.WIFI, dbm = -55, upKbps = 20_000)
             app.onActivity { it.nativeShare.onMusicAgain() }
             assertTrue("Try again didn't wait anew", shared.musicReady == false && !shared.musicSlow)
             assertTrue("Try again didn't give the photo to the editor again", app.waitFor { shared.stagedPage == 0 })
             assertTrue("the second try didn't give up at the limit either", app.waitFor(20_000) { shared.musicSlow })
+            assertTrue("a good reading blamed the connection", !shared.musicOnWeakConnection)
         } finally {
             musicOpenMs = limit
+            connectionReader = reader
         }
     }
 

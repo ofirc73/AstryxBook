@@ -71,8 +71,9 @@ internal const val NATIVE_SHARE_SEND_MS = 120_000L
 internal var musicOpenMs = 45_000L
 
 /**
- * How the music picker reads the connection, at ♪ and when it gives up, for the log (Ofir,
- * 2026-12-24). A var for the tests.
+ * How the music picker reads the connection, at ♪ and when it gives up: for the log, and for its
+ * message, which blames the connection only when Android's readings show it weak or slow
+ * (ConnectionReading.weak; Ofir, 2026-12-24). A var for the tests.
  */
 internal var connectionReader: (Context) -> ConnectionReading = ::readConnection
 
@@ -411,6 +412,7 @@ internal class NativeShareController(
             if (share.stagedPage == page) {
                 share.musicReady = if (open) true else null
                 share.musicSlow = !ended
+                share.musicOnWeakConnection = atTap.weak || atEnd.weak
             }
             if (!open) return@launch
             val wanted = { this@NativeShareController.share === share && share.stagedPage == page }
