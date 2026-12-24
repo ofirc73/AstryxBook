@@ -61,10 +61,11 @@ internal const val NATIVE_SHARE_SEND_MS = 120_000L
 /**
  * How long the music picker waits from ♪ for Facebook's music panel to open (the photo taken by the
  * editor, the panel opened) before it says the music is slow and offers to try again: usually 5 to 8 s,
- * and on a weak connection it waited 4 minutes before giving up (the phone, 2026-12-24). Ofir's limit.
+ * and on a weak connection it waited 4 minutes before giving up (the phone, 2026-12-24). Ofir's limit,
+ * 45 s: on the emulator's good connection the panel took 20 to 25 s to open (2026-12-24).
  * A var for the tests.
  */
-internal var musicOpenMs = 30_000L
+internal var musicOpenMs = 45_000L
 
 // How long a share that waits its turn waits for what Facebook's page is still uploading (a big video
 // on a slow connection): a page that never says it's done doesn't hold it for good.

@@ -2066,10 +2066,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   later. Covered by `AppShownTest` (no live check: the app's own timing) and `ShareIntoFacebookTest`
   (left after Share: the notification, the share still going on return); the story-music live
   checks still pass.
-- **♪ gives up after 30 seconds on a weak connection, with Try again** (2026-12-24; the phone on a
+- **♪ gives up after 45 seconds on a weak connection, with Try again** (2026-12-24; the phone on a
   weak mobile signal waited 4 minutes on "Getting your story ready for music…", then said music
   isn't available, where the Facebook app's own music came quickly). Facebook's music panel now gets
-  `musicOpenMs` (30 s) from ♪ to open (`NativeShareController.onMusic`); past it the picker says
+  `musicOpenMs` (45 s; the emulator's good connection took 20 to 25 s) from ♪ to open (`NativeShareController.onMusic`); past it the picker says
   Facebook's music is slow on this connection and offers Try again (`MusicPicker`,
   `NativeShare.musicSlow`, `onMusicAgain`: the editor loaded again for the photo, a song it has kept).
   While it waits, the picker says which step it's on: "Sending your photo to Facebook…", then
