@@ -7,6 +7,12 @@ import org.junit.Test
 class NetworkReturnTest {
 
     @Test
+    fun aConnectionThatCantBeRead_isTakenAsOnline() {
+        assertTrue(onlineOrAssumed { throw SecurityException("no network state") })
+        assertFalse(onlineOrAssumed { false })
+    }
+
+    @Test
     fun aNetworkThatWasThereAllAlong_isntTheConnectionComingBack() {
         // The page failed for another reason: loading it again by itself would fail again, forever.
         val connection = NetworkReturn(online = true)

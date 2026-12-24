@@ -525,6 +525,11 @@ rewritten to the new one, keeping its schedule.
   the Messages layer. Tried on the emulator (2026-11-11): started in airplane mode, the screen
   showed, and the feed loaded about 5 s after airplane mode went off. Covered by
   `ConnectionErrorTest` and `NetworkReturnTest`.
+- **The no-connection screen can't crash on Android's network check** (2026-12-24, Joe's review of
+  PR 377): its read of the connection at the start (`NetworkReturn.kt`, `isOnline`) was the one
+  Android call left unguarded (WorkManager guards the same calls). One that throws now counts as
+  online (`onlineOrAssumed`), so nothing reloads by itself and Try again still works. Covered by
+  `NetworkReturnTest`; no live check, as it doesn't depend on Facebook's page.
 - Battery: with **Material You** or **AMOLED Black** on, the page kept the CPU busy. On every change
   to the page (a new post, a video's timeline, a counter), `material_you.js` and `amoled_black.js`
   went over every styled element of the whole page again: in desktop Chromium, on a mock feed that

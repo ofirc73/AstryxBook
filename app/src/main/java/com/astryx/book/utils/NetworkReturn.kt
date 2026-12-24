@@ -34,9 +34,18 @@ class NetworkReturn(online: Boolean) {
     }
 }
 
-private fun isOnline(manager: ConnectivityManager): Boolean =
+private fun isOnline(manager: ConnectivityManager): Boolean = onlineOrAssumed {
     manager.getNetworkCapabilities(manager.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+}
+
+/**
+ * [read]'s answer, or online when it throws: Android's connectivity calls can (WorkManager guards
+ * the same ones, its NetworkStateTracker), and the error screen mustn't crash for it (Joe's review
+ * of PR 377). Online, not offline: then nothing retries by itself, which for a network that was
+ * there all along would only fail again (NetworkReturn), and the screen's own Try again still does.
+ */
+internal fun onlineOrAssumed(read: () -> Boolean): Boolean = runCatching(read).getOrDefault(true)
 
 /**
  * Calls [onReturn] (on the main thread) when the connection comes back ([NetworkReturn]), for as
