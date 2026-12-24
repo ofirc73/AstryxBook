@@ -151,6 +151,11 @@ class NativeShare(val target: ShareTarget, val files: List<SharedFile>) {
     var stagedPage by mutableStateOf<Int?>(null)
 
     var musicReady by mutableStateOf<Boolean?>(null)
+    // Not open because it didn't open within musicOpenMs: the picker offers to try again.
+    var musicSlow by mutableStateOf(false)
+    // While it opens: the photo is in Facebook's editor and the panel is being opened (before that,
+    // the photo is on its way there). The picker says which.
+    var musicOpening by mutableStateOf(false)
     val musics = mutableStateListOf<MusicChoice?>().apply { repeat(files.size) { add(null) } }
     var musicPage by mutableIntStateOf(0)
     var music: MusicChoice?
@@ -399,6 +404,7 @@ fun NativeShareScreen(
                     search = music.search, play = music.play, choose = music.choose, start = music.start, toggle = music.toggle,
                     close = { music.close(); picker = false },
                     remove = { music.remove(); picker = false },
+                    again = music.again,
                 ),
             )
         }

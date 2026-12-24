@@ -58,6 +58,15 @@ private const val TAG = "Astryxbook"
  */
 internal const val NATIVE_SHARE_SEND_MS = 120_000L
 
+/**
+ * How long the music picker waits from ♪ for Facebook's music panel to open (the photo taken by the
+ * editor, the panel opened) before it says the music is slow and offers to try again: usually 5 to 8 s,
+ * and on a weak connection it waited 4 minutes before giving up (the phone, 2026-12-24). Ofir's limit,
+ * 45 s: on the emulator's good connection the panel took 20 to 25 s to open (2026-12-24).
+ * A var for the tests.
+ */
+internal var musicOpenMs = 45_000L
+
 // How long a share that waits its turn waits for what Facebook's page is still uploading (a big video
 // on a slow connection): a page that never says it's done doesn't hold it for good.
 private const val POSTING_WAIT_MS = 10 * 60_000L
@@ -282,6 +291,8 @@ internal class NativeShareController(
             share.staged = null
             share.stagedPage = null
             share.musicReady = null
+            share.musicSlow = false
+            share.musicOpening = false
             StoryMusic.clear()
             readyEditor(share)
         } else if (share.phase == NativeShare.Phase.SENDING && ShareMediaQueue.pending(ShareTarget.FEED)) {
@@ -347,6 +358,8 @@ internal class NativeShareController(
         share.musicPage = page
         if (share.stagedPage == page) return
         share.musicReady = false
+        share.musicSlow = false
+        share.musicOpening = false
         val again = share.staged != null
         // How long each step takes, from the tap (the phone's log: where a slow list waited).
         val tapped = System.currentTimeMillis()
@@ -367,16 +380,26 @@ internal class NativeShareController(
             request(share.target, if (again) ShareOpen.NEW else ShareOpen.STAGE)
             // Not opened, or the page couldn't take the photo (then nothing opens: the picker waited
             // 2 minutes for it, the phone 2026-12-18): the picker says music isn't available now
-            // (Edit in Facebook is the way).
-            val ready = unlessPageFails(failuresAt) {
-                val caption = StoryMusic.caption()
-                (StoryMusic.open() && (share.music?.let { StoryMusic.apply(it.songStart()) } ?: true)) to caption
+            // (Edit in Facebook is the way). Not opened within musicOpenMs (a weak connection): the
+            // picker says it's slow and offers to try again (onMusicAgain).
+            var ended = false
+            val ready = withTimeoutOrNull(musicOpenMs) {
+                unlessPageFails(failuresAt) {
+                    val caption = StoryMusic.caption()
+                    // The editor has the photo (its caption asked for, or given up on): the picker
+                    // says the music is opening.
+                    if (share.stagedPage == page) share.musicOpening = true
+                    (StoryMusic.open() && (share.music?.let { StoryMusic.apply(it.songStart()) } ?: true)) to caption
+                }.also { ended = true }
             }
             val caption = ready?.second
             val open = ready?.first == true
-            Log.d(TAG, "Music: Facebook's panel ${if (open) "open" else if (ready == null) "didn't open: the page didn't take the photo" else "didn't open"} " +
+            Log.d(TAG, "Music: Facebook's panel ${if (open) "open" else if (!ended) "didn't open in time" else if (ready == null) "didn't open: the page didn't take the photo" else "didn't open"} " +
                 "after ${since()} ms")
-            if (share.stagedPage == page) share.musicReady = if (open) true else null
+            if (share.stagedPage == page) {
+                share.musicReady = if (open) true else null
+                share.musicSlow = !ended
+            }
             if (!open) return@launch
             val wanted = { this@NativeShareController.share === share && share.stagedPage == page }
             // The occasion: the holidays of today and of the day the photo was taken. Their songs are
@@ -397,6 +420,17 @@ internal class NativeShareController(
     // [failuresAt]): the photo given to the editor never went in, and nothing the step waits for comes.
     private suspend fun <T> unlessPageFails(failuresAt: Int, step: suspend () -> T): T? =
         firstOrNull(stop = { snapshotFlow { ShareMediaQueue.failures }.first { it > failuresAt } }, block = step)
+
+    /**
+     * The picker's Try again, after Facebook's music panel didn't open in time: the editor is loaded
+     * again for the photo and the panel opened anew, as for another photo (onMusic); a song the photo
+     * has is kept and put in again.
+     */
+    fun onMusicAgain() {
+        val share = share ?: return
+        share.stagedPage = null
+        onMusic(share.musicPage)
+    }
 
     fun onSearch(text: String) = music { StoryMusic.search(text.trim()) }
     fun onPlay(song: Song) = music { StoryMusic.play(song) }
@@ -445,6 +479,8 @@ internal class NativeShareController(
         share.staged = null
         share.stagedPage = null
         share.musicReady = null
+        share.musicSlow = false
+        share.musicOpening = false
         ShareMediaQueue.clear()
         request(share.target, ShareOpen.CLOSE)
         ShareMediaQueue.prepare(share.target)
@@ -530,7 +566,7 @@ internal class NativeShareController(
             onMusic = ::onMusic,
             music = MusicActions(
                 search = ::onSearch, play = ::onPlay, choose = ::onChoose, start = ::onStart,
-                toggle = ::onToggle, close = ::onMusicClosed, remove = ::onRemoveMusic,
+                toggle = ::onToggle, close = ::onMusicClosed, remove = ::onRemoveMusic, again = ::onMusicAgain,
             ),
         )
         // Sent: waits for Facebook's page to post each file (a story is one file; the feed's post

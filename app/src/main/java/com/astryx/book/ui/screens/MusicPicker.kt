@@ -91,6 +91,8 @@ class MusicActions(
     val toggle: () -> Unit,
     val close: () -> Unit,
     val remove: () -> Unit,
+    // Facebook's music panel opened anew, after it didn't open in time (NativeShare.musicSlow).
+    val again: () -> Unit = {},
 )
 
 /**
@@ -121,7 +123,13 @@ internal fun MusicPicker(share: NativeShare, actions: MusicActions, modifier: Mo
                 }
             }
             when {
-                share.musicReady == false -> Waiting(stringResource(R.string.native_share_music_preparing))
+                share.musicReady == false -> Waiting(stringResource(
+                    if (share.musicOpening) R.string.native_share_music_opening else R.string.native_share_music_preparing))
+                share.musicReady == null && share.musicSlow -> Waiting(stringResource(R.string.native_share_music_slow), spinner = false) {
+                    Button(onClick = actions.again, modifier = Modifier.padding(top = 16.dp).testTag("musicAgain")) {
+                        Text(stringResource(R.string.native_share_music_again))
+                    }
+                }
                 share.musicReady == null -> Waiting(stringResource(R.string.native_share_music_unavailable), spinner = false)
                 choice != null -> Chosen(choice, playback, actions)
                 else -> Songs(playback, actions)
@@ -131,10 +139,11 @@ internal fun MusicPicker(share: NativeShare, actions: MusicActions, modifier: Mo
 }
 
 @Composable
-private fun Waiting(text: String, spinner: Boolean = true) {
+private fun Waiting(text: String, spinner: Boolean = true, below: @Composable () -> Unit = {}) {
     Column(Modifier.fillMaxSize().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         if (spinner) CircularProgressIndicator(color = Color.White)
         Text(text, color = Color.White, modifier = Modifier.padding(top = 16.dp))
+        below()
     }
 }
 

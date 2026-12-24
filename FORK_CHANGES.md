@@ -2066,6 +2066,19 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   later. Covered by `AppShownTest` (no live check: the app's own timing) and `ShareIntoFacebookTest`
   (left after Share: the notification, the share still going on return); the story-music live
   checks still pass.
+- **♪ gives up after 45 seconds on a weak connection, with Try again** (2026-12-24; the phone on a
+  weak mobile signal waited 4 minutes on "Getting your story ready for music…", then said music
+  isn't available, where the Facebook app's own music came quickly). Facebook's music panel now gets
+  `musicOpenMs` (45 s; the emulator's good connection took 20 to 25 s) from ♪ to open (`NativeShareController.onMusic`); past it the picker says
+  Facebook's music is slow on this connection and offers Try again (`MusicPicker`,
+  `NativeShare.musicSlow`, `onMusicAgain`: the editor loaded again for the photo, a song it has kept).
+  While it waits, the picker says which step it's on: "Sending your photo to Facebook…", then
+  "Opening Facebook's music…" once the editor has the photo (`NativeShare.musicOpening`).
+  docs/decisions/0011. Covered by `MusicPickerTest` (the steps, the message and Try again) and
+  `ShareIntoFacebookTest` (the limit reached, Try again loading the editor again and waiting anew,
+  with a 3 s limit). No live check of the limit: a live check can't make the connection weak. The
+  story-music live checks stop waiting when the picker gives up, and say so, and check that the
+  opening step was shown.
 
 ## Camera for a page's file request
 
