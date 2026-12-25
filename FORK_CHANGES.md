@@ -3527,6 +3527,16 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `Update-Issue` tried with that day's failure text and a stand-in gh. No live check: it's the PC's
   tooling. Tools only, no release.
 
+## Daily check: an assertEquals failure's message in its report
+
+- 2026-12-25: **the daily check's issue gives every failing check's message.** Issue 378 listed the
+  reel comments check with no message: the check fails through `assertEquals`, whose error is JUnit's
+  `org.junit.ComparisonFailure`, and the line `Get-ChecksFailure` keeps for a check's message took
+  only names ending in Error or Exception. It now takes Failure too. Files: `tools/canary-run.ps1`.
+  Testing: `tools/canary-run.Tests.ps1` (`Get-ChecksFailure`), and the function run on that day's
+  real output, in Windows PowerShell and in PowerShell 7.7.1 (the scheduled task's since that day).
+  No live check: it's the PC's tooling. Tools only, no release.
+
 ## Story reply: the message box tapped once the story has settled
 
 - 2026-12-21: **a story's reply box is tapped only once the story has settled.** After a story's

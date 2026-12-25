@@ -145,8 +145,10 @@ function Get-ChecksFailure([string]$Output) {
             'session), so the checks failed: log in to the test account in it again (its data may ' +
             'have been wiped: the screen lock PIN goes with it).' + $(if ($counts) { "`n$counts" } else { '' })
     }
+    # A check's message is its exception's line: JUnit's assertEquals throws a ComparisonFailure (its
+    # message was missing from the 2026-12-25 issue, the reel comments check's).
     $failure = ($Output -split "`r?`n" | Where-Object {
-        $_ -match '^(\S+:)?\.*(Error in|\d+\) |[a-z][a-z0-9_]*(\.[A-Za-z0-9_$]+)+(Error|Exception)|Process crashed|INSTRUMENTATION_RESULT: shortMsg|Tests run:)'
+        $_ -match '^(\S+:)?\.*(Error in|\d+\) |[a-z][a-z0-9_]*(\.[A-Za-z0-9_$]+)+(Error|Exception|Failure)|Process crashed|INSTRUMENTATION_RESULT: shortMsg|Tests run:)'
     }) -join "`n"
     if ($failure) { $failure } else { 'No test result (see the log on the PC)' }
 }

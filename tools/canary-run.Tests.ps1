@@ -125,6 +125,15 @@ Describe 'Get-ChecksFailure' {
             "java.lang.AssertionError: it broke`nTests run: 58,  Failures: 1")
     }
 
+    It 'lists an assertEquals failure''s message too (2026-12-25)' {
+        $output = "Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" +
+            "org.junit.ComparisonFailure: the reel back has its start missing expected:<[tru]e> but was:<[fals]e>`n" +
+            "`tat org.junit.Assert.assertEquals(Assert.java:117)`nTests run: 65,  Failures: 1"
+        Get-ChecksFailure $output | Should Be ("Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" +
+            "org.junit.ComparisonFailure: the reel back has its start missing expected:<[tru]e> but was:<[fals]e>`n" +
+            "Tests run: 65,  Failures: 1")
+    }
+
     It 'says the app is logged out in one line, not every check (2026-12-04)' {
         $one = "Error in aCheck(com.astryx.book.LiveFacebookCanaryTest):`n" +
             "java.lang.AssertionError: Not logged in to Facebook: log in in the debug app first`n"
