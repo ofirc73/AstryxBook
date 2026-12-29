@@ -2419,7 +2419,7 @@ class LiveFacebookCanaryTest {
         // on its Friends opens Friends, and Back comes back to the group with the bar.
         var homeTabs = ""
         openFromFeed(TEST_GROUP_URL, "the test group", "location.pathname.indexOf('/groups/') === 0") {
-            homeTabs = eval(TAB_KEYS_JS)
+            homeTabs = homeTabsOnceShown()
         }
         assertHomesTabBarCopied("the group", homeTabs)
         assertTrue("the tab bar's Friends couldn't be tapped",
@@ -2443,13 +2443,23 @@ class LiveFacebookCanaryTest {
         // in its place: tab_bar_copy.js draws Home's under their top bar, and never takes their
         // sections for it. So is a post opened from its time (at /story.php).
         var homeTabs = ""
-        openPublicPage { homeTabs = eval(TAB_KEYS_JS) }
+        openPublicPage { homeTabs = homeTabsOnceShown() }
         assertHomesTabBarCopied("the Page", homeTabs)
         openPagesNewestPost()
         assertHomesTabBarCopied("the Page's post", homeTabs)
         loadInMain("https://m.facebook.com/profile.php")
         awaitPage("your profile never loaded", "location.pathname === '/profile.php' && $FEED_SHOWN_JS")
         assertHomesTabBarCopied("your profile", homeTabs)
+    }
+
+    // Home's tab bar as TAB_KEYS_JS reads it, once Home has drawn its tabs. On 2026-12-29 (issue 380)
+    // the feed and the app's scripts were there, the tabs weren't yet, and the read came back empty,
+    // which then failed the group's copy of the bar against nothing. A bar that never appears fails here.
+    private fun homeTabsOnceShown(): String {
+        assertTrue({ "Home's tab bar never appeared (${pageShape()})" }, app.waitFor(10_000) {
+            eval("($TAB_KEYS_JS).length > 0") == "true"
+        })
+        return eval(TAB_KEYS_JS)
     }
 
     // tab_bar_copy.js's copy of Home's tab bar on [where]: every one of Home's tabs ([homeTabs],
