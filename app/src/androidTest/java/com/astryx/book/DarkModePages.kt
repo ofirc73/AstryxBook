@@ -24,7 +24,8 @@ object DarkModePages {
         "<html><head><meta name='viewport' content='width=device-width'><meta name='theme-color' content='$themeColor'>" +
             "<style>.m { position: relative; z-index: 0; } $css</style></head><body style='margin:0'>" +
             "<div data-mcomponent='MScreen' id='screen' data-screen-id='1' class='$screen' style='min-height:100vh;'>" +
-            "<div id='card' class='m bg-s2' style='min-height:300px;'>$content</div></div></body></html>"
+            "<div id='card' class='m bg-s2' style='min-height:300px;'>$content</div></div>" +
+            "<script>window.__testPage = true;</script></body></html>"
 
     /** The colour element [id] is painted with, on its ::before or its ::after. */
     fun paintJs(id: String, pseudo: String = "::before") = "getComputedStyle(document.getElementById('$id'), '$pseudo').backgroundColor"

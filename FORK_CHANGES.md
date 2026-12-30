@@ -3810,11 +3810,14 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   background, but after it in the page, moved up onto it, so `page_look.js` darkened it: black on black. One
   such post was enough to end the light look (next entry). Seen on the test account's feed; it fits what
   Ofir's phone logged ("1 of 5 texts"), which didn't say which text it was.
-  Testing: `PageLookJsTest.aPostInBigLetters_keepsItsWhiteTextOnItsBackground`.
+  Testing: `PageLookJsTest.aPostInBigLetters_keepsItsWhiteTextOnItsBackground`; the live check
+  `facebooksDarkPages_areShownLight_andCanBeRead` opens a public one too.
 - 2026-12-30: **One unreadable text no longer turns the light look off.** `page_look.js` gave up for the
   whole app, until a restart, when more than a tenth of a screen's texts couldn't be read: on a screen of
   five, one was enough (Ofir's phone, v1.67.0). Now it takes at least two, still unreadable about 2 s later.
   The log line has their colours, to find the next one by. Ofir's choice: `docs/decisions/0013`, "Giving up
   the light look".
   Testing: `PageLookJsTest.oneUnreadableText_orAScreenStillLoading_keepsLightening` and
-  `aScreenThatCantBeRead_turnsLighteningOff_untilTheAppStartsAnew`.
+  `aScreenThatCantBeRead_turnsLighteningOff_untilTheAppStartsAnew`. Live: the new
+  `goingIntoPostsAndAGroup_keepsTheAppLight` goes from Home into two posts and back, then into a group's post,
+  and fails if the light look was given up on the way. It only looks.

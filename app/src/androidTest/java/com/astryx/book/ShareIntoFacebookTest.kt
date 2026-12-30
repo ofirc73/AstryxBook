@@ -461,7 +461,7 @@ class ShareIntoFacebookTest {
 
     @Test
     fun theAiLabelsButton_saysWhatItDid() {
-        share("ShareToFeed", photo("feed.png"), edit = false)
+        share("ShareToStory", photo("story.png"), edit = false)
         val shared = app.nativeShare()
         listOf(true to R.string.native_share_ai_label_on, false to R.string.native_share_ai_label_off).forEach { (on, message) ->
             val shown = InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
@@ -469,7 +469,7 @@ class ShareIntoFacebookTest {
                 { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.packageName == app.context.packageName },
                 10_000
             )
-            assertEquals(listOf(string(message)), shown.text.map { it.toString() })
+            assertEquals(string(message), shown.text.first().toString()) // then the app's name
             assertEquals(on, app.onActivity { shared.aiLabel })
         }
     }

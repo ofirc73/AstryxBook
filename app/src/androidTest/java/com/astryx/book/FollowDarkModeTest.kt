@@ -50,9 +50,7 @@ class FollowDarkModeTest {
     private fun setting() = runBlocking { SettingsDataStore(app.context).followDarkMode.first() }
 
     // Not Home: that one can be loaded again by itself, from the network.
-    private fun openPage(html: String, n: Int = 1) = app.startOnPage(
-        "https://m.facebook.com/groups/?n=$n", html.replace("</body>", "<script>window.__testPage = true;</script></body>")
-    )
+    private fun openPage(html: String, n: Int = 1) = app.startOnPage("https://m.facebook.com/groups/?n=$n", html)
 
     // The question waits for a page's look: asked only about the test page, on a logged-in emulator
     // the start page is a real one.
