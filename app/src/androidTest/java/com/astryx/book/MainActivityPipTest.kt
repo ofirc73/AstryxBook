@@ -3,6 +3,8 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
 import android.webkit.CookieManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -115,6 +117,30 @@ class MainActivityPipTest {
             }
         } finally {
             app.shell("cmd uimode night no")
+        }
+    }
+
+    @Test
+    fun turningThePhoneInFullScreen_keepsTheBarsHidden() {
+        // The icons' colours are set again on each turn too; the bars mustn't come up with them.
+        fun barsShown() = app.onActivity {
+            ViewCompat.getRootWindowInsets(it.window.decorView)!!.isVisible(WindowInsetsCompat.Type.statusBars())
+        }
+        loadReelPage()
+        eval("document.getElementById('reel').addEventListener('click', function () { this.requestFullscreen(); }); 1")
+        try {
+            app.tapOn(app.mainWebView(), "document.getElementById('reel')")
+            assertTrue("full screen never hid the bars", app.waitFor { !barsShown() })
+            for (rotation in listOf(1, 0)) {
+                app.shell("cmd window user-rotation lock $rotation")
+                assertTrue("the screen never turned to $rotation", app.waitFor {
+                    app.onActivity { it.window.decorView.display.rotation } == rotation
+                })
+                Thread.sleep(1_000)
+                assertFalse("the bars came up over the full-screen video", barsShown())
+            }
+        } finally {
+            app.shell("cmd window user-rotation free")
         }
     }
 

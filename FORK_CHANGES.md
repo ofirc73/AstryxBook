@@ -3731,5 +3731,6 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   them up over a full-screen video. Files: `MaterialbookWV.kt` (`setBarIcons`), `MainActivityPipTest.kt`.
   No brief and no decision record: a bug fix with no design choice left open. Testing:
   `MainActivityPipTest` `leavingPip_keepsTheBarIconsVisibleOnAReel` (failed before the fix) and
-  `aThemeSwitch_keepsTheBarIconsVisibleOnAReel`, on test pages. No live check: the icons are the app's
+  `aThemeSwitch_keepsTheBarIconsVisibleOnAReel`, and `turningThePhoneInFullScreen_keepsTheBarsHidden`
+  (the first app-level test of a full-screen video), on test pages. No live check: the icons are the app's
   own and don't depend on how Facebook's page is built.
