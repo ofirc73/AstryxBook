@@ -3785,3 +3785,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   counts as one. Found by Ofir on his phone.
   Testing: `PageLookJsTest.aHighlightedComment_isLightenedOnItsLightBlueRow` (failed before the fix); looked
   at on the test account, with a comment opened from its notification.
+- 2026-12-30: **The "+2" on a post's last photo stays white.** The number lies on a dark veil (black, 30%)
+  over the photo, but next to the veil in the page, not in it, so `page_look.js` darkened it like any other
+  text. What follows a see-through black box right after a photo's box now keeps its colours; this needs
+  `:has()` (Chrome 105), and an older WebView shows the number dark, as before. Found by Ofir on his phone.
+  Testing: `PageLookJsTest.theNumberOnAPhotosVeil_staysWhite` (failed before the fix). The live check
+  `facebooksDarkPages_areShownLight_andCanBeRead` now also opens a public NASA post with more photos than it
+  shows, and fails if its number is missing or not white.

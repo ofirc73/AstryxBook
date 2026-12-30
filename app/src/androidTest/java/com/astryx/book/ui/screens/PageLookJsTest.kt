@@ -106,6 +106,26 @@ class PageLookJsTest {
         assertEquals("the row's small text", "\"rgb(101, 103, 107)\"", color("like"))
     }
 
+    // A post's last photo with more behind it (read 2026-12-30): the photo, the veil and the number lie
+    // side by side in the page, one over the other on the screen.
+    @Test
+    fun theNumberOnAPhotosVeil_staysWhite() {
+        load(
+            DarkModePages.dark(
+                "<div class='m'><div class='m bg-s13'><img alt=''></div><div id='veil' class='m bg-s42'></div>" +
+                    "<div class='m'><div id='more' style='color:#ffffff;'>+2</div></div></div>" +
+                    // The dark behind an open menu is a veil too, but the menu isn't on a photo.
+                    "<div class='m'><div class='m bg-s13'></div><div class='m bg-s42'></div>" +
+                    "<div id='menu' class='m bg-s13'><div id='entry' style='color:#ffffff;'>Copy link</div></div></div>",
+                head = DarkModePages.paint(42, "rgba(0, 0, 0, 0.298)") + DarkModePages.paint(13, "rgb(51, 51, 52)")
+            )
+        )
+        assertEquals("the veil", "\"rgba(0, 0, 0, 0.298)\"", paint("veil"))
+        assertEquals("the number on it", WHITE, color("more"))
+        assertEquals("a menu", "\"rgb(231, 233, 238)\"", paint("menu"))
+        assertEquals("a menu's entry", BLACK_TEXT, color("entry"))
+    }
+
     @Test
     fun whatFacebookAddsLater_isLightenedToo() {
         load(DarkModePages.dark())

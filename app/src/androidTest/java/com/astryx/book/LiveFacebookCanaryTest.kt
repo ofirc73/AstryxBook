@@ -2232,6 +2232,15 @@ class LiveFacebookCanaryTest {
             assertTrue("$path can't all be read once lightened (page_look.js's colours): ${seen()}",
                 Regex("dark true, light true, texts \\d+, unreadable 0").matches(seen().trim('"')))
         }
+        // The number on a post's last photo ("+2") stays white: it lies on a dark veil.
+        loadInMain(PUBLIC_POST_OF_MANY_PHOTOS_URL, main)
+        assertTrue({ "the +2 on the last photo of $PUBLIC_POST_OF_MANY_PHOTOS_URL isn't there, or not white on the " +
+            "lightened page (page_look.js's veil) (${pageShape()})" }, app.waitFor(30_000) {
+            eval(
+                "window.__astryxLook.lightens() && [].some.call(document.querySelectorAll('span'), function (s) {" +
+                    " return /^\\+\\d+$/.test(s.textContent.trim()) && getComputedStyle(s).color === 'rgb(255, 255, 255)'; })"
+            ) == "true"
+        })
         // A photo's viewer stays black.
         loadInMain(PUBLIC_PHOTO_URL, main)
         assertTrue({ "the photo viewer was lightened (${pageShape()})" }, app.waitFor(30_000) {
@@ -2878,6 +2887,9 @@ class LiveFacebookCanaryTest {
         // A photo page with its photo drawn.
         private const val PHOTO_PAGE_SHOWN_JS = "location.pathname === '/photo.php' && !!document.querySelector('img[src*=\"fbcdn\"]')"
         private const val PUBLIC_PHOTO_URL = "https://m.facebook.com/photo.php?fbid=$PUBLIC_POST_PHOTO"
+        // A public NASA post with more photos than it shows (found 2026-12-30).
+        private const val PUBLIC_POST_OF_MANY_PHOTOS_URL =
+            "https://m.facebook.com/story.php?story_fbid=1721372602691442&id=100044561550831"
         // A web link written in a post's text (its own tappable box holding just the address), for
         // tapOn; undefined while there's none.
         private val POST_WEB_LINK_JS = "${shownJs("[data-action-id]")}.filter(function (e) {" +

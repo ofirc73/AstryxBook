@@ -85,6 +85,8 @@
   // the comment's dark bubble on it isn't.
   const isPale = (c) => Math.min(c[0], c[1], c[2]) >= 200;
   const staysAsIs = (c) => c[3] >= 0.5 && (isGrey(c) ? c[1] === 0 || c[1] === 17 : !isPale(c));
+  // The dark over a post's last photo, for the number of the others on it.
+  const isVeil = (c) => isGrey(c) && c[1] === 0 && c[3] > 0 && c[3] < 0.5;
 
   // What the page has colours in, as found: rules of its own style sheets ("selector|property"), and
   // inline styles, each by how it's written ("^" at the attribute's start, ";" after another one).
@@ -187,8 +189,11 @@
   const lightCss = () => {
     const kept = ['[style*="text-shadow"]', '[data-markup-text-ref-key$=".count"]'];
     for (const { selector, property, color } of rules.values()) {
-      if (property === 'background-color' && PAINTS.test(selector) && staysAsIs(color)) kept.push(selector.replace(/::.*/, ''));
-
+      if (property !== 'background-color' || !PAINTS.test(selector)) continue;
+      const box = selector.replace(/::.*/, '');
+      if (staysAsIs(color)) kept.push(box);
+      // The photo's box, the veil and the number's box are next to each other in the page.
+      if (isVeil(color)) kept.push(`:has(> img) + ${box} ~ *`);
     }
     for (const [key, { property, color }] of inline) {
       if (property.startsWith('background') && color && staysAsIs(color)) kept.push(attribute(key));
