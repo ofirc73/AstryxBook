@@ -3,6 +3,9 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
 import android.webkit.CookieManager
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eepiemi.materialbook.data.local.SettingsDataStore
@@ -82,6 +85,63 @@ class MainActivityPipTest {
         assertTrue("focus mode was never restored", app.waitFor { !pipActive() })
         assertEquals("false", eval("document.getElementById('reel').hasAttribute('data-astryx-pip-video')"))
         assertTrue(eval("getComputedStyle(document.getElementById('caption')).display") != "\"none\"")
+    }
+
+    // The status bar icons' colour as the app's window asks for it: dark ones on a light page.
+    private fun darkBarIcons() = app.onActivity {
+        WindowInsetsControllerCompat(it.window, it.window.decorView).isAppearanceLightStatusBars
+    }
+
+    @Test
+    fun leavingPip_keepsTheBarIconsVisibleOnAReel() {
+        // The window's new size put the theme's icon colours back: dark ones on a light phone, on the
+        // reel's black bar (2026-12-30).
+        app.shell("cmd uimode night no")
+        loadReelPage()
+        assertTrue("dark icons on the reel's black bar before PiP", app.waitFor { !darkBarIcons() })
+        app.enterPip()
+        assertTrue("focus mode never ran", app.waitFor { pipActive() })
+        app.leavePip()
+        Thread.sleep(1_000)
+        assertFalse("dark icons on the reel's black bar after PiP", darkBarIcons())
+    }
+
+    @Test
+    fun aThemeSwitch_keepsTheBarIconsVisibleOnAReel() {
+        loadReelPage()
+        try {
+            for (night in listOf("yes", "no")) {
+                app.shell("cmd uimode night $night")
+                Thread.sleep(1_000)
+                assertFalse("dark icons on the reel's black bar with the phone's dark mode: $night", darkBarIcons())
+            }
+        } finally {
+            app.shell("cmd uimode night no")
+        }
+    }
+
+    @Test
+    fun turningThePhoneInFullScreen_keepsTheBarsHidden() {
+        // The icons' colours are set again on each turn too; the bars mustn't come up with them.
+        fun barsShown() = app.onActivity {
+            ViewCompat.getRootWindowInsets(it.window.decorView)!!.isVisible(WindowInsetsCompat.Type.statusBars())
+        }
+        loadReelPage()
+        eval("document.getElementById('reel').addEventListener('click', function () { this.requestFullscreen(); }); 1")
+        try {
+            app.tapOn(app.mainWebView(), "document.getElementById('reel')")
+            assertTrue("full screen never hid the bars", app.waitFor { !barsShown() })
+            for (rotation in listOf(1, 0)) {
+                app.shell("cmd window user-rotation lock $rotation")
+                assertTrue("the screen never turned to $rotation", app.waitFor {
+                    app.onActivity { it.window.decorView.display.rotation } == rotation
+                })
+                Thread.sleep(1_000)
+                assertFalse("the bars came up over the full-screen video", barsShown())
+            }
+        } finally {
+            app.shell("cmd window user-rotation free")
+        }
     }
 
     @Test

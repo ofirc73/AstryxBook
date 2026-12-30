@@ -3719,6 +3719,22 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   showed then wasn't recorded. No live check: it doesn't depend on Facebook's page. Test code only,
   no release. File: `PagesAndSettingsTest.kt`.
 
+## Status bar: icons still seen after picture-in-picture
+
+- 2026-12-30: **the clock and the other status bar icons no longer turn black on black when the app
+  comes back from picture-in-picture on a reel.** Seen on the emulator (API 36) with the phone in
+  light mode: the icons stayed black until the next page with a light bar. `enableEdgeToEdge`
+  (androidx.activity 1.13.0) sets the theme's icon colours again on every configuration change (read
+  in the library's code), and a PiP window's new size is one. The app set its own again only after a
+  light/dark switch (`uiMode`); it now does after any configuration change, a rotation included. Only
+  the icons' colours are set then, not the bars shown: showing them on every change could have brought
+  them up over a full-screen video. Files: `MaterialbookWV.kt` (`setBarIcons`), `MainActivityPipTest.kt`.
+  No brief and no decision record: a bug fix with no design choice left open. Testing:
+  `MainActivityPipTest` `leavingPip_keepsTheBarIconsVisibleOnAReel` (failed before the fix) and
+  `aThemeSwitch_keepsTheBarIconsVisibleOnAReel`, and `turningThePhoneInFullScreen_keepsTheBarsHidden`
+  (the first app-level test of a full-screen video), on test pages. No live check: the icons are the app's
+  own and don't depend on how Facebook's page is built.
+
 ## Follow the phone's dark mode
 
 - 2026-12-30: **Facebook's pages can follow the phone's light or dark theme** (issue 382).
