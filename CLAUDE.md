@@ -522,6 +522,21 @@ user-visible change.
   posts the day's story (`-e postStory true`, `postTheDaysStory`: the own-story checks need one and
   a story lasts 24 hours; audience Friends, its one friend the owner's own account since 2026-12-15);
   nothing else posts.
+- m.facebook.com ignores the phone's theme: its server draws every page by the menu's own Dark mode
+  switch, an account setting; a dark page's screen (`data-mcomponent="MScreen"`) has the class
+  `dark-mode`. *Follow the phone's dark mode* (`ui/screens/PageLook.kt`, docs/decisions/0013) never
+  touches it (a flip isn't reliably kept): the phone light and the page dark, `page_look.js` (document
+  start, both WebViews) gives the page's dark greys Facebook's light ones in one style sheet of its own;
+  the phone dark and the page light, the WebView darkens the page (algorithmic darkening, set through
+  the library's `androidWebSettings`, which overwrites it otherwise). The desktop site has both looks in
+  every page (`__fb-dark-mode`/`__fb-light-mode`): `desktop_look.js` picks one. The viewers, told by
+  address (`media_address.js`, which `scripts.js` uses too), and the story creator stay as sent.
+  `page_look.js`'s colours are today's exact greys: when Facebook writes new ones, its own check of each
+  screen (`__astryxLook.lastCheck`) turns lightening off for the session (`Dark mode: lightening off`
+  under `Astryxbook`), and the live check `facebooksDarkPages_areShownLight_andCanBeRead` fails. The app
+  asks once; `AppHarness` turns the question off (`FollowDarkMode.asks`), since the test account is dark
+  and the emulator light. Keep the test account's Dark mode on. A script or style that reads or paints
+  the page's colours has to work on a lightened page too.
 - m.facebook.com has no URL for Feeds (`?sk=h_chr` redirects to Home). *Start on Feeds* opens the
   menu at `/bookmarks/#astryx-feeds` and `open_feeds.js` presses its Feeds entry, found by its icon.
 - m.facebook.com's tab bar keeps each badge in the page: its layers under one `data-hidden-ref-key`

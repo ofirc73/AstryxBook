@@ -193,4 +193,10 @@
     <string name="native_share_songs_choose">Scegli un brano per ciascuna</string>
     <string name="native_share_songs_as_is">Condividi così</string>
     <string name="edit_post_photos">Modifica foto</string>
+    <string name="follow_dark_mode_title">Segui la modalità scura del telefono</string>
+    <string name="follow_dark_mode_summary">Mostra Facebook scuro o chiaro come il telefono. L\'impostazione Modalità scura di Facebook resta com\'è</string>
+    <string name="follow_dark_mode_ask_title">Seguire la modalità scura del telefono?</string>
+    <string name="follow_dark_mode_ask_text">Il telefono e Facebook non corrispondono: uno è scuro, l\'altro chiaro. Astryxbook può mostrare Facebook come il telefono. Questo non cambia il tuo account Facebook. Puoi modificarlo nelle impostazioni.</string>
+    <string name="follow_dark_mode_yes">Sì</string>
+    <string name="follow_dark_mode_no">No</string>
 </resources>

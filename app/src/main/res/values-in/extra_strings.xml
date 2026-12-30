@@ -194,4 +194,10 @@
     <string name="native_share_songs_choose">Pilih lagu untuk masing-masing</string>
     <string name="native_share_songs_as_is">Bagikan apa adanya</string>
     <string name="edit_post_photos">Edit foto</string>
+    <string name="follow_dark_mode_title">Ikuti mode gelap ponsel</string>
+    <string name="follow_dark_mode_summary">Menampilkan Facebook gelap atau terang seperti ponsel Anda. Setelan Mode gelap Facebook sendiri tidak berubah</string>
+    <string name="follow_dark_mode_ask_title">Ikuti mode gelap ponsel?</string>
+    <string name="follow_dark_mode_ask_text">Ponsel Anda dan Facebook tidak sama: yang satu gelap, yang lain terang. Astryxbook dapat menampilkan Facebook seperti ponsel Anda. Ini tidak mengubah akun Facebook Anda. Anda dapat mengubahnya di Setelan.</string>
+    <string name="follow_dark_mode_yes">Ya</string>
+    <string name="follow_dark_mode_no">Tidak</string>
 </resources>

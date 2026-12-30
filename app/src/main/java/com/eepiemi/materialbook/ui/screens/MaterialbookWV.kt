@@ -17,6 +17,7 @@ import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -143,6 +144,11 @@ import com.astryx.book.ui.screens.installFeedPrefetchScript
 import com.astryx.book.ui.screens.rememberFeedPosting
 import com.astryx.book.ui.screens.installOpenFeedsScript
 import com.astryx.book.ui.screens.installPageZoomScript
+import com.astryx.book.ui.screens.FollowDarkModeQuestion
+import com.astryx.book.ui.screens.canDarkenPages
+import com.astryx.book.ui.screens.rememberPageLook
+import com.astryx.book.utils.FollowDarkMode
+import com.astryx.book.NativeShareController
 import com.astryx.book.ui.screens.installPipVisibilityScript
 import com.astryx.book.ui.screens.rememberMessagesLayerState
 
@@ -386,6 +392,11 @@ fun MaterialbookWebView(
         if (state.loadingState is LoadingState.Finished) navigator.reload()
     }
 
+    // Facebook's pages shown dark or light like the phone (PageLook), and the page's own look.
+    val followDarkMode = settingsVM.followDarkMode.collectAsState().value == true
+    val pageLook = rememberPageLook(state, darkens = true, follow = followDarkMode)
+    var pageDark by remember { mutableStateOf<Boolean?>(null) }
+
     // After the app closed an empty PiP window (MainActivity.closeEmptyPip): Facebook had loaded
     // pages while the app was in PiP and kept laying them out for the PiP window's width, a third
     // of the screen, even after reloads (seen on a Galaxy A56); only a fresh app start helped.
@@ -530,7 +541,9 @@ fun MaterialbookWebView(
         )
     }
 
-    val themeColor by viewModel.themeColor
+    val pageThemeColor by viewModel.themeColor
+    val phoneDark = isSystemInDarkTheme()
+    val themeColor = if (followDarkMode && phoneDark && canDarkenPages) Color(FollowDarkMode.darkened(pageThemeColor.toArgb())) else pageThemeColor
     var settingsToggle by rememberSaveable { mutableStateOf(false) }
     // The Messages layer's own page colour (its theme-color, e.g. the desktop site's dark mode)
     // while it's open, so the system bars match the page on screen; the main page's otherwise.
@@ -714,7 +727,7 @@ fun MaterialbookWebView(
     }
 
     val colorScheme = MaterialTheme.colorScheme
-    val originalColor = remember { mutableStateOf(themeColor) }
+    val originalColor = remember { mutableStateOf(pageThemeColor) }
 
     if (settingsToggle) {
         setWindow(false)
@@ -775,7 +788,7 @@ fun MaterialbookWebView(
 
     LaunchedEffect(settingsToggle) {
         if (settingsToggle) {
-            originalColor.value = themeColor
+            originalColor.value = pageThemeColor
             viewModel.setThemeColor(colorScheme.background)
         }
     }
@@ -976,6 +989,7 @@ fun MaterialbookWebView(
             },
             onCreated = { webView ->
                 hardenWebView(state, webView)
+                pageLook.onCreated(webView, followDarkMode)
                 pageZoomPercent = textZoomPercent
                 pageZoomByScript = WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
                 pageZoomScript = installPageZoomScript(webView, textZoomPercent)
@@ -1028,6 +1042,7 @@ fun MaterialbookWebView(
                             photoPost = { fbid, reply -> lookUpPhotoPost(fbid, reply) },
                             feedPosting = feedPosting::on,
                             copyText = { copyTextToClipboard(this, it) },
+                            pageLook = { pageDark = it },
                         )
                     )
                     installDownloadBridge(this, context)
@@ -1116,6 +1131,7 @@ fun MaterialbookWebView(
                 onPipVideoGone = onPipVideoGone,
                 trackVideoPlaying = trackVideoPlaying,
                 textZoom = textZoomPercent,
+                followDarkMode = followDarkMode,
                 onScreenVideoPlayingChanged = { layerVideoPlaying = it },
                 onLeave = { mainUrl, fromUrl ->
                     val mainPlace = runCatching {
@@ -1148,6 +1164,13 @@ fun MaterialbookWebView(
             val mainUrl = runCatching { state.nativeWebView.url }.getOrNull()
             if (messagesLayer.url == null && isMobileHomePage(mainUrl)) navigator.evaluated(script) else null
         },
+    )
+    FollowDarkModeQuestion(
+        settingsVM = settingsVM,
+        pageDark = pageDark,
+        pageStarts = pageStarts,
+        ready = loadingState is LoadingState.Finished && !isLoading && !isError && !isInPipMode && !isFullscreen &&
+            !isAppLocked && !settingsToggle && !messagesLayer.isShown && NativeShareController.current == null,
     )
     LaunchedEffect(Unit) {
         DownloadEvents.saved.collect { download ->

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.DesktopWindows
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.DynamicFeed
@@ -129,6 +130,7 @@ internal fun AppearanceSettings(
 ) {
     val materialYou = viewModel.materialYou.collectAsState()
     val amoledBlack = viewModel.amoledBlack.collectAsState()
+    val followDarkMode = viewModel.followDarkMode.collectAsState()
     val textZoom = viewModel.textZoom.collectAsState()
     val stickyNavbar = viewModel.stickyNavbar.collectAsState()
     val immersiveMode = viewModel.immersiveMode.collectAsState()
@@ -152,6 +154,13 @@ internal fun AppearanceSettings(
                 supportingText = stringResource(R.string.amoled_black_summary),
                 isActive = amoledBlack.value,
                 onClick = { viewModel.setAmoledBlack(!amoledBlack.value) }
+            ),
+            SettingsItem(
+                icon = Icons.Outlined.DarkMode,
+                title = stringResource(R.string.follow_dark_mode_title),
+                supportingText = stringResource(R.string.follow_dark_mode_summary),
+                isActive = followDarkMode.value == true,
+                onClick = { viewModel.setFollowDarkMode(followDarkMode.value != true) }
             ),
             SettingsItem(
                 icon = Icons.Outlined.FormatSize,

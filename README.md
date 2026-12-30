@@ -78,6 +78,7 @@ On by default:
 Off by default (opt-in):
 *  Uses Material You colors instead of Facebook's blues (Facebook's own blue is the default theme)
 *  Makes Facebook AMOLED Black
+*  Shows Facebook dark or light like your phone, whatever Facebook's own Dark mode is set to. Your Facebook account isn't changed. The app asks once, the first time the two don't match (Settings → *Follow the phone's dark mode*)
 *  Hides distractions like:
     *  Suggested posts
     *  Reels

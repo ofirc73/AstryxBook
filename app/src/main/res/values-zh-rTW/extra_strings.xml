@@ -185,4 +185,10 @@
     <string name="native_share_songs_choose">為每張相片選擇歌曲</string>
     <string name="native_share_songs_as_is">直接分享</string>
     <string name="edit_post_photos">編輯相片</string>
+    <string name="follow_dark_mode_title">跟隨手機的深色模式</string>
+    <string name="follow_dark_mode_summary">讓 Facebook 頁面和手機一樣顯示深色或淺色。Facebook 本身的深色模式設定維持不變</string>
+    <string name="follow_dark_mode_ask_title">要跟隨手機的深色模式嗎？</string>
+    <string name="follow_dark_mode_ask_text">你的手機和 Facebook 不一致：一個是深色，另一個是淺色。Astryxbook 可以讓 Facebook 頁面和手機一樣顯示。這不會變更你的 Facebook 帳號。你可以在設定中變更。</string>
+    <string name="follow_dark_mode_yes">是</string>
+    <string name="follow_dark_mode_no">否</string>
 </resources>

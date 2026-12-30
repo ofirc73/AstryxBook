@@ -1,0 +1,234 @@
+// Astryxbook, 2026
+package com.astryx.book.ui.screens
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.astryx.book.DarkModePages
+import com.astryx.book.DarkModePages.paintJs
+import com.astryx.book.PageFixture
+import com.eepiemi.materialbook.R
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * "Follow the phone's dark mode" on Facebook's pages: page_look.js gives a dark one Facebook's light
+ * colours while the phone is light, and desktop_look.js picks the desktop site's look. The phone's
+ * theme is a stand-in for matchMedia.
+ */
+@RunWith(AndroidJUnit4::class)
+class PageLookJsTest {
+
+    private val page = PageFixture(width = 1080, height = 2000, domStorage = true)
+
+    private fun load(html: String, url: String = HOME, phoneDark: Boolean = false, follow: Boolean = true) {
+        page.load(url, html)
+        page.stubPageCalls()
+        page.eval(
+            """
+            sessionStorage.clear();
+            window.__phone = { matches: $phoneDark, heard: [], addEventListener: function (type, f) { this.heard.push(f); } };
+            window.matchMedia = function () { return window.__phone; };
+            window.__astryxFollowDark = $follow; 1
+            """.trimIndent()
+        )
+        listOf(R.raw.media_address, R.raw.page_look, R.raw.desktop_look).forEach { page.run(it) }
+    }
+
+    private fun phone(dark: Boolean) =
+        page.eval("window.__phone.matches = $dark; window.__phone.heard.forEach(function (f) { f(); }); 1")
+
+    private fun follow(yes: Boolean) = page.eval("window.__astryxLook.follow($yes); 1")
+    private fun color(id: String) = page.eval("getComputedStyle(document.getElementById('$id')).color")
+    private fun paint(id: String, pseudo: String = "::before") = page.eval(paintJs(id, pseudo))
+    private fun themeColor() = page.eval("document.querySelector('meta[name=theme-color]').content")
+
+    private fun assertDark(why: String) {
+        assertEquals(why, DARK_CARD, paint("card"))
+        assertEquals(why, "\"#242526\"", themeColor())
+    }
+
+    private fun assertLight(why: String) {
+        assertEquals(why, WHITE, paint("card"))
+        assertEquals(why, "\"#ffffff\"", themeColor())
+    }
+
+    @Test
+    fun aDarkPage_getsFacebooksLightColours() {
+        load(
+            DarkModePages.dark(
+                "<div id='name' style='color:#e4e6eb;'>Name</div><div id='time' style='height:9px; color: rgb(176, 179, 184);'>1h</div>" +
+                    "<div id='link' style='color:#4599ff;'>See more</div><div id='row' class='m otf-7544062282061765447'>What's on your mind?</div>" +
+                    "<div id='button' class='m bg-s5' style='color:#e4e6eb;'>Like</div>"
+            )
+        )
+        assertLight("the page stayed dark")
+        assertEquals("the ground between the cards", "\"rgb(188, 192, 196)\"", paint("screen"))
+        assertEquals("a row painted on its ::after", WHITE, paint("row", "::after"))
+        assertEquals("a grey button", "\"rgb(231, 233, 238)\"", paint("button"))
+        assertEquals("a name", BLACK_TEXT, color("name"))
+        assertEquals("small grey text", "\"rgb(101, 103, 107)\"", color("time"))
+        assertEquals("a link", "\"rgb(0, 100, 209)\"", color("link"))
+    }
+
+    @Test
+    fun whatLiesOnAColour_onBlack_orHasAShadow_keepsItsWhiteText() {
+        val text = "<div style='color:#ffffff;'"
+        load(
+            DarkModePages.dark(
+                "<div id='blue' class='m bg-s3'>$text id='onBlue'>Add to story</div></div>" +
+                    "<div id='black' class='m bg-s4'>$text id='onBlack'>1.2K views</div></div>" +
+                    "<div style='background-color:#dd2334;'>$text id='onRed'>9</div></div>" +
+                    "<div style='color:#ffffff;text-shadow:0 1px 2px black;' id='shadowed'>Your story</div>" +
+                    "<div data-markup-text-ref-key='feed.count'>$text id='badge'>15+</div></div>"
+            )
+        )
+        assertLight("the page stayed dark")
+        listOf("onBlue", "onBlack", "onRed", "shadowed", "badge").forEach { assertEquals(it, WHITE, color(it)) }
+        assertEquals("\"rgb(8, 102, 255)\"", paint("blue"))
+        assertEquals("\"rgb(0, 0, 0)\"", paint("black"))
+    }
+
+    @Test
+    fun whatFacebookAddsLater_isLightenedToo() {
+        load(DarkModePages.dark())
+        page.eval(
+            """
+            var s = document.createElement('style');
+            s.textContent = ".bg-s9::before { content: ''; background-color: rgba(51, 51, 52, 1.0); }";
+            document.body.appendChild(s);
+            var d = document.createElement('div');
+            d.innerHTML = '<div id="post" class="m bg-s9"><div id="words" style="color:#ffffff;">New</div></div>';
+            document.getElementById('card').appendChild(d);
+            1
+            """.trimIndent()
+        )
+        assertTrue("the new post's card stayed dark", page.waitFor(2_000) { paint("post") == "\"rgb(231, 233, 238)\"" })
+        assertEquals(BLACK_TEXT, color("words"))
+        // Facebook's theme colour for its next screen.
+        page.eval("document.querySelector('meta[name=theme-color]').content = '#252728'; 1")
+        assertTrue("the bars went dark", page.waitFor(2_000) { themeColor() == "\"#ffffff\"" })
+    }
+
+    @Test
+    fun thePhonesTheme_andTheSetting_areFollowedInTheOpenPage() {
+        load(DarkModePages.dark())
+        assertLight("the page stayed dark")
+        phone(dark = true)
+        assertDark("the phone is dark, and so is Facebook's page")
+        phone(dark = false)
+        assertLight("the phone went light")
+        follow(false)
+        assertDark("the setting is off")
+        follow(true)
+        assertLight("the setting is on again")
+    }
+
+    @Test
+    fun off_theAppOnlyTellsThePagesLook() {
+        load(DarkModePages.dark(), follow = false)
+        assertDark("the setting is off")
+        assertEquals("\"pageLook true\"", page.pageCalls("dark"))
+        load(DarkModePages.light(), url = "$HOME?n=2", follow = false)
+        assertEquals("\"pageLook false\"", page.pageCalls("dark"))
+        load("<html><body>The login page</body></html>", url = "$HOME?n=3")
+        assertEquals("\"\"", page.pageCalls("dark"))
+    }
+
+    @Test
+    fun theViewers_stayBlack() {
+        listOf("reel/123/", "photo.php?fbid=1", "NASA/videos/a-title/123/", "stories/1/2/").forEach {
+            load(DarkModePages.dark(), url = HOME + it)
+            assertDark(it)
+        }
+        load(DarkModePages.dark(), url = HOME + "NASA/photos/")
+        assertLight("a Page's list of photos isn't a viewer")
+    }
+
+    @Test
+    fun aScreenThatCantBeRead_turnsLighteningOff_untilTheAppStartsAnew() {
+        // Surfaces painted in a way the script doesn't know: they stay dark, and the text on them doesn't.
+        val row = "<div class='bg-stripe' style='height:40px;'><span style='color:#ffffff;'>Some text</span></div>"
+        val html = DarkModePages.dark(row.repeat(4), head = ".bg-stripe { background-color: rgb(20, 20, 60); }")
+        load(html)
+        assertTrue("the unreadable page stayed light", page.waitFor(6_000) { paint("card") == DARK_CARD })
+        assertDark("lightened by half")
+        assertEquals("\"pageLook undefined, lightenOff 4\"", page.pageCalls("low"))
+        phone(dark = true)
+        phone(dark = false)
+        assertDark("lightened again")
+    }
+
+    @Test
+    fun aReadableScreen_staysLight() {
+        load(DarkModePages.dark("<div style='color:#e4e6eb;'>Name</div><div class='m bg-s3' style='color:#ffffff;'>Follow</div>".repeat(5)))
+        assertTrue("the screen was never checked", page.waitFor(4_000) { page.eval("!!window.__astryxLook.lastCheck") == "true" })
+        assertEquals("10", page.eval("window.__astryxLook.lastCheck.texts"))
+        assertLight("a readable page was given up: ${page.eval("window.__astryxLook.lastCheck.low")}")
+    }
+
+    @Test
+    fun aLightPage_withThePhoneDark_getsOnlyItsBandsDarkened() {
+        load(DarkModePages.light(), phoneDark = true)
+        assertEquals("the band the WebView leaves light", "\"rgb(5, 5, 5)\"", paint("screen"))
+        assertEquals("the WebView darkens the rest", WHITE, paint("card"))
+        assertEquals("\"#ffffff\"", themeColor())
+        phone(dark = false)
+        assertEquals("\"rgb(188, 192, 196)\"", paint("screen"))
+    }
+
+    @Test
+    fun aDarkPage_isKeptFromTheWebViewsDarkening() {
+        load(DarkModePages.dark(), phoneDark = true)
+        assertEquals("\"light only\"", page.eval("getComputedStyle(document.getElementById('card')).colorScheme.split(' ').sort().join(' ')"))
+    }
+
+    // The desktop site (Messages): its looks by class.
+    private fun desktop(pageLook: String, boxLook: String) =
+        "<html class='_9dls $pageLook'><head><meta name='theme-color' content='#252728'></head><body>" +
+            "<div id='box' class='$boxLook'>Chats</div></body></html>"
+
+    private fun looks() = page.eval("[document.documentElement, document.getElementById('box')].map(function (e) { return /dark/.test(e.className) ? 'dark' : 'light'; }).join()")
+
+    @Test
+    fun theDesktopSite_showsThePhonesLook_andItsOwnAgain() {
+        load(desktop(DARK, DARK), url = MESSAGES)
+        assertEquals("\"light,light\"", looks())
+        assertEquals("\"#FFFFFF\"", themeColor())
+        page.eval("document.body.insertAdjacentHTML('beforeend', \"<div id='menu' class='$DARK'></div>\"); 1")
+        assertTrue("a menu opened later stayed dark", page.waitFor(2_000) { page.eval("document.getElementById('menu').className") == "\"$LIGHT\"" })
+        // The page's colour for the bars, come after the script.
+        page.eval("var m = document.querySelector('meta'), n = m.cloneNode(); n.content = '#252728'; m.replaceWith(n); 1")
+        assertTrue("the bars went dark", page.waitFor(2_000) { themeColor() == "\"#FFFFFF\"" })
+        phone(dark = true)
+        assertEquals("\"dark,dark\"", looks())
+        assertEquals("\"#252728\"", themeColor())
+        phone(dark = false)
+        follow(false)
+        assertEquals("\"dark,dark\"", looks())
+    }
+
+    @Test
+    fun aDesktopBox_darkOnALightPage_staysDark() {
+        load(desktop(LIGHT, DARK), url = MESSAGES)
+        assertEquals("\"light,dark\"", looks())
+        phone(dark = true)
+        assertEquals("\"dark,dark\"", looks())
+    }
+
+    @Test
+    fun theStoryCreator_isLeftAsFacebookSentIt() {
+        load(desktop(DARK, DARK), url = "https://www.facebook.com/stories/create/")
+        assertEquals("\"dark,dark\"", looks())
+    }
+
+    private companion object {
+        const val HOME = "https://m.facebook.com/"
+        const val MESSAGES = "https://www.facebook.com/messages/"
+        const val DARK = "__fb-dark-mode"
+        const val LIGHT = "__fb-light-mode"
+        const val DARK_CARD = "\"rgb(36, 37, 38)\""
+        const val WHITE = "\"rgb(255, 255, 255)\""
+        const val BLACK_TEXT = "\"rgb(5, 5, 5)\""
+    }
+}

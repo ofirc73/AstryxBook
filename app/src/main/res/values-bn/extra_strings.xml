@@ -190,4 +190,10 @@
     <string name="native_share_songs_choose">প্রতিটির জন্য গান বেছে নিন</string>
     <string name="native_share_songs_as_is">যেমন আছে শেয়ার করুন</string>
     <string name="edit_post_photos">ছবি সম্পাদনা</string>
+    <string name="follow_dark_mode_title">ফোনের ডার্ক মোড অনুসরণ করুন</string>
+    <string name="follow_dark_mode_summary">ফেসবুকের পেজগুলো আপনার ফোনের মতো ডার্ক বা লাইট দেখায়। ফেসবুকের নিজের ডার্ক মোড সেটিং একই থাকে</string>
+    <string name="follow_dark_mode_ask_title">ফোনের ডার্ক মোড অনুসরণ করবেন?</string>
+    <string name="follow_dark_mode_ask_text">আপনার ফোন আর ফেসবুক মিলছে না: একটি ডার্ক, অন্যটি লাইট। Astryxbook ফেসবুকের পেজগুলো আপনার ফোনের মতো দেখাতে পারে। এতে আপনার ফেসবুক অ্যাকাউন্টে কিছু বদলায় না। সেটিংসে এটি পরিবর্তন করতে পারবেন।</string>
+    <string name="follow_dark_mode_yes">হ্যাঁ</string>
+    <string name="follow_dark_mode_no">না</string>
 </resources>

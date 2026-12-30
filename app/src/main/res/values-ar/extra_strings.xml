@@ -208,4 +208,10 @@
     <string name="native_share_songs_choose">اختيار أغنية لكل صورة</string>
     <string name="native_share_songs_as_is">المشاركة كما هي</string>
     <string name="edit_post_photos">تعديل الصور</string>
+    <string name="follow_dark_mode_title">اتباع الوضع الداكن للهاتف</string>
+    <string name="follow_dark_mode_summary">يعرض صفحات فيسبوك داكنة أو فاتحة مثل هاتفك. يبقى إعداد الوضع الداكن في فيسبوك كما هو</string>
+    <string name="follow_dark_mode_ask_title">اتباع الوضع الداكن للهاتف؟</string>
+    <string name="follow_dark_mode_ask_text">هاتفك وفيسبوك غير متطابقين: أحدهما داكن والآخر فاتح. يمكن لـ Astryxbook عرض صفحات فيسبوك مثل هاتفك. هذا لا يغيّر حسابك على فيسبوك. يمكنك تغيير ذلك من الإعدادات.</string>
+    <string name="follow_dark_mode_yes">نعم</string>
+    <string name="follow_dark_mode_no">لا</string>
 </resources>

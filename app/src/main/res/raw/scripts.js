@@ -881,19 +881,10 @@ observer.observe(document.body, { childList: true, subtree: true });
         }
         return null;
     };
-    // Facebook's photo, video, reel and story viewers are always black, but paint it without
-    // a background the page can read, so they're recognised by URL.
-    const isMediaViewer = () => {
-        const path = window.location.pathname;
-        return /\/(stories|reel|highlights)\//.test(path) ||
-            /^\/photo(\.php)?\/?$/.test(path) ||
-            /\/photos\/(?:[^/]+\/)?\d+/.test(path) ||
-            /\/videos\/(?:[^/]+\/)?\d+/.test(path);
-    };
     let last = null;
     const notify = () => {
         const meta = document.querySelector('meta[name="theme-color"]');
-        const color = (isMediaViewer() ? '#000000' : topColor()) || meta?.content || '';
+        const color = (window.__astryxMediaAddress?.() ? '#000000' : topColor()) || meta?.content || '';
         if (!color || color === last) return;
         last = color;
         // AstryxPage: the app's Facebook-only message listener; ThemeBridge: older WebViews.

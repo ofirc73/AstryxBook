@@ -29,6 +29,7 @@ class SettingsDataStore(private val context: Context) {
         val PINCH_TO_ZOOM = booleanPreferencesKey("pinch_to_zoom")
         val MATERIAL_YOU = booleanPreferencesKey("material_you")
         val AMOLED_BLACK = booleanPreferencesKey("amoled_black")
+        val FOLLOW_DARK_MODE = booleanPreferencesKey("follow_dark_mode")
         val HIDE_SUGGESTED = booleanPreferencesKey("hide_suggestion")
         val HIDE_REELS = booleanPreferencesKey("hide_reels")
         val HIDE_STORIES = booleanPreferencesKey("hide_stories")
@@ -127,6 +128,13 @@ class SettingsDataStore(private val context: Context) {
     val amoledBlack = context.dataStore.data.map { it[AMOLED_BLACK] ?: false }
     suspend fun setAmoledBlack(amoledBlack: Boolean) {
         context.dataStore.edit { it[AMOLED_BLACK] = amoledBlack }
+    }
+
+    // Facebook's pages shown dark or light like the phone (PageLook.kt). Null until the user answers
+    // the app's one question, or sets it in Settings.
+    val followDarkMode = context.dataStore.data.map { it[FOLLOW_DARK_MODE] }
+    suspend fun setFollowDarkMode(follow: Boolean?) {
+        context.dataStore.edit { if (follow == null) it.remove(FOLLOW_DARK_MODE) else it[FOLLOW_DARK_MODE] = follow }
     }
 
     val hideSuggested = context.dataStore.data.map { it[HIDE_SUGGESTED] ?: false }
