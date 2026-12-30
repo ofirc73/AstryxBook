@@ -3734,6 +3734,18 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aThemeSwitch_keepsTheBarIconsVisibleOnAReel`, and `turningThePhoneInFullScreen_keepsTheBarsHidden`
   (the first app-level test of a full-screen video), on test pages. No live check: the icons are the app's
   own and don't depend on how Facebook's page is built.
+- 2026-12-30: **the icons stay right when Android changes something and undoes it at once.** The fix
+  above could miss such a change: it looked at the phone's settings after each one and did nothing when
+  they were what it had last seen, while `enableEdgeToEdge` had already set the theme's colours.
+  Android does this in a light/dark switch (the window's height changed and changed back within 0.1 s in
+  CI's device log); `aThemeSwitch_keepsTheBarIconsVisibleOnAReel` failed on it in main's release run, so
+  that fix never went out by itself. Now `enableEdgeToEdge` is given the app's own answer (a
+  `SystemBarStyle` whose dark-or-light question reads the page's colour), so each time it sets the
+  colours it sets the right ones, and the app no longer watches for changes (`setBarIcons` is gone).
+  Files: `MainActivity.kt` (`barsLight`), `MaterialbookWV.kt` (`onBarsLight`), `MainActivityPipTest.kt`.
+  No brief; how it's fixed was chosen by Claude, not yet reviewed. Testing: `MainActivityPipTest`
+  `aChangeUndoneAtOnce_keepsTheBarIconsVisibleOnAReel` (failed on the fix above) and
+  `aDarkPhone_keepsTheBarIconsDarkOnALightPage`. No live check, as above.
 
 ## Follow the phone's dark mode
 

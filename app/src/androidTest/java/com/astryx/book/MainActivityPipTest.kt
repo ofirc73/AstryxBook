@@ -1,6 +1,7 @@
 package com.astryx.book
 import android.app.KeyguardManager
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Build
 import android.webkit.CookieManager
 import androidx.core.view.ViewCompat
@@ -117,6 +118,38 @@ class MainActivityPipTest {
             }
         } finally {
             app.phoneDark(false)
+        }
+    }
+
+    @Test
+    fun aChangeUndoneAtOnce_keepsTheBarIconsVisibleOnAReel() {
+        // On CI's emulator a light/dark switch came with a second change, undone 0.1 s later: seen
+        // by the library, which set its own icons again, but not by the app (2026-12-30).
+        app.shell("cmd uimode night no")
+        loadReelPage()
+        assertTrue("dark icons on the reel's black bar at first", app.waitFor { !darkBarIcons() })
+        app.onActivity {
+            val now = Configuration(it.resources.configuration)
+            val other = Configuration(now).apply { screenHeightDp += 24 }
+            it.window.decorView.dispatchConfigurationChanged(other)
+            it.window.decorView.dispatchConfigurationChanged(now)
+        }
+        Thread.sleep(1_000)
+        assertFalse("dark icons on the reel's black bar after a change undone at once", darkBarIcons())
+    }
+
+    @Test
+    fun aDarkPhone_keepsTheBarIconsDarkOnALightPage() {
+        app.loadPage("https://m.facebook.com/groups/?n=lightbar", "<html><head><meta name='theme-color' content='#ffffff'></head>" +
+            "<body style='background:#fff'><script>window.__testPage = true;</script></body></html>")
+        try {
+            app.shell("cmd uimode night no")
+            assertTrue("light icons on a white bar at first", app.waitFor { darkBarIcons() })
+            app.shell("cmd uimode night yes")
+            Thread.sleep(1_000)
+            assertTrue("light icons on a white bar on a dark phone", darkBarIcons())
+        } finally {
+            app.shell("cmd uimode night no")
         }
     }
 

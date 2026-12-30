@@ -7,6 +7,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.res.Configuration
+import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.Icon
 import android.os.Build
@@ -19,6 +21,7 @@ import android.util.Rational
 import android.view.WindowManager
 import android.webkit.CookieManager
 import android.webkit.WebView
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -138,6 +141,9 @@ class MainActivity : FragmentActivity() {
     // then already B, not the A the aspect ratio was computed from.
     private var pipEnteringTrigger by mutableIntStateOf(0)
 
+    // Whether the page's colour under the system bars is a light one; null until the first is known.
+    private var barsLight: Boolean? = null
+
     // What the PiP window was last sent (PipWindowParams.kt). Main thread only.
     private var sentPipParams: PipWindowParams? = null
     private val pipParamsHandler = Handler(Looper.getMainLooper())
@@ -198,7 +204,14 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        enableEdgeToEdge()
+        // enableEdgeToEdge sets the bars' icon colours again on every configuration change (a
+        // light/dark switch, PiP, a rotation: the activity isn't created again for those), by the
+        // phone's theme unless told otherwise: white icons on Facebook's white page, black ones on a
+        // reel's black bar after PiP. It asks here each time instead, so no change is missed.
+        val barStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { resources ->
+            barsLight?.not() ?: (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES)
+        }
+        enableEdgeToEdge(barStyle, barStyle)
         super.onCreate(savedInstanceState)
 
         // Phones browse in portrait; only HTML5 fullscreen video rotates (see
@@ -286,7 +299,8 @@ class MainActivity : FragmentActivity() {
                             isAppLocked = appLockController.isLocked,
                             onVideoPlayingChanged = { isPlaying, videoWidth, videoHeight ->
                                 updateVideoPlaybackState(isPlaying, videoWidth, videoHeight)
-                            }
+                            },
+                            onBarsLight = { barsLight = it }
                         )
                         nativeShare.Content()
                         if (appLockController.isLocked) AppLockScreen(onUnlock = appLockController::authenticate)
