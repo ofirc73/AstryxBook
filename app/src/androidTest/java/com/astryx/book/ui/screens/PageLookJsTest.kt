@@ -89,6 +89,23 @@ class PageLookJsTest {
         assertEquals("\"rgb(0, 0, 0)\"", paint("black"))
     }
 
+    // A comment opened from its notification (read 2026-12-30): Facebook's dark pages have a light blue row
+    // for it, with the comment's dark bubble on it.
+    @Test
+    fun aHighlightedComment_isLightenedOnItsLightBlueRow() {
+        load(
+            DarkModePages.dark(
+                "<div id='row' class='m bg-s42'><div id='bubble' class='m bg-s25'><div id='words' style='color:#f2f4f7;'>Nice</div></div>" +
+                    "<div id='like' style='color:#b0b3b8;'>Like</div></div>",
+                head = DarkModePages.paint(42, "rgb(235, 245, 255)") + DarkModePages.paint(25, "rgb(51, 51, 52)")
+            )
+        )
+        assertEquals("the highlight itself", "\"rgb(235, 245, 255)\"", paint("row"))
+        assertEquals("the comment's bubble", "\"rgb(231, 233, 238)\"", paint("bubble"))
+        assertEquals("the comment", BLACK_TEXT, color("words"))
+        assertEquals("the row's small text", "\"rgb(101, 103, 107)\"", color("like"))
+    }
+
     @Test
     fun whatFacebookAddsLater_isLightenedToo() {
         load(DarkModePages.dark())

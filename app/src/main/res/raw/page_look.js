@@ -80,8 +80,11 @@
   // A light page's bands between posts (#b0b3b8 to #c9ccd1, read 2026-12-30) have Facebook's own dark
   // colour for them; the WebView darkens only what's lighter.
   const darkBand = (c) => isGrey(c) && c[3] === 1 && c[1] >= 170 && c[1] <= 205 ? '#050505' : null;
-  // Surfaces that stay as they are, and so does the text on them: coloured ones and black.
-  const staysAsIs = (c) => c[3] >= 0.5 && (!isGrey(c) || c[1] === 0 || c[1] === 17);
+  // Surfaces that stay as they are, and so does the text on them: coloured ones and black. Not a pale
+  // one, like the light blue row of a comment opened from its notification: that's light already, and
+  // the comment's dark bubble on it isn't.
+  const isPale = (c) => Math.min(c[0], c[1], c[2]) >= 200;
+  const staysAsIs = (c) => c[3] >= 0.5 && (isGrey(c) ? c[1] === 0 || c[1] === 17 : !isPale(c));
 
   // What the page has colours in, as found: rules of its own style sheets ("selector|property"), and
   // inline styles, each by how it's written ("^" at the attribute's start, ";" after another one).
@@ -185,6 +188,7 @@
     const kept = ['[style*="text-shadow"]', '[data-markup-text-ref-key$=".count"]'];
     for (const { selector, property, color } of rules.values()) {
       if (property === 'background-color' && PAINTS.test(selector) && staysAsIs(color)) kept.push(selector.replace(/::.*/, ''));
+
     }
     for (const [key, { property, color }] of inline) {
       if (property.startsWith('background') && color && staysAsIs(color)) kept.push(attribute(key));

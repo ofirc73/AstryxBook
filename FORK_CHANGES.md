@@ -3779,3 +3779,9 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Page, a post, the menu, search and notifications on the test account, whose Dark mode stays on, and fails
   if one isn't lightened or has text that can't be read, or if the photo viewer is lightened. Darkening has
   no live check: the test account would have to be light.
+- 2026-12-30: **A highlighted comment is lightened too.** A comment opened from its notification lies on a
+  light blue row on Facebook's dark pages as well. `page_look.js` took that row for a coloured surface, which
+  keeps what's on it as Facebook sent it, so the comment's bubble stayed dark. A pale surface no longer
+  counts as one. Found by Ofir on his phone.
+  Testing: `PageLookJsTest.aHighlightedComment_isLightenedOnItsLightBlueRow` (failed before the fix); looked
+  at on the test account, with a comment opened from its notification.

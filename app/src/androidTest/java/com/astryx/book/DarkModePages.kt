@@ -4,7 +4,7 @@ package com.astryx.book
 /** m.facebook.com's pages as "Follow the phone's dark mode" meets them (read on the emulator 2026-12-30). */
 object DarkModePages {
     /** One box's colour, as the page's style sheets give it: on its ::before. */
-    private fun paint(n: Int, color: String) =
+    fun paint(n: Int, color: String) =
         ".bg-s$n::before { content: ''; position: absolute; inset: 0; background-color: $color; z-index: -1; }"
 
     /** A dark page: a card on the page's dark ground, holding [content]. */
