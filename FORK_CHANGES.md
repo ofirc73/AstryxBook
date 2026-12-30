@@ -3755,6 +3755,11 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   phone's dark mode* brought it to dark ones on a light phone. The bars are now black's while the share screen
   is open (`MaterialbookWV.kt`'s `barColor`). Found by Ofir on his phone.
   Testing: `ShareIntoFacebookTest.theShareScreen_overALightPage_hasWhiteBarIcons`.
+- 2026-12-30: **The AI label's button says what it did.** The stars turned the label on with nothing but a
+  change of the button's colour. A short message now says *Marked as made with AI*, and *AI label removed* when
+  it's turned off, in every language. The first text: Ofir, adopting Claude's suggestion. The message when
+  it's turned off: Ofir, choosing the recommended option. The translations are Claude's, not yet reviewed.
+  Testing: `ShareIntoFacebookTest.theAiLabelsButton_saysWhatItDid`.
 
 ## Follow the phone's dark mode
 

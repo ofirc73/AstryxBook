@@ -488,7 +488,7 @@ class AppHarness {
 
     // The screen's elements showing [text], each one's bounds in px: the accessibility tree walked
     // node by node (the app's Compose UI answers that, not findAccessibilityNodeInfosByText).
-    private fun shownBounds(text: String): List<android.graphics.Rect> {
+    private fun shownBounds(text: String, described: Boolean = false): List<android.graphics.Rect> {
         dismissNotResponding()
         // Read afresh: a cached copy of the screen kept a bar the app had already removed for 10 s
         // (CI's emulator, 2026-11-12, ShareIntoFacebookTest's posting bar).
@@ -497,7 +497,7 @@ class AppHarness {
         val queue = ArrayDeque(readableRoots())
         while (queue.isNotEmpty()) {
             val node = queue.removeFirst()
-            if (node.text?.toString() == text) found += android.graphics.Rect().also(node::getBoundsInScreen)
+            if ((if (described) node.contentDescription else node.text)?.toString() == text) found += android.graphics.Rect().also(node::getBoundsInScreen)
             for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
         }
         return found
@@ -513,8 +513,13 @@ class AppHarness {
     fun textShown(text: String): Boolean = shownBounds(text).isNotEmpty()
 
     /** A tap on the on-screen element with [text] (a snackbar's action, say). */
-    fun tapText(text: String): Boolean {
-        val box = shownBounds(text).firstOrNull() ?: return false
+    fun tapText(text: String): Boolean = tap(shownBounds(text))
+
+    /** The same for a button that's an icon, by what a screen reader calls it. */
+    fun tapDescribed(description: String): Boolean = tap(shownBounds(description, described = true))
+
+    private fun tap(boxes: List<android.graphics.Rect>): Boolean {
+        val box = boxes.firstOrNull() ?: return false
         tapAt(box.exactCenterX(), box.exactCenterY())
         return true
     }

@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.view.accessibility.AccessibilityEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.astryx.book.notifications.Posting
@@ -456,6 +457,21 @@ class ShareIntoFacebookTest {
         assertFalse("the bars' icons went dark on the black screen: ${icons()}", app.waitFor(3_000) { true in icons() })
         app.onActivity { NativeShareController.clear() }
         assertTrue("the light page didn't get its dark icons back: ${icons()}", app.waitFor { false !in icons() })
+    }
+
+    @Test
+    fun theAiLabelsButton_saysWhatItDid() {
+        share("ShareToFeed", photo("feed.png"), edit = false)
+        val shared = app.nativeShare()
+        listOf(true to R.string.native_share_ai_label_on, false to R.string.native_share_ai_label_off).forEach { (on, message) ->
+            val shown = InstrumentationRegistry.getInstrumentation().uiAutomation.executeAndWaitForEvent(
+                { assertTrue("the button isn't there", app.waitFor { app.tapDescribed(string(R.string.native_share_ai_label)) }) },
+                { it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED && it.packageName == app.context.packageName },
+                10_000
+            )
+            assertEquals(listOf(string(message)), shown.text.map { it.toString() })
+            assertEquals(on, app.onActivity { shared.aiLabel })
+        }
     }
 
     // Back (as the close button): the share given up, and the app back to the app it came from.
