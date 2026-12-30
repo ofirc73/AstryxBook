@@ -136,6 +136,17 @@ class PageBridgeTest {
     }
 
     @Test
+    fun pageLook_goesToTheMainViewOnly_andLightenOffIsTaken_fromAnyPage() {
+        val looks = mutableListOf<Boolean>()
+        val main = PageBridges(pageLook = { looks += it })
+        assertTrue(dispatchPageMessage("""{"call":"pageLook","dark":true}""", main))
+        assertTrue(dispatchPageMessage("""{"call":"pageLook","dark":false}""", main))
+        assertEquals(listOf(true, false), looks)
+        assertFalse(dispatchPageMessage("""{"call":"pageLook","dark":true}""", PageBridges()))
+        assertTrue(dispatchPageMessage("""{"call":"lightenOff","screen":"/","low":4,"texts":20}""", PageBridges()))
+    }
+
+    @Test
     fun appSheet_takesPressedAndStayed_fromAnyPage() {
         assertTrue(dispatchPageMessage("""{"call":"appSheet","event":"pressed","shape":""}""", PageBridges()))
         assertTrue(dispatchPageMessage("""{"call":"appSheet","event":"stayed","shape":"div[role=button] < div"}""", PageBridges()))

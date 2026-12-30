@@ -68,6 +68,18 @@ internal fun installPageZoomScript(webView: android.webkit.WebView, percent: Int
     )
 }
 
+// Installs page_look.js and desktop_look.js ("Follow the phone's dark mode", see the scripts; each
+// leaves the other's pages alone) for the setting [follow]: they change a page before it's drawn. Null
+// without DOCUMENT_START_SCRIPT (Chrome 87+).
+internal fun installPageLookScript(webView: android.webkit.WebView, follow: Boolean): ScriptHandler? {
+    val resources = webView.resources
+    return installDocumentStartScript(
+        webView, R.raw.desktop_look, PIP_VISIBILITY_ORIGINS, "Astryxbook",
+        "window.__astryxFollowDark = $follow;\n" +
+            resources.pageScript(R.raw.media_address) + resources.pageScript(R.raw.page_look)
+    )
+}
+
 // Installs open_feeds.js ("Start on Feeds", see the script) as a document-start script, so the
 // menu it starts from is hidden from the first frame. Returns false without DOCUMENT_START_SCRIPT
 // (Chrome 87+); the script is then run once the page has loaded instead.

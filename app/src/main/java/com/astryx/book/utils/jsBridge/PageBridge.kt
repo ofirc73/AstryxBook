@@ -37,6 +37,8 @@ class PageBridges(
     // layer_story_viewer.js: a real tap on a story's message box, at a point of the viewport,
     // [width] CSS px wide (StoryReplyTap decides whether it's given). Messages layer only.
     val tapReplyBox: ((x: Double, y: Double, width: Double) -> Unit)? = null,
+    // page_look.js: whether Facebook sent the page dark. Main view only.
+    val pageLook: ((dark: Boolean) -> Unit)? = null,
 )
 
 /**
@@ -122,6 +124,13 @@ fun dispatchPageMessage(data: String, bridges: PageBridges): Boolean {
         }
         "tapReplyBox" -> bridges.tapReplyBox?.invoke(msg.optDouble("x"), msg.optDouble("y"), msg.optDouble("width"))
             ?: return false
+        "pageLook" -> bridges.pageLook?.invoke(msg.optBoolean("dark")) ?: return false
+        // page_look.js: a screen it had lightened couldn't be read, so pages stay dark until the app
+        // starts anew. For the log.
+        "lightenOff" -> Log.w(
+            "Astryxbook", "Dark mode: lightening off, low contrast on ${msg.optString("screen").take(MAX_SHAPE_LENGTH)}" +
+                " (${msg.optInt("low")} of ${msg.optInt("texts")} texts)"
+        )
         // adblock.js: an ad it hid, for the app's count. Any page with the listener may say so.
         "adHidden" -> if (!AdsHidden.count(msg.optString("kind"))) return false
         // empty_home.js: Home came with no posts and is loaded again, for the log.
