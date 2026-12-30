@@ -3718,3 +3718,36 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   failure was this fits its log (20 s from Settings closing to the failure), but what the page
   showed then wasn't recorded. No live check: it doesn't depend on Facebook's page. Test code only,
   no release. File: `PagesAndSettingsTest.kt`.
+
+## Follow the phone's dark mode
+
+- 2026-12-30: **Facebook's pages can follow the phone's light or dark theme** (issue 382).
+  Facebook's mobile site ignores the phone's theme and has only an on/off switch in its menu. The app now
+  shows the pages like the phone, both ways and at once, also when the phone changes with the app open.
+  The user's Facebook account isn't changed, and its Dark mode can be on or off. The app asks once, the
+  first time the two don't match; Settings → Appearance → *Follow the phone's dark mode* changes the
+  answer. After a no, or before an answer, pages are as Facebook sends them.
+  How: with the phone light and Facebook dark, `page_look.js` gives the page Facebook's light colours in a
+  style sheet of its own, before the page is drawn. With the phone dark and Facebook light, Android's
+  WebView darkens the page; photos, logos and pages that are dark already are kept out of it. Messages and
+  the desktop layout have both looks in the page, and `desktop_look.js` picks one. The photo, video, reel
+  and story viewers stay black, and the story creator stays as Facebook sends it. The script checks that
+  each lightened screen can be read; if one can't, pages stay dark until the app starts anew, and it's
+  logged. With AMOLED Black on, pages are black while the phone is dark and light while it's light.
+  Known flaws: Facebook's menu still shows its Dark mode as on while the page looks light; a dark ring can
+  stay round the user's own picture; a light page darkened with AMOLED Black on is dark grey, not black;
+  with *Desktop layout* on, the app doesn't ask, and the switch in Settings has to be used.
+  Files: `res/raw/page_look.js`, `res/raw/desktop_look.js`, `res/raw/media_address.js` (the viewers'
+  addresses, moved out of `scripts.js`), `ui/screens/PageLook.kt`, `utils/FollowDarkMode.kt`,
+  `ui/components/FollowDarkModeDialog.kt`, `DocumentStartScripts.kt`, `PageBridge.kt`, `MessagesLayer.kt`,
+  `MaterialbookWV.kt`, `amoled_black.js`, the setting in `SettingsDataStore.kt`, `SettingsViewModel.kt`,
+  `SettingsSections.kt` and `SettingsBackup.kt`, `extra_strings.xml` in every language. Brief:
+  `docs/briefs/382-follow-phone-dark-mode.md`. Decision: `docs/decisions/0013-follow-phone-dark-mode.md`.
+  Testing: the unit tests `FollowDarkModeTest` (when it asks; the bars' colour) and `PageBridgeTest`;
+  `PageLookJsTest` (the colours, what stays white on a colour or on black, what Facebook adds later, the
+  viewers, an unreadable screen, the desktop site) and `PageColorsJsTest` (AMOLED Black) on fixed pages;
+  the app-level `FollowDarkModeTest` (asked once; yes, no, and the phone's theme changed with the app open,
+  both ways, read from the screen). Live: `facebooksDarkPages_areShownLight_andCanBeRead` opens Home, a
+  Page, a post, the menu, search and notifications on the test account, whose Dark mode stays on, and fails
+  if one isn't lightened or has text that can't be read, or if the photo viewer is lightened. Darkening has
+  no live check: the test account would have to be light.
