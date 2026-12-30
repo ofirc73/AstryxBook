@@ -196,7 +196,9 @@
       if (isVeil(color)) kept.push(`:has(> img) + ${box} ~ *`);
     }
     for (const [key, { property, color }] of inline) {
-      if (property.startsWith('background') && color && staysAsIs(color)) kept.push(attribute(key));
+      if (!property.startsWith('background') || !color || !staysAsIs(color)) continue;
+      // A post in big letters: its text is next to its background in the page, moved up onto it.
+      kept.push(attribute(key), `${attribute(key)} + [style*="margin-top:-"]`);
     }
     const there = kept.join(',');
     const outside = `:not(:is(${there}) *):not([style*="text-shadow"])`;

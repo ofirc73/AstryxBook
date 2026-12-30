@@ -3792,3 +3792,8 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Testing: `PageLookJsTest.theNumberOnAPhotosVeil_staysWhite` (failed before the fix). The live check
   `facebooksDarkPages_areShownLight_andCanBeRead` now also opens a public NASA post with more photos than it
   shows, and fails if its number is missing or not white.
+- 2026-12-30: **A post in big letters keeps its white text.** Its text lies on the post's dark or coloured
+  background, but after it in the page, moved up onto it, so `page_look.js` darkened it: black on black. One
+  such post was enough to end the light look (next entry). Seen on the test account's feed; it fits what
+  Ofir's phone logged ("1 of 5 texts"), which didn't say which text it was.
+  Testing: `PageLookJsTest.aPostInBigLetters_keepsItsWhiteTextOnItsBackground`.

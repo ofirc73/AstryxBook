@@ -126,6 +126,20 @@ class PageLookJsTest {
         assertEquals("a menu's entry", BLACK_TEXT, color("entry"))
     }
 
+    // A post in big letters on a background (National Geographic's, read 2026-12-30): its text comes after
+    // its background in the page, moved up onto it.
+    @Test
+    fun aPostInBigLetters_keepsItsWhiteTextOnItsBackground() {
+        fun post(background: String, id: String) =
+            "<div class='m'><div class='m' style='height:288px; background-color:$background;'></div>" +
+                "<div class='m' style='margin-top:-192px; height:96px;'><div id='$id' style='color: rgb(255, 255, 255);'>Hello</div></div></div>" +
+                "<div class='m' style='height:96px;'></div>"
+        load(DarkModePages.dark(post("#111111", "onBlack") + post("#c600ff", "onPurple") + "<div id='after' style='color:#ffffff;'>Like</div>"))
+        assertEquals("on black", WHITE, color("onBlack"))
+        assertEquals("on a colour", WHITE, color("onPurple"))
+        assertEquals("the text after the post", BLACK_TEXT, color("after"))
+    }
+
     @Test
     fun whatFacebookAddsLater_isLightenedToo() {
         load(DarkModePages.dark())
