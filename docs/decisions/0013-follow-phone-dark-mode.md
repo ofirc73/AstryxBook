@@ -1,10 +1,15 @@
-# 0013: The app keeps Facebook's Dark mode the same as the phone's, after asking once
+# 0013: The app shows Facebook's pages like the phone, dark or light, after asking once
 
 Date: 2026-12-30. Issue 382. Brief: `docs/briefs/382-follow-phone-dark-mode.md`.
 
 Ofir asked for all the considerations to be written down ("plz document all considerations"), so
 this record is longer than the others. "Cheff" is the Claude session that looked into the issue and
 talked it over with Ofir; the session that builds it is a second one.
+
+**In short:** the app recolours the pages itself, both ways, and never changes the Facebook account.
+Ofir decided that ("Yes, build it"), and that the app asks once ("Ask once"), on 2026-12-30: see
+"What was decided in the end". The first design, flipping Facebook's own Dark mode switch, was built and
+tried, and dropped, because Facebook doesn't reliably keep the change. Its sections are kept as history.
 
 ## Context
 
@@ -112,7 +117,238 @@ The session that builds it, 2026-12-30, with Ofir's OK for two taps, on the same
 - The test account's Dark mode was off for about three minutes, then on again, confirmed after a fresh
   app start.
 
-## How it's built: Ofir's choices
+## What the live test of the hidden page found
+
+The building session, 2026-12-30, on the same emulator and account, with Ofir's OK. The app flipped the
+switch off three times from its hidden page. **Facebook kept none of them.**
+
+- Each time the switch took the tap and the hidden page turned light. With the hidden page left open
+  about 25 s, 25 s and 90 s after the tap, Facebook's menu, asked by `fetch`, still said on. Just after
+  the hidden page closed it said off, and later on again. After the third, with the app closed for three
+  minutes, the account said on, and Home was dark.
+- So what `fetch('/bookmarks/')` says is **not** proof that a change is kept, as the second live look
+  above took it to be: it can tell what an open page's session holds. That look never read the switch
+  again with every page closed for more than a minute.
+- An ordinary tap in the page on screen sends the same two messages as the hidden page's, so the tap
+  isn't counted twice.
+- Likely cause, not proven: Facebook's page keeps its settings in one block of the browser's local
+  storage (`PropertiesStore_v02`, about 52 KB, the size of what it sends when it connects), and its code
+  reads Dark mode from a property of such a store. The hidden page and Home share that storage, and Home
+  was seen writing the whole block again some 5 s after it loaded. Home's old copy would undo the change.
+- It fits Cheff's earlier look, as Cheff told it afterwards: the tap that was kept was given with one
+  Facebook page open. The app's main page itself was on the menu, stayed 30 s after the tap and then went
+  to Home; after a forced stop and a fresh start Facebook was light and the switch off. It doesn't show
+  which copy wins with two pages open, nor how long the app was closed in between.
+- The test account's Dark mode was on at the end, confirmed after a fresh app start.
+
+## What the second live test found
+
+The same day, with Ofir's OK for up to six more flips, ending with it on. The page on screen now can't
+write Facebook's settings block (`PropertiesStore…`) from the moment of a flip until it's loaded again.
+Five flips were used. "Kept" was read after the app had been closed for three minutes.
+
+| Flip | Hidden page open after the tap | Home | The switch | Kept |
+|---|---|---|---|---|
+| 1, off | 30 s | at its top | turned | yes |
+| 2, on | about 3 s | at its top | turned | yes |
+| 3, off | about 5 s | scrolled down | stayed on | - |
+| 4, off | about 5 s | being scrolled | stayed on | - |
+| 5, off | 30 s | at its top | stayed on | - |
+
+- Two things changed between the three flips that weren't kept and flip 1, which was: Home's writes are
+  held back, and the hidden page no longer asks for the menu over and over while it waits. The hidden page wrote its block about 1.5 s after the switch turned, and Home wrote none.
+- In flips 3 to 5 Facebook answered the tap, with the menu drawn dark again. Why isn't known. Ruled out:
+  Home being scrolled (flip 5), the hidden page closing early (flip 5), a change in the switch's markup or
+  place (the same as in the morning), the phone's theme (Facebook's page never reads it), and the server
+  and the page disagreeing (both said on after a cold start). A limit on how often Facebook lets the
+  setting change is possible: it was tapped ten times in 80 minutes. Not tested.
+- After each of them the app left it at one tap and Home as it was.
+- After flip 1's reload Home's header was once drawn below its tab bar. Not after flip 2 or a plain
+  reload. Not explained.
+- The test account's Dark mode was on at the end.
+
+## Another way: the app darkens the page
+
+Suggested by Claude (the building session) on 2026-12-30, when Ofir asked for a better idea after the
+live tests above, and reviewed by Cheff at Ofir's request. Not decided.
+
+Facebook's own Dark mode stays off, and Android's WebView darkens the light page while the phone is dark
+(`WebSettingsCompat.setAlgorithmicDarkeningAllowed`). Cheff had named this built-in darkening to Ofir
+before, inside an early option that isn't in the list under "First choice" ("the app paints its own dark
+colours over Facebook's light pages"), as a cheaper way that often darkens photos badly. The building
+session wrongly told Ofir it hadn't been among the options.
+
+For:
+- It changes nothing in the Facebook account, and needs no menu, hidden page, held storage or wait.
+- It should follow the phone at once, both ways. To be checked.
+
+Against:
+- The colours are Android's guess, not Facebook's. Photos, readability, and the colours a user picks (a
+  story's text and background, the lyrics' styles) have to be looked at. (The last: Cheff.)
+- It can't lighten a dark page, so Facebook's own Dark mode has to be off.
+- It changes only what's painted. The app's status and navigation bars take the page's own colour, so
+  they would stay white over a dark page unless the app darkens them too. (Cheff)
+- AMOLED Black and Material You look for Facebook's own dark colours.
+- It needs a recent enough WebView; without it the page just stays light.
+
+Against flipping the switch, also Cheff's: it now rests on holding back a storage block Facebook doesn't
+document, whose other settings may go out of date meanwhile.
+
+If it's chosen, whether it asks once, starts on or starts off is open again: the reason to ask was the
+change to the user's account, and this makes none. (Cheff)
+
+Cheff's recommendation, if both work: darkening, unless it looks clearly wrong in photos, story colours
+or readability; perhaps with a line in Settings that points to Facebook's own Dark mode.
+
+### What the third live test found (2026-12-30, 14:31 to 14:58)
+
+Four of the six flips Ofir allowed were used, all off, on the test account, whose Dark mode was on.
+
+- **Flipping:** the first was the app's own, with the storage held back. The switch showed off for 30 s in
+  the hidden page, the app called it saved, and Home then came back dark: still on after a cold start.
+  The second was one tap by hand in Facebook's menu, with no other Facebook page open: light for 30 s,
+  dark again at the next load, and still on after three minutes closed and a cold start. So it isn't only
+  the app's hidden page that fails: Facebook doesn't reliably keep the change. Why isn't known.
+- **Darkening:** the third and fourth taps were made for the light page they give until it's loaded
+  again. With the phone dark the app's page was dark at once, and it followed the phone's theme both
+  ways with the app open, with no reload. Photos, the story and the comments looked right and were readable;
+  scrolling was as smooth as in light (4.8 and 3.4% slow frames dark, 4.2% light).
+- The first trial build darkened nothing: compose-webview sets the setting itself, after onCreated. It
+  has to be set through the library (`androidWebSettings.isAlgorithmicDarkeningAllowed`).
+- Some pictures were made with DevTools' own auto dark, the same engine. The chat and the story editor
+  come from Facebook's desktop site, which was still dark: its light colours were switched on in the
+  open page only, so those two show how darkening treats them, not a real light account.
+
+Flaws seen in the darkened page:
+- The status and navigation bars stay white, as Cheff said. To be fixed.
+- Small, simple pictures can be inverted: National Geographic's black logo turned white. One CSS rule
+  (`color-scheme: only light` on Facebook's photos) put it right in the open page.
+- The bands between posts stay light grey.
+- Over Facebook's own dark pages it changes nearly nothing, but grey buttons lose their background: the
+  app should leave a page that's already dark alone.
+
+After the last tap the app was closed for three minutes: Dark mode was on again at a cold start, as it
+has to stay for the daily check. None of the four was kept.
+
+Not tried: a white flash at a cold start, AMOLED Black, the login screen, reels, full-screen video and
+PiP, a story with a plain light background, and the Reload bar of the flipping way.
+
+### After the third live test: Cheff's review and Ofir's answer (2026-12-30)
+
+Cheff looked at the pictures and still recommended darkening, more firmly, since only 2 of the 10 flips
+meant to stay were kept. Before a PR, Cheff wanted: dark bars with light icons; pages that are already
+dark left alone; a story's light background and text colours shown as they'll be posted (a blocker if
+not); the Messages layer included; no white flash at a cold start; AMOLED Black, reels, full-screen
+video, PiP and the login screen checked; the daily check's emulator fixed to one theme and setting.
+
+Ofir didn't choose darkening as presented. Reason (Ofir's): someone whose Facebook is set to dark would
+have to turn that off for the feature to work. Whether the setting starts on, off or asks once wasn't
+answered.
+
+Not decided. What's left that needs nothing from the user and doesn't touch the account (Claude's idea,
+not tried): the app also lightens the page when the phone is light and Facebook's own Dark mode is on.
+Android has nothing built in for that, so the app would have to recolour the page itself.
+
+### Lightening Facebook's dark pages: tried live (2026-12-30, 15:16 to 15:27)
+
+On the test account with its Dark mode on, in the open page only, with no tap on the switch and nothing
+written to Facebook's storage. A prototype script put in through DevTools, not the app's own code yet.
+Dark mode was still on at a cold start afterwards.
+
+- Cheff's idea to try first, Facebook's own light styles: they're there on the desktop site (Messages,
+  the story editor), where its class `__fb-light-mode` brings them back. On m.facebook.com the class
+  `dark-mode` is mostly a marker: the server sends the dark colours themselves.
+- There, one added stylesheet maps Facebook's dark greys to its light ones, from the colours the page
+  uses, and leaves photos and text on coloured or black surfaces alone. A page, a post, comments, the
+  menu, search and the feed came out close to Facebook's real light pages. Once the page's theme-color
+  is changed too, the phone's bars follow.
+- Scrolling was the same (about 1.9% slow frames without it; 1.9 and 1.0% with it), and a pass of the script
+  took 3.4 ms at most.
+- Flaws in the prototype: the photo viewer turned grey and has to be left alone; on Home the row to write
+  a post stayed dark and the white "facebook" wordmark was lost; the number in a red badge turned black,
+  the search box's hint stayed white, and some icons at the top of Reels were lost.
+- For: with darkening, the app follows the phone whatever Facebook's own Dark mode is, with nothing to
+  turn off and no change to the account.
+- Against: it's the app's own recolouring, so a change in how Facebook writes its colours can leave parts
+  of a page unreadable until the app is updated. The daily check would have to watch it.
+
+Cheff's review of the lightening pictures: no blocker to building both directions, because a failure
+can fall back to Facebook's own dark page, which is what users have today. If Ofir picks it, Cheff asks
+for:
+
+- A check on every new screen that text and icons can be read. If not, all of it comes off, the page
+  stays dark for the session, and it's logged. Never a half-lightened page.
+- A live daily check that lightens the main screens and fails if that check trips; the other daily
+  checks stay on Facebook as sent. A test of the mapping on a fixed page as well.
+- First of all, whether the page shows dark for a moment at each load or new screen. If it does and that
+  can't be fixed, it's a blocker (Cheff).
+- The photo viewer left out through media_viewer.js's own selectors, and the order with material_you.js,
+  amoled_black.js and tab_bar_copy.js sorted out. AMOLED Black with the phone light may be a choice for
+  Ofir.
+- Facebook's own light and dark classes in the Messages layer, both ways, if the dark one works alike.
+- The time of a pass measured again after a long scroll.
+
+Also against (Cheff): upkeep, since the mapping is tuned to today's exact greys; and Facebook's menu
+shows Dark mode on while the page looks light, which may confuse. Tapping it there turns the account
+light, and lightening then has nothing to do.
+
+## What was decided in the end
+
+Ofir, 2026-12-30, from what Claude (the building session) presented:
+
+- **The app does both directions itself:** it darkens Facebook's light page when the phone is dark and
+  lightens its dark page when the phone is light. **Chosen by Ofir ("Yes, build it")**, after the pictures
+  of the lightening trial and Cheff's review, to start with a test for a dark flash. Not chosen before it:
+  darkening alone (Ofir's reason: someone whose Facebook is dark would have to turn that off), and flipping
+  Facebook's switch. Reason for doing both: TODO (Ofir).
+- **How the setting starts**, asked again since the account is no longer changed:
+  - Ask once: only people whose phone and Facebook don't match see one question. Recommended by Claude.
+    **Chosen by Ofir.** Reason: TODO (Ofir).
+  - On from the start. Not chosen. Cheff leaned to it.
+  - Off. Not chosen.
+
+### What the build found (2026-12-30, 17:30 to 18:09)
+
+On the emulator's test account, Dark mode on throughout, no flips.
+
+- **No dark flash.** Films of cold starts, a page, the menu, search, notifications and a photo opened and
+  closed: from the app's black loading screen straight to the light page. The script runs before the page
+  is drawn. In Messages the phone's bars first went dark for 0.6 s; fixed, and filmed again without it.
+- Home, a Page, a post, comments, the menu, search, the composer, Marketplace, groups and friends look like
+  Facebook's own light pages. The flaws of the prototype are gone, but for a dark ring round the user's
+  own picture.
+- The phone's theme is followed with the page open, both ways, in Messages, in an open chat and with
+  Desktop layout too. A reel keeps playing in picture-in-picture meanwhile.
+- The script took 31 ms of a 9 s scroll through the feed.
+- Darkening was tried on the logged-out (light) copy of a public Page, shown in the app: dark and readable,
+  its photos unchanged.
+- Facebook's desktop site itself offers "Switch Facebook to always match system setting?" when the phone's
+  theme changes with Messages open. Not touched: a yes changes the account. Whether it would reach
+  m.facebook.com isn't known. It comes from Facebook, with or without this feature.
+
+### Details chosen by Claude, not yet reviewed
+
+- **One key, three states.** `follow_dark_mode` isn't set until the user answers or sets it in Settings.
+  It's in the settings export.
+- **The question** comes about 1.5 s after a page is drawn, with nothing of the app's over it and not in
+  picture-in-picture or fullscreen. A tap beside it doesn't answer; Back counts as No. With Desktop layout
+  on it isn't asked.
+- **The viewers** (photo, video, reel, story) are told by their address, the list `scripts.js` had, and stay
+  as Facebook sends them. So does the story creator: a story's colours have to look as they'll be posted.
+- **Unreadable screens:** each screen's texts are measured 0.7 s and 3 s after it comes, against what's
+  painted behind them. If at least three, or more than a tenth, have a contrast below 1.7 that they didn't
+  have as Facebook sent them, lightening ends until the app starts anew, and it's logged.
+- **AMOLED Black** paints a page for good, so with it on a page is black or light as the phone was when it
+  loaded. When the phone changes, Home is loaded again if it's at its top with nothing typed; elsewhere
+  the next page has the new look.
+- **Messages** gets Facebook's own dark and light looks, by the classes on its page.
+- **The daily check** opens six screens lightened and fails if one can't be read. The other live checks stay
+  on Facebook as sent.
+- **Darkened bars** get #121212, the colour the WebView gives Facebook's white.
+
+## The dropped design (flipping Facebook's switch): Ofir's choices for it
+
+Not in the app. Kept because these were Ofir's decisions at the time.
 
 Presented by Claude with a recommendation, chosen by Ofir on 2026-12-30. He chose the recommended one
 each time and gave no reasons: Reason: TODO (Ofir), for each.
@@ -160,7 +396,7 @@ each time and gave no reasons: Reason: TODO (Ofir), for each.
 Added by Ofir the same day: the daily check also makes sure that the picture and the wording haven't
 changed ("so u should check also daily the that the picture or the wording has not chaned").
 
-## Details chosen by Claude, not yet reviewed
+### Details of it chosen by Claude
 
 - **One key, three states.** `follow_dark_mode` isn't set until the user answers or sets it in Settings;
   the app asks only then. It's in the settings export, so an answer travels to a new phone.
@@ -189,8 +425,10 @@ changed ("so u should check also daily the that the picture or the wording has n
 
 ## Attribution
 
-- Whether and how (option 1, as a setting) and the default (ask once): Ofir, 2026-12-30, from options
-  presented by Cheff. Reasons: TODO (Ofir).
-- The five choices under "How it's built": Ofir, 2026-12-30, from options presented by Claude (the
-  building session). Reasons: TODO (Ofir). The daily look at the picture and the wording: Ofir's own.
+- What was decided in the end (the app does both directions; ask once): Ofir, 2026-12-30, from options
+  presented by Claude (the building session), whose idea lightening was. Reasons: TODO (Ofir).
+- Turning down darkening alone, and the reason for it: Ofir.
+- The first design (option 1, as a setting, asking once): Ofir, 2026-12-30, from options presented by
+  Cheff. Reasons: TODO (Ofir). Its five choices of how: Ofir, from options presented by the building
+  session. The daily look at the picture and the wording: Ofir's own.
 - The considerations above are Cheff's unless they're quoted as Ofir's.

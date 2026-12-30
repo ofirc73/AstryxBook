@@ -58,3 +58,37 @@ Note (2026-12-30): while it was being built, Ofir chose how from options Claude 
 decision record has them), and added:
 
 > so u should check also daily the that the picture or the wording has not chaned
+
+Note (2026-12-30): Ofir's message to Cheff, as Cheff passed it on. The comment on the issue is Cheff's
+to write and Ofir's to OK, not part of this task:
+
+> also in the opened issue, so the reporter will see our final design
+
+Note (2026-12-30): after the first live tests, Ofir asked the building session for a better idea, and it
+suggested that the app darkens Facebook's light page itself when the phone is dark. Ofir:
+
+> BTW Noam, if you have better suggesion for this issue then I'll be happy to hear it
+
+> yes, try it too but plz get a review from cheff too
+
+Note (2026-12-30): after the third live test Ofir was asked to choose between the app darkening the page
+(recommended by Claude, both sessions; Facebook's own Dark mode then has to be off), flipping Facebook's
+switch, and dropping the feature. Ofir's answer, choosing none of the three:
+
+> so if my face book is set to dark mode then I'll need to disable it so thus feature will work correctly. I don't this is the oath o want to go with
+
+Note (2026-12-30): Claude then suggested that the app does both directions itself, also lightening the
+page when the phone is light and Facebook's own Dark mode is on, and asked to try it on the test account
+without flips. Ofir:
+
+> yes, try it
+
+Note (2026-12-30): after seeing the pictures of that trial and Cheff's review of it, Ofir was asked whether to
+build this into the app, starting with a test for a dark flash on the emulator's test account. Ofir:
+
+> Yes, build it
+
+Note (2026-12-30): asked how the setting starts now that the account isn't changed (ask once, on from the
+start, or off), Ofir chose:
+
+> Ask once
