@@ -606,6 +606,11 @@ class AppHarness {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command))
             .bufferedReader().use { it.readLines() }
 
+    /** The phone's own dark mode, on or off. */
+    fun phoneDark(dark: Boolean) {
+        shell("cmd uimode night ${if (dark) "yes" else "no"}")
+    }
+
     // The app has been told it's in PiP (onPictureInPictureModeChanged, its private isInPipMode),
     // which can come a second after isInPictureInPictureMode turns true.
     private fun pipDelivered(): Boolean = activity()?.let { a ->
