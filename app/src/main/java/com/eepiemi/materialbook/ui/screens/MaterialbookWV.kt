@@ -538,6 +538,13 @@ fun MaterialbookWebView(
     // Manual handling to fix visual & padding bug on settings dialog.
     var isImmersiveMode by rememberSaveable { mutableStateOf(settingsVM.immersiveMode.value) }
 
+    // The bars' icons, dark on a light page.
+    fun setBarIcons(windowInsetsController: WindowInsetsControllerCompat) {
+        val isLight = ColorUtils.calculateLuminance(barColor.toArgb()) > 0.5
+        windowInsetsController.isAppearanceLightStatusBars = isLight
+        windowInsetsController.isAppearanceLightNavigationBars = isLight
+    }
+
     fun setWindow(immersive: Boolean) {
         val window = activity?.window ?: return
         val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
@@ -547,19 +554,22 @@ fun MaterialbookWebView(
             windowInsetsController.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         } else {
-            val isLight = ColorUtils.calculateLuminance(barColor.toArgb()) > 0.5
             windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
-            windowInsetsController.isAppearanceLightStatusBars = isLight
-            windowInsetsController.isAppearanceLightNavigationBars = isLight
+            setBarIcons(windowInsetsController)
         }
         isImmersiveMode = immersive
     }
 
-    // A system light/dark switch doesn't recreate the activity (configChanges), but it resets
-    // the bars to the theme's icon colours, which left white icons on Facebook's white page.
-    val uiMode = LocalConfiguration.current.uiMode
-    LaunchedEffect(isImmersiveMode, barColor.value, uiMode) {
+    LaunchedEffect(isImmersiveMode, barColor.value) {
         setWindow(isImmersiveMode)
+    }
+    // A light/dark switch, picture-in-picture or a rotation doesn't recreate the activity
+    // (configChanges), but on each enableEdgeToEdge puts the theme's icon colours back, which left
+    // white icons on Facebook's white page, and black ones on a reel's black bar after PiP. Only the
+    // icons are set again: showing the bars too would bring them up over a full-screen video.
+    val configuration = LocalConfiguration.current
+    LaunchedEffect(configuration) {
+        activity?.window?.let { setBarIcons(WindowInsetsControllerCompat(it, it.decorView)) }
     }
 
     // HTML5 fullscreen video: the custom view goes into a black overlay on
