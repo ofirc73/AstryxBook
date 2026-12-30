@@ -335,6 +335,7 @@ On the emulator's test account, Dark mode on throughout, no flips.
   on it isn't asked.
 - **The viewers** (photo, video, reel, story) are told by their address, the list `scripts.js` had, and stay
   as Facebook sends them. So does the story creator: a story's colours have to look as they'll be posted.
+  (The story creator is now Ofir's decision: see "The story screens stay dark", below.)
 - **Unreadable screens:** each screen's texts are measured 0.7 s and 3 s after it comes, against what's
   painted behind them. If at least three, or more than a tenth, have a contrast below 1.7 that they didn't
   have as Facebook sent them, lightening ends until the app starts anew, and it's logged. (Changed the same
@@ -361,6 +362,31 @@ On Ofir's phone, one unreadable text of 5 on one screen turned the whole app dar
 
 The numbers for bigger screens (three texts, or more than a tenth) stay as they were. The log now has the
 colours of up to three kinds of unreadable text, never their words (Cheff's suggestion).
+
+## The story screens stay dark (2026-12-30, after v1.68.0)
+
+With v1.68.0 on a light phone, Ofir saw that the app's share screen was still dark, and asked whether that
+was by design. Presented by Cheff with a recommendation, chosen by Ofir ("Keep both dark").
+Reason: TODO (Ofir).
+
+It covers two screens, whatever the phone's theme:
+
+- **Facebook's story creator** stays as Facebook sends it.
+- **The app's own share screen** (`NativeShareScreen`: Your story, Create post, the text tool and music) stays
+  black, as it has been since PR 221. That was never written down as a decision before.
+
+The options:
+
+- (1) Keep both dark. **Chosen**, the recommended one.
+- (2) The app's own screens follow the phone; Facebook's creator stays as sent. Not chosen.
+- (3) Both follow the phone. Not chosen; Cheff advised against it.
+
+What Cheff told him for (1); these are Claude's reasons, not Ofir's:
+
+- Facebook's creator page is the story itself. Recoloured, it would show colours that won't be posted, such as a
+  text story's dark grey background, and the script's own check can't tell.
+- On the app's own screen, a photo shows on black as in Facebook's story viewer; the way from Facebook's dark
+  editor to the black viewers keeps one look; and there's no second look to test.
 
 ## The dropped design (flipping Facebook's switch): Ofir's choices for it
 
