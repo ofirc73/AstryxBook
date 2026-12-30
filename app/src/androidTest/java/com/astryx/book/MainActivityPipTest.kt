@@ -96,7 +96,7 @@ class MainActivityPipTest {
     fun leavingPip_keepsTheBarIconsVisibleOnAReel() {
         // The window's new size put the theme's icon colours back: dark ones on a light phone, on the
         // reel's black bar (2026-12-30).
-        app.shell("cmd uimode night no")
+        app.phoneDark(false)
         loadReelPage()
         assertTrue("dark icons on the reel's black bar before PiP", app.waitFor { !darkBarIcons() })
         app.enterPip()
@@ -110,13 +110,13 @@ class MainActivityPipTest {
     fun aThemeSwitch_keepsTheBarIconsVisibleOnAReel() {
         loadReelPage()
         try {
-            for (night in listOf("yes", "no")) {
-                app.shell("cmd uimode night $night")
+            for (dark in listOf(true, false)) {
+                app.phoneDark(dark)
                 Thread.sleep(1_000)
-                assertFalse("dark icons on the reel's black bar with the phone's dark mode: $night", darkBarIcons())
+                assertFalse("dark icons on the reel's black bar with the phone's dark mode on: $dark", darkBarIcons())
             }
         } finally {
-            app.shell("cmd uimode night no")
+            app.phoneDark(false)
         }
     }
 

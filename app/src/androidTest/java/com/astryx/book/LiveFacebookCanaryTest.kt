@@ -2209,7 +2209,7 @@ class LiveFacebookCanaryTest {
     // that fails, since it means Facebook writes its colours in a new way.
     @Test
     fun facebooksDarkPages_areShownLight_andCanBeRead() {
-        app.shell("cmd uimode night no")
+        app.phoneDark(false)
         runBlocking { SettingsDataStore(app.context).setFollowDarkMode(true) }
         open("https://m.facebook.com/")
         awaitFeed()

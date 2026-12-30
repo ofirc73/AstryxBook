@@ -34,7 +34,7 @@ class FollowDarkModeTest {
     @Before
     fun setUp() {
         File(app.context.filesDir, "datastore").deleteRecursively()
-        phone(dark = false)
+        app.phoneDark(false)
     }
 
     @After
@@ -42,11 +42,10 @@ class FollowDarkModeTest {
         app.finish()
         FollowDarkMode.asks = false
         follow(null)
-        phone(dark = false)
+        app.phoneDark(false)
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
 
-    private fun phone(dark: Boolean) { app.shell("cmd uimode night ${if (dark) "yes" else "no"}") }
     private fun follow(on: Boolean?) = runBlocking { SettingsDataStore(app.context).setFollowDarkMode(on) }
     private fun setting() = runBlocking { SettingsDataStore(app.context).followDarkMode.first() }
 
@@ -104,19 +103,19 @@ class FollowDarkModeTest {
         answer(R.string.follow_dark_mode_yes)
         assertShown(dark = false, why = "the page stayed dark after a Yes")
         assertEquals(true, setting())
-        phone(dark = true)
+        app.phoneDark(true)
         assertShown(dark = true, why = "the page didn't follow the phone to dark")
-        phone(dark = false)
+        app.phoneDark(false)
         assertShown(dark = false, why = "the page didn't follow the phone back to light")
     }
 
     @Test
     fun yes_darkensALightPage_atOnce_andItFollowsThePhone() {
-        phone(dark = true)
+        app.phoneDark(true)
         openPageThatAsks(DarkModePages.light())
         answer(R.string.follow_dark_mode_yes)
         assertShown(dark = true, why = "the page stayed light after a Yes")
-        phone(dark = false)
+        app.phoneDark(false)
         assertShown(dark = false, why = "the page didn't follow the phone to light")
     }
 
@@ -127,7 +126,7 @@ class FollowDarkModeTest {
         openPage(DarkModePages.dark())
         assertShown(dark = false, why = "a dark page came dark")
         openPage(DarkModePages.light(), n = 2)
-        phone(dark = true)
+        app.phoneDark(true)
         assertShown(dark = true, why = "a light page stayed light")
         assertFalse("the app asked, already answered", app.textShown(question))
     }
