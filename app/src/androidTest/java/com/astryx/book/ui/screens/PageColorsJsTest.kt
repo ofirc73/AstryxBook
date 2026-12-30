@@ -3,6 +3,7 @@ import androidx.annotation.RawRes
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.astryx.book.PageFixture
 import com.eepiemi.materialbook.R
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -78,5 +79,16 @@ class PageColorsJsTest {
         page.eval("document.getElementById('sheet').setAttribute('style', 'height:20px;background-color:#242526;'); 1")
 
         assertTrue(styleBecomes("sheet", "#000000"))
+    }
+
+    // "Follow the phone's dark mode" shows the page light (page_look.js).
+    @Test
+    fun amoledBlack_leavesAPageShownLightAlone() {
+        page.load("https://m.facebook.com/", "<html><body><div id='card' style='background-color:#242526;'>A post</div></body></html>")
+        page.runBackHandler()
+        page.eval("window.__astryxLook = { wantsLight: function () { return true; } }; 1")
+        page.run(R.raw.amoled_black)
+
+        assertEquals("\"background-color:#242526;\"", page.eval("document.getElementById('card').getAttribute('style')"))
     }
 }
