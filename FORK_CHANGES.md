@@ -3747,6 +3747,15 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aChangeUndoneAtOnce_keepsTheBarIconsVisibleOnAReel` (failed on the fix above) and
   `aDarkPhone_keepsTheBarIconsDarkOnALightPage`. No live check, as above.
 
+## Share screen: white bar icons, and the AI label says what it did
+
+- 2026-12-30: **The clock and icons can be seen over the share screen.** The screen is black, but the status
+  and navigation bars took their look from Facebook's page under it: over a light page the icons were dark on
+  black, and a phone with navigation buttons had a light strip. A light Facebook always did this; *Follow the
+  phone's dark mode* brought it to dark ones on a light phone. The bars are now black's while the share screen
+  is open (`MaterialbookWV.kt`'s `barColor`). Found by Ofir on his phone.
+  Testing: `ShareIntoFacebookTest.theShareScreen_overALightPage_hasWhiteBarIcons`.
+
 ## Follow the phone's dark mode
 
 - 2026-12-30: **Facebook's pages can follow the phone's light or dark theme** (issue 382).

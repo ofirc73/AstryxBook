@@ -548,7 +548,9 @@ fun MaterialbookWebView(
     // The Messages layer's own page colour (its theme-color, e.g. the desktop site's dark mode)
     // while it's open, so the system bars match the page on screen; the main page's otherwise.
     var layerThemeColor by remember(messagesLayer.url) { mutableStateOf<Color?>(null) }
-    val barColor = layerThemeColor?.takeIf { messagesLayer.isShown && !settingsToggle } ?: themeColor
+    // The native share screen over either is black.
+    val barColor = if (NativeShareController.current != null) Color.Black
+        else layerThemeColor?.takeIf { messagesLayer.isShown && !settingsToggle } ?: themeColor
     // Manual handling to fix visual & padding bug on settings dialog.
     var isImmersiveMode by rememberSaveable { mutableStateOf(settingsVM.immersiveMode.value) }
 

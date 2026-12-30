@@ -1,4 +1,5 @@
 package com.astryx.book
+import androidx.core.view.WindowInsetsControllerCompat
 import com.astryx.book.notifications.Posting
 import com.astryx.book.utils.FollowDarkMode
 import com.astryx.book.utils.pageScript
@@ -500,6 +501,12 @@ class AppHarness {
             for (i in 0 until node.childCount) node.getChild(i)?.let(queue::addLast)
         }
         return found
+    }
+
+    /** The status and navigation bar icons' colour as the app's window asks for it: dark ones on a light page. */
+    fun darkBarIcons(navigation: Boolean = false): Boolean = onActivity {
+        WindowInsetsControllerCompat(it.window, it.window.decorView)
+            .run { if (navigation) isAppearanceLightNavigationBars else isAppearanceLightStatusBars }
     }
 
     /** Whether [text] is on screen, in the app's own (Compose) UI too. */

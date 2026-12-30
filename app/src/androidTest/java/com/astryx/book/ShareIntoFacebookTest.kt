@@ -443,6 +443,21 @@ class ShareIntoFacebookTest {
         assertEquals("a feed share opened the Messages layer", 1, app.webViews().size)
     }
 
+    // The screen is black: the bars' icons are white on it, whatever Facebook's page under it looks like.
+    @Test
+    fun theShareScreen_overALightPage_hasWhiteBarIcons() {
+        app.phoneDark(false)
+        share("ShareToFeed", photo("feed.png"), edit = false)
+        app.nativeShare()
+        val main = app.mainWebView()
+        app.keepOffTheNetwork(main)
+        app.loadPage("https://m.facebook.com/groups/?n=1", DarkModePages.light(), main)
+        fun icons() = listOf(app.darkBarIcons(), app.darkBarIcons(navigation = true))
+        assertFalse("the bars' icons went dark on the black screen: ${icons()}", app.waitFor(3_000) { true in icons() })
+        app.onActivity { NativeShareController.clear() }
+        assertTrue("the light page didn't get its dark icons back: ${icons()}", app.waitFor { false !in icons() })
+    }
+
     // Back (as the close button): the share given up, and the app back to the app it came from.
     @Test
     fun backOnTheShareScreen_givesTheShareUp_andGoesBackToTheSharingApp() {
