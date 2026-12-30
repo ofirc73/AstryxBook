@@ -2203,6 +2203,42 @@ class LiveFacebookCanaryTest {
         if (!pressed) fail("open_feeds.js never found the menu's Feeds entry (its icon or label) (${pageShape()})")
     }
 
+    // "Follow the phone's dark mode" (page_look.js): the test account's pages are dark (kept so), and
+    // with the setting on and the phone light the app shows them light. The script checks each screen
+    // itself for text that can't be read, and gives lightening up on a bad one, for users too: here
+    // that fails, since it means Facebook writes its colours in a new way.
+    @Test
+    fun facebooksDarkPages_areShownLight_andCanBeRead() {
+        app.shell("cmd uimode night no")
+        runBlocking { SettingsDataStore(app.context).setFollowDarkMode(true) }
+        open("https://m.facebook.com/")
+        awaitFeed()
+        val main = app.mainWebView()
+        listOf(
+            "/", "/NASA/", "/story.php?story_fbid=$PUBLIC_POST_PHOTO&id=54971236771", "/bookmarks/", "/search/", "/notifications/"
+        ).forEach { path ->
+            if (path != "/") loadInMain("https://m.facebook.com$path", main)
+            // What the script saw, without the page's words: this goes in a public issue.
+            fun seen() = eval(
+                "(function (l) { var s = document.querySelector('[data-mcomponent=MScreen]'), c = l.lastCheck || { low: [] };" +
+                    " return 'dark ' + (!!s && s.classList.contains('dark-mode')) + ', light ' + l.lightens() +" +
+                    " ', texts ' + (c.texts || 0) + ', unreadable ' + c.low.length; })(window.__astryxLook)"
+            )
+            assertTrue({ "$path was never shown light and checked (dark false: Facebook's Dark mode is off for the test " +
+                "account, turn it on in its menu): ${seen()} (${pageShape()})" }, app.waitFor(30_000) {
+                eval("(document.querySelector('[data-mcomponent=MScreen].dark-mode') && window.__astryxLook.lastCheck || {}).texts >= 5") == "true"
+            })
+            Thread.sleep(3_500) // the script's second look at a screen
+            assertTrue("$path can't all be read once lightened (page_look.js's colours): ${seen()}",
+                Regex("dark true, light true, texts \\d+, unreadable 0").matches(seen().trim('"')))
+        }
+        // A photo's viewer stays black.
+        loadInMain(PUBLIC_PHOTO_URL, main)
+        assertTrue({ "the photo viewer was lightened (${pageShape()})" }, app.waitFor(30_000) {
+            eval("location.pathname === '/photo.php' && !!document.querySelector('[data-mcomponent=MScreen]') && !window.__astryxLook.lightens()") == "true"
+        })
+    }
+
     @Test
     fun facebookNotifications_readTheCountsFromTheTabBar() {
         val html = FacebookCountsWorker.fetchPage(app.context)
