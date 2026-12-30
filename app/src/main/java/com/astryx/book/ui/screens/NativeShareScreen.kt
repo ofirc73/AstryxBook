@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.Image
 import android.media.MediaMetadataRetriever
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -78,6 +79,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -238,6 +240,9 @@ fun NativeShareScreen(
     var altEditing by remember { mutableStateOf<Int?>(null) }
     // The music picker on screen.
     var picker by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    // What the AI label's button last said.
+    var aiMessage by remember { mutableStateOf<Toast?>(null) }
     // Share asked about the photos without a song.
     var askSongs by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -379,7 +384,13 @@ fun NativeShareScreen(
                     }
                     IconToggleButton(
                         checked = share.aiLabel,
-                        onCheckedChange = { share.aiLabel = it },
+                        onCheckedChange = {
+                            share.aiLabel = it
+                            // The last one goes first: a quick on and off would show them one after the other.
+                            aiMessage?.cancel()
+                            val said = if (it) R.string.native_share_ai_label_on else R.string.native_share_ai_label_off
+                            aiMessage = Toast.makeText(context, said, Toast.LENGTH_SHORT).apply { show() }
+                        },
                         enabled = !busy,
                         modifier = Modifier.padding(start = 8.dp)
                             .background(if (share.aiLabel) Color.White else Color.White.copy(alpha = 0.15f), CircleShape)

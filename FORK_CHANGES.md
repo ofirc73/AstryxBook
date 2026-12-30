@@ -3747,6 +3747,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aChangeUndoneAtOnce_keepsTheBarIconsVisibleOnAReel` (failed on the fix above) and
   `aDarkPhone_keepsTheBarIconsDarkOnALightPage`. No live check, as above.
 
+## Share screen: white bar icons, and the AI label says what it did
+
+- 2026-12-30: **The clock and icons can be seen over the share screen.** The screen is black, but the status
+  and navigation bars took their look from Facebook's page under it: over a light page the icons were dark on
+  black, and a phone with navigation buttons had a light strip. A light Facebook always did this; *Follow the
+  phone's dark mode* brought it to dark ones on a light phone. The bars now go by the share screen's black
+  while it's open (`MaterialbookWV.kt`'s `barColor`). Found by Ofir on his phone.
+  Testing: `ShareIntoFacebookTest.theShareScreen_overALightPage_hasWhiteBarIcons`.
+- 2026-12-30: **The AI label's button says what it did.** The stars turned the label on with nothing but a
+  change of the button's colour. A short message now says *Marked as made with AI*, and *AI label removed* when
+  it's turned off, in every language. The first text: Ofir, adopting Claude's suggestion. The message when
+  it's turned off: Ofir, choosing the recommended option. The translations are Claude's, not yet reviewed.
+  Testing: `ShareIntoFacebookTest.theAiLabelsButton_saysWhatItDid`.
+
 ## Follow the phone's dark mode
 
 - 2026-12-30: **Facebook's pages can follow the phone's light or dark theme** (issue 382).
@@ -3779,3 +3793,36 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Page, a post, the menu, search and notifications on the test account, whose Dark mode stays on, and fails
   if one isn't lightened or has text that can't be read, or if the photo viewer is lightened. Darkening has
   no live check: the test account would have to be light.
+- 2026-12-30: **A highlighted comment is lightened too.** A comment opened from its notification lies on a
+  light blue row on Facebook's dark pages as well. `page_look.js` took that row for a coloured surface, which
+  keeps what's on it as Facebook sent it, so the comment's bubble stayed dark. A pale surface no longer
+  counts as one. Found by Ofir on his phone.
+  Testing: `PageLookJsTest.aHighlightedComment_isLightenedOnItsLightBlueRow` (failed before the fix); looked
+  at on the test account, with a comment opened from its notification.
+- 2026-12-30: **The "+2" on a post's last photo stays white.** The number lies on a dark veil (black, 30%)
+  over the photo, but next to the veil in the page, not in it, so `page_look.js` darkened it like any other
+  text. What follows a see-through black box right after a photo's box now keeps its colours; this needs
+  `:has()` (Chrome 105), and an older WebView shows the number dark, as before. Found by Ofir on his phone.
+  Testing: `PageLookJsTest.theNumberOnAPhotosVeil_staysWhite` (failed before the fix). The live check
+  `facebooksDarkPages_areShownLight_andCanBeRead` now also opens a public NASA post with more photos than it
+  shows, and fails if its number is missing or not white.
+- 2026-12-30: **A post in big letters keeps its white text.** Its text lies on the post's dark or coloured
+  background, but after it in the page, moved up onto it, so `page_look.js` darkened it: black on black. One
+  such post was enough to end the light look (next entry). Seen on the test account's feed; it fits what
+  Ofir's phone logged ("1 of 5 texts"), which didn't say which text it was.
+  Testing: `PageLookJsTest.aPostInBigLetters_keepsItsWhiteTextOnItsBackground`; the live check
+  `facebooksDarkPages_areShownLight_andCanBeRead` opens a public one too.
+- 2026-12-30: **The text at the bottom of a story's card stays white.** On a profile, a story's card has "No
+  viewers yet" on a dark gradient, again after it in the page, so it came out black. The script's own check
+  can't see this one: there's no one colour behind it. Seen on the test account's profile.
+  Testing: `PageLookJsTest.theTextOnAStoryCardsDarkGradient_staysWhite` (failed before the fix); looked at on
+  the test account's profile.
+- 2026-12-30: **One unreadable text no longer turns the light look off.** `page_look.js` gave up for the
+  whole app, until a restart, when more than a tenth of a screen's texts couldn't be read: on a screen of
+  five, one was enough (Ofir's phone, v1.67.0). Now it takes at least two, still unreadable about 2 s later.
+  The log line has their colours, to find the next one by. Ofir's choice: `docs/decisions/0013`, "Giving up
+  the light look".
+  Testing: `PageLookJsTest.oneUnreadableText_orAScreenStillLoading_keepsLightening` and
+  `aScreenThatCantBeRead_turnsLighteningOff_untilTheAppStartsAnew`. Live: the new
+  `goingIntoPostsAndAGroup_keepsTheAppLight` goes from Home into two posts and back, then into a group's post,
+  and fails if the light look was given up on the way. It only looks.

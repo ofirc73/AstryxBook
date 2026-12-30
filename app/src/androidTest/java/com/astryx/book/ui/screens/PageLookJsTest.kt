@@ -89,6 +89,72 @@ class PageLookJsTest {
         assertEquals("\"rgb(0, 0, 0)\"", paint("black"))
     }
 
+    // A comment opened from its notification (read 2026-12-30): Facebook's dark pages have a light blue row
+    // for it, with the comment's dark bubble on it.
+    @Test
+    fun aHighlightedComment_isLightenedOnItsLightBlueRow() {
+        load(
+            DarkModePages.dark(
+                "<div id='row' class='m bg-s42'><div id='bubble' class='m bg-s25'><div id='words' style='color:#f2f4f7;'>Nice</div></div>" +
+                    "<div id='like' style='color:#b0b3b8;'>Like</div></div>",
+                head = DarkModePages.paint(42, "rgb(235, 245, 255)") + DarkModePages.paint(25, "rgb(51, 51, 52)")
+            )
+        )
+        assertEquals("the highlight itself", "\"rgb(235, 245, 255)\"", paint("row"))
+        assertEquals("the comment's bubble", "\"rgb(231, 233, 238)\"", paint("bubble"))
+        assertEquals("the comment", BLACK_TEXT, color("words"))
+        assertEquals("the row's small text", "\"rgb(101, 103, 107)\"", color("like"))
+    }
+
+    // A post's last photo with more behind it (read 2026-12-30): the photo, the veil and the number lie
+    // side by side in the page, one over the other on the screen.
+    @Test
+    fun theNumberOnAPhotosVeil_staysWhite() {
+        load(
+            DarkModePages.dark(
+                "<div class='m'><div class='m bg-s13'><img alt=''></div><div id='veil' class='m bg-s42'></div>" +
+                    "<div class='m'><div id='more' style='color:#ffffff;'>+2</div></div></div>" +
+                    // The dark behind an open menu is a veil too, but the menu isn't on a photo.
+                    "<div class='m'><div class='m bg-s13'></div><div class='m bg-s42'></div>" +
+                    "<div id='menu' class='m bg-s13'><div id='entry' style='color:#ffffff;'>Copy link</div></div></div>",
+                head = DarkModePages.paint(42, "rgba(0, 0, 0, 0.298)") + DarkModePages.paint(13, "rgb(51, 51, 52)")
+            )
+        )
+        assertEquals("the veil", "\"rgba(0, 0, 0, 0.298)\"", paint("veil"))
+        assertEquals("the number on it", WHITE, color("more"))
+        assertEquals("a menu", "\"rgb(231, 233, 238)\"", paint("menu"))
+        assertEquals("a menu's entry", BLACK_TEXT, color("entry"))
+    }
+
+    // A post in big letters on a background (National Geographic's, read 2026-12-30): its text comes after
+    // its background in the page, moved up onto it.
+    @Test
+    fun aPostInBigLetters_keepsItsWhiteTextOnItsBackground() {
+        fun post(background: String, id: String) =
+            "<div class='m'><div class='m' style='height:288px; background-color:$background;'></div>" +
+                "<div class='m' style='margin-top:-192px; height:96px;'><div id='$id' style='color: rgb(255, 255, 255);'>Hello</div></div></div>" +
+                "<div class='m' style='height:96px;'></div>"
+        load(DarkModePages.dark(post("#111111", "onBlack") + post("#c600ff", "onPurple") + "<div id='after' style='color:#ffffff;'>Like</div>"))
+        assertEquals("on black", WHITE, color("onBlack"))
+        assertEquals("on a colour", WHITE, color("onPurple"))
+        assertEquals("the text after the post", BLACK_TEXT, color("after"))
+    }
+
+    // A story's card on a profile (read 2026-12-30): the text at its bottom comes after a dark gradient in
+    // the page, moved up onto it.
+    @Test
+    fun theTextOnAStoryCardsDarkGradient_staysWhite() {
+        load(
+            DarkModePages.dark(
+                "<div class='m' style='height:113px; background-image:linear-gradient(to bottom, rgba(0,0,0,0.0),rgba(0,0,0,0.47843137));'></div>" +
+                    "<div class='m' style='margin-top:-91px; height:81px;'><div id='viewers' style='color: rgb(255, 255, 255);'>No viewers yet</div></div>" +
+                    "<div class='m' style='height:32px;'></div><div id='after' style='color:#ffffff;'>Like</div>"
+            )
+        )
+        assertEquals("on the gradient", WHITE, color("viewers"))
+        assertEquals("the text after the card", BLACK_TEXT, color("after"))
+    }
+
     @Test
     fun whatFacebookAddsLater_isLightenedToo() {
         load(DarkModePages.dark())
@@ -154,9 +220,30 @@ class PageLookJsTest {
         assertTrue("the unreadable page stayed light", page.waitFor(6_000) { paint("card") == DARK_CARD })
         assertDark("lightened by half")
         assertEquals("\"pageLook undefined, lightenOff 4\"", page.pageCalls("low"))
+        assertEquals("\"pageLook undefined, lightenOff 5 5 5 on 20 20 60\"", page.pageCalls("colors"))
         phone(dark = true)
         phone(dark = false)
         assertDark("lightened again")
+    }
+
+    // As on a post of few texts (2026-12-30): one of them unreadable took the light look away until a restart.
+    @Test
+    fun oneUnreadableText_orAScreenStillLoading_keepsLightening() {
+        fun row(id: String) = "<div class='bg-stripe' id='$id' style='height:40px;'><span style='color:#ffffff;'>Some text</span></div>"
+        val head = ".bg-stripe { background-color: rgb(20, 20, 60); } .bg-loaded { background-color: rgb(255, 255, 255); }"
+        val readable = "<div style='color:#e4e6eb;'>Name</div>".repeat(4)
+        fun seen(low: Int) = page.waitFor(4_000) { page.eval("(window.__astryxLook.lastCheck || { low: [] }).low.length") == "$low" }
+
+        load(DarkModePages.dark(row("one") + readable, head = head))
+        assertTrue("the unreadable text wasn't seen", seen(1))
+        Thread.sleep(5_500)
+        assertLight("given up for one text")
+
+        load(DarkModePages.dark(row("one") + row("two") + readable, head = head), url = "$HOME?n=2")
+        assertTrue("the unreadable texts weren't seen", seen(2))
+        page.eval("document.querySelectorAll('.bg-stripe').forEach(function (e) { e.className = 'bg-loaded'; }); 1")
+        Thread.sleep(5_500)
+        assertLight("given up for a screen that was still loading")
     }
 
     @Test

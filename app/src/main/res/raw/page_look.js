@@ -80,8 +80,13 @@
   // A light page's bands between posts (#b0b3b8 to #c9ccd1, read 2026-12-30) have Facebook's own dark
   // colour for them; the WebView darkens only what's lighter.
   const darkBand = (c) => isGrey(c) && c[3] === 1 && c[1] >= 170 && c[1] <= 205 ? '#050505' : null;
-  // Surfaces that stay as they are, and so does the text on them: coloured ones and black.
-  const staysAsIs = (c) => c[3] >= 0.5 && (!isGrey(c) || c[1] === 0 || c[1] === 17);
+  // Surfaces that stay as they are, and so does the text on them: coloured ones and black. Not a pale
+  // one, like the light blue row of a comment opened from its notification: that's light already, and
+  // the comment's dark bubble on it isn't.
+  const isPale = (c) => Math.min(c[0], c[1], c[2]) >= 200;
+  const staysAsIs = (c) => c[3] >= 0.5 && (isGrey(c) ? c[1] === 0 || c[1] === 17 : !isPale(c));
+  // The dark over a post's last photo, for the number of the others on it.
+  const isVeil = (c) => isGrey(c) && c[1] === 0 && c[3] > 0 && c[3] < 0.5;
 
   // What the page has colours in, as found: rules of its own style sheets ("selector|property"), and
   // inline styles, each by how it's written ("^" at the attribute's start, ";" after another one).
@@ -182,12 +187,20 @@
 
   // The style sheet that lightens a dark page, from all that was found.
   const lightCss = () => {
-    const kept = ['[style*="text-shadow"]', '[data-markup-text-ref-key$=".count"]'];
+    const kept = ['[style*="text-shadow"]', '[data-markup-text-ref-key$=".count"]',
+      // The text at the bottom of a story's card, moved up onto the card's dark gradient.
+      '[style*="linear-gradient(to bottom, rgba(0,0,0"] + [style*="margin-top:-"]'];
     for (const { selector, property, color } of rules.values()) {
-      if (property === 'background-color' && PAINTS.test(selector) && staysAsIs(color)) kept.push(selector.replace(/::.*/, ''));
+      if (property !== 'background-color' || !PAINTS.test(selector)) continue;
+      const box = selector.replace(/::.*/, '');
+      if (staysAsIs(color)) kept.push(box);
+      // The photo's box, the veil and the number's box are next to each other in the page.
+      if (isVeil(color)) kept.push(`:has(> img) + ${box} ~ *`);
     }
     for (const [key, { property, color }] of inline) {
-      if (property.startsWith('background') && color && staysAsIs(color)) kept.push(attribute(key));
+      if (!property.startsWith('background') || !color || !staysAsIs(color)) continue;
+      // A post in big letters: its text is next to its background in the page, moved up onto it.
+      kept.push(attribute(key), `${attribute(key)} + [style*="margin-top:-"]`);
     }
     const there = kept.join(',');
     const outside = `:not(:is(${there}) *):not([style*="text-shadow"])`;
@@ -307,7 +320,10 @@
 
   // Whether the lightened screen can be read: each text and icon on it (Facebook's icons are letters of
   // its own font) against what's painted behind it. Only what the page itself shows readable counts.
+  // A bad screen is looked at again before anything is done: it may have been half loaded.
   const CHECK_AFTER_MS = [700, 3000];
+  const AGAIN_AFTER_MS = 2000;
+  const MIN_LOW = 2;
   const LOW = 1.7;
   const MAX_TEXTS = 150;
   let checked = '';
@@ -316,7 +332,7 @@
     const screen = location.pathname + '#' + (screens.length && screens[screens.length - 1].getAttribute('data-screen-id'));
     if (screen === checked) return;
     checked = screen;
-    CHECK_AFTER_MS.forEach((ms) => setTimeout(() => { if (on && checked === screen) check(); }, ms));
+    CHECK_AFTER_MS.forEach((ms) => setTimeout(check, ms, screen));
   };
 
   const brightness = (c) => {
@@ -352,7 +368,7 @@
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight);
 
-  // The texts that can't be told from what's behind them. Over a picture there's no telling.
+  // The texts that can't be told from what's behind them, with both colours. Over a picture there's no telling.
   const unreadable = (list, painted) => {
     const colors = new Map();
     const layers = (element) => {
@@ -366,7 +382,7 @@
       colors.set(element, own);
       return own;
     };
-    return list.filter(({ element, x, y }) => {
+    return list.flatMap(({ element, x, y }) => {
       let behind = null;
       for (const painter of painted) {
         const { box } = painter;
@@ -380,26 +396,30 @@
         }
       }
       const text = parse(getComputedStyle(element).color);
-      return behind && text && text[3] > 0.5 && contrast(text.slice(0, 3), behind.slice(0, 3)) < LOW;
+      if (!behind || !text || text[3] <= 0.5 || contrast(text.slice(0, 3), behind.slice(0, 3)) >= LOW) return [];
+      return { element, x, y, colors: [text, behind].map((c) => c.slice(0, 3).map(Math.round).join(' ')).join(' on ') };
     });
   };
 
-  const check = () => {
+  const check = (screen, again) => {
+    if (!on || checked !== screen) return;
     const list = texts();
     const painted = painters();
     let low = unreadable(list, painted);
     if (low.length) {
       // As Facebook sent it, for the same texts; nothing is drawn in between.
       recolor.disabled = true;
-      const before = new Set(unreadable(low, painted));
+      const before = new Set(unreadable(low, painted).map((text) => text.element));
       recolor.disabled = false;
-      low = low.filter((text) => !before.has(text));
+      low = low.filter((text) => !before.has(text.element));
     }
-    look.lastCheck = { screen: location.pathname, texts: list.length, low: low.map((t) => t.element.textContent.trim().slice(0, 20)) };
-    if (low.length < 3 && low.length * 10 <= list.length) return;
+    const colors = [...new Set(low.map((text) => text.colors))].slice(0, 3).join(', ');
+    look.lastCheck = { screen: location.pathname, texts: list.length, low: low.map((t) => t.element.textContent.trim().slice(0, 20)), colors };
+    if (low.length < MIN_LOW || (low.length < 3 && low.length * 10 <= list.length)) return;
+    if (!again) { setTimeout(check, AGAIN_AFTER_MS, screen, true); return; }
     off = true;
     write(sessionStorage, OFF_KEY, '1');
-    tell({ call: 'lightenOff', screen: location.pathname, low: low.length, texts: list.length });
+    tell({ call: 'lightenOff', screen: location.pathname, low: low.length, texts: list.length, colors });
     update();
   };
 

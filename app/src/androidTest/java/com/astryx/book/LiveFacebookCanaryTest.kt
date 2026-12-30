@@ -2209,28 +2209,30 @@ class LiveFacebookCanaryTest {
     // that fails, since it means Facebook writes its colours in a new way.
     @Test
     fun facebooksDarkPages_areShownLight_andCanBeRead() {
-        app.phoneDark(false)
-        runBlocking { SettingsDataStore(app.context).setFollowDarkMode(true) }
-        open("https://m.facebook.com/")
-        awaitFeed()
-        val main = app.mainWebView()
+        val main = openFeedLightened()
         listOf(
             "/", "/NASA/", "/story.php?story_fbid=$PUBLIC_POST_PHOTO&id=54971236771", "/bookmarks/", "/search/", "/notifications/"
         ).forEach { path ->
             if (path != "/") loadInMain("https://m.facebook.com$path", main)
-            // What the script saw, without the page's words: this goes in a public issue.
-            fun seen() = eval(
-                "(function (l) { var s = document.querySelector('[data-mcomponent=MScreen]'), c = l.lastCheck || { low: [] };" +
-                    " return 'dark ' + (!!s && s.classList.contains('dark-mode')) + ', light ' + l.lightens() +" +
-                    " ', texts ' + (c.texts || 0) + ', unreadable ' + c.low.length; })(window.__astryxLook)"
-            )
             assertTrue({ "$path was never shown light and checked (dark false: Facebook's Dark mode is off for the test " +
-                "account, turn it on in its menu): ${seen()} (${pageShape()})" }, app.waitFor(30_000) {
+                "account, turn it on in its menu): ${lightLook()} (${pageShape()})" }, app.waitFor(30_000) {
                 eval("(document.querySelector('[data-mcomponent=MScreen].dark-mode') && window.__astryxLook.lastCheck || {}).texts >= 5") == "true"
             })
             Thread.sleep(3_500) // the script's second look at a screen
-            assertTrue("$path can't all be read once lightened (page_look.js's colours): ${seen()}",
-                Regex("dark true, light true, texts \\d+, unreadable 0").matches(seen().trim('"')))
+            assertTrue("$path can't all be read once lightened (page_look.js's colours): ${lightLook()}",
+                Regex("dark true, light true, texts \\d+, unreadable 0").matches(lightLook()))
+        }
+        // White texts that lie on something dark without being in it: the number on a post's last photo
+        // ("+2"), and a post in big letters.
+        mapOf(PUBLIC_POST_OF_MANY_PHOTOS_URL to "^\\\\+\\\\d+$", PUBLIC_POST_IN_BIG_LETTERS_URL to "^Which animal").forEach { (url, text) ->
+            loadInMain(url, main)
+            assertTrue({ "the text on the dark part of $url isn't there, or not white on the lightened page (page_look.js's " +
+                "kept): ${lightLook()} (${pageShape()})" }, app.waitFor(30_000) {
+                eval(
+                    "window.__astryxLook.lightens() && [].some.call(document.querySelectorAll('.native-text span'), function (s) {" +
+                        " return new RegExp('$text').test(s.textContent.trim()) && getComputedStyle(s).color === 'rgb(255, 255, 255)'; })"
+                ) == "true"
+            })
         }
         // A photo's viewer stays black.
         loadInMain(PUBLIC_PHOTO_URL, main)
@@ -2238,6 +2240,51 @@ class LiveFacebookCanaryTest {
             eval("location.pathname === '/photo.php' && !!document.querySelector('[data-mcomponent=MScreen]') && !window.__astryxLook.lightens()") == "true"
         })
     }
+
+    // Through the app as a user goes (Ofir's phone, 2026-12-30: the light look was lost for the whole app
+    // after a post or two): Facebook puts each screen into the open page, where the check above loads each
+    // one anew. Only looked at: nothing is joined, liked or written.
+    @Test
+    fun goingIntoPostsAndAGroup_keepsTheAppLight() {
+        val main = openFeedLightened()
+        fun intoPostsAndBack(where: String, posts: Int) = repeat(posts) { n ->
+            val from = eval("location.pathname")
+            // Down a few screens for one with comments.
+            assertTrue({ "no post with comments $where (${pageShape()})" },
+                (0..8).any { app.tapOn(main, commentCountJs(n)) || run { scrollDown(); false } })
+            assertTrue({ "a post's comment count $where didn't open it (${pageShape()})" }, app.waitFor(20_000) { eval("location.pathname") != from })
+            Thread.sleep(LIGHT_LOOK_DECIDED_MS)
+            app.pressBack()
+            assertTrue({ "Back from a post didn't show the page before it, $where (${pageShape()})" }, app.waitFor(20_000) { eval("location.pathname") == from })
+            Thread.sleep(LIGHT_LOOK_DECIDED_MS)
+            assertTrue({ "the light look was given up after a post $where (page_look.js): ${lightLook()}" },
+                eval("window.__astryxLook.lightens()") == "true")
+        }
+        intoPostsAndBack("on Home", posts = 2)
+        loadInMain(TEST_GROUP_URL, main)
+        assertTrue({ "the group never opened (${pageShape()})" }, app.waitFor(30_000) { eval("/^\\/groups\\/\\d+/.test(location.pathname)") == "true" })
+        intoPostsAndBack("in a group", posts = 1)
+    }
+
+    // Home, with the phone light and "Follow the phone's dark mode" on.
+    private fun openFeedLightened(): WebView {
+        app.phoneDark(false)
+        runBlocking { SettingsDataStore(app.context).setFollowDarkMode(true) }
+        open("https://m.facebook.com/")
+        awaitFeed()
+        return app.mainWebView()
+    }
+
+    // What page_look.js saw, without the page's words: this goes in a public issue.
+    private fun lightLook() = eval(
+        "(function (l) { var s = document.querySelector('[data-mcomponent=MScreen]'), c = l.lastCheck || { low: [] };" +
+            " return 'dark ' + (!!s && s.classList.contains('dark-mode')) + ', light ' + l.lightens() +" +
+            " ', texts ' + (c.texts || 0) + ', unreadable ' + c.low.length + (c.low.length ? ': ' + c.colors : ''); })(window.__astryxLook)"
+    ).trim('"')
+
+    // The [n]th post's comment count ("12 comments") on the page.
+    private fun commentCountJs(n: Int) = "[].filter.call(document.querySelectorAll('span'), function (s) {" +
+        " return !s.children.length && /^[\\d.,]+[KM]? comments?$/i.test(s.textContent.trim()) && s.offsetWidth; })[$n]"
 
     @Test
     fun facebookNotifications_readTheCountsFromTheTabBar() {
@@ -2878,6 +2925,14 @@ class LiveFacebookCanaryTest {
         // A photo page with its photo drawn.
         private const val PHOTO_PAGE_SHOWN_JS = "location.pathname === '/photo.php' && !!document.querySelector('img[src*=\"fbcdn\"]')"
         private const val PUBLIC_PHOTO_URL = "https://m.facebook.com/photo.php?fbid=$PUBLIC_POST_PHOTO"
+        // A public NASA post with more photos than it shows (found 2026-12-30).
+        private const val PUBLIC_POST_OF_MANY_PHOTOS_URL =
+            "https://m.facebook.com/story.php?story_fbid=1721372602691442&id=100044561550831"
+        // National Geographic's, white on black: "Which animal do you think looks..." (found 2026-12-30).
+        private const val PUBLIC_POST_IN_BIG_LETTERS_URL =
+            "https://m.facebook.com/story.php?story_fbid=1773096597521096&id=100044623170418"
+        // page_look.js has looked at a new screen twice, and a bad one a second time.
+        private const val LIGHT_LOOK_DECIDED_MS = 5_500L
         // A web link written in a post's text (its own tappable box holding just the address), for
         // tapOn; undefined while there's none.
         private val POST_WEB_LINK_JS = "${shownJs("[data-action-id]")}.filter(function (e) {" +

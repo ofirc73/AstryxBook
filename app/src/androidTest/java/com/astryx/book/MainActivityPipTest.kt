@@ -6,7 +6,6 @@ import android.os.Build
 import android.webkit.CookieManager
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eepiemi.materialbook.data.local.SettingsDataStore
@@ -88,23 +87,18 @@ class MainActivityPipTest {
         assertTrue(eval("getComputedStyle(document.getElementById('caption')).display") != "\"none\"")
     }
 
-    // The status bar icons' colour as the app's window asks for it: dark ones on a light page.
-    private fun darkBarIcons() = app.onActivity {
-        WindowInsetsControllerCompat(it.window, it.window.decorView).isAppearanceLightStatusBars
-    }
-
     @Test
     fun leavingPip_keepsTheBarIconsVisibleOnAReel() {
         // The window's new size put the theme's icon colours back: dark ones on a light phone, on the
         // reel's black bar (2026-12-30).
         app.phoneDark(false)
         loadReelPage()
-        assertTrue("dark icons on the reel's black bar before PiP", app.waitFor { !darkBarIcons() })
+        assertTrue("dark icons on the reel's black bar before PiP", app.waitFor { !app.darkBarIcons() })
         app.enterPip()
         assertTrue("focus mode never ran", app.waitFor { pipActive() })
         app.leavePip()
         Thread.sleep(1_000)
-        assertFalse("dark icons on the reel's black bar after PiP", darkBarIcons())
+        assertFalse("dark icons on the reel's black bar after PiP", app.darkBarIcons())
     }
 
     @Test
@@ -114,7 +108,7 @@ class MainActivityPipTest {
             for (dark in listOf(true, false)) {
                 app.phoneDark(dark)
                 Thread.sleep(1_000)
-                assertFalse("dark icons on the reel's black bar with the phone's dark mode on: $dark", darkBarIcons())
+                assertFalse("dark icons on the reel's black bar with the phone's dark mode on: $dark", app.darkBarIcons())
             }
         } finally {
             app.phoneDark(false)
@@ -127,7 +121,7 @@ class MainActivityPipTest {
         // by the library, which set its own icons again, but not by the app (2026-12-30).
         app.phoneDark(false)
         loadReelPage()
-        assertTrue("dark icons on the reel's black bar at first", app.waitFor { !darkBarIcons() })
+        assertTrue("dark icons on the reel's black bar at first", app.waitFor { !app.darkBarIcons() })
         app.onActivity {
             val now = Configuration(it.resources.configuration)
             val other = Configuration(now).apply { screenHeightDp += 24 }
@@ -135,7 +129,7 @@ class MainActivityPipTest {
             it.window.decorView.dispatchConfigurationChanged(now)
         }
         Thread.sleep(1_000)
-        assertFalse("dark icons on the reel's black bar after a change undone at once", darkBarIcons())
+        assertFalse("dark icons on the reel's black bar after a change undone at once", app.darkBarIcons())
     }
 
     @Test
@@ -144,10 +138,10 @@ class MainActivityPipTest {
             "<body style='background:#fff'><script>window.__testPage = true;</script></body></html>")
         try {
             app.phoneDark(false)
-            assertTrue("light icons on a white bar at first", app.waitFor { darkBarIcons() })
+            assertTrue("light icons on a white bar at first", app.waitFor { app.darkBarIcons() })
             app.phoneDark(true)
             Thread.sleep(1_000)
-            assertTrue("light icons on a white bar on a dark phone", darkBarIcons())
+            assertTrue("light icons on a white bar on a dark phone", app.darkBarIcons())
         } finally {
             app.phoneDark(false)
         }

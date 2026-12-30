@@ -143,7 +143,7 @@ class PageBridgeTest {
         assertTrue(dispatchPageMessage("""{"call":"pageLook","dark":false}""", main))
         assertEquals(listOf(true, false), looks)
         assertFalse(dispatchPageMessage("""{"call":"pageLook","dark":true}""", PageBridges()))
-        assertTrue(dispatchPageMessage("""{"call":"lightenOff","screen":"/","low":4,"texts":20}""", PageBridges()))
+        assertTrue(dispatchPageMessage("""{"call":"lightenOff","screen":"/","low":4,"texts":20,"colors":"5 5 5 on 17 17 17"}""", PageBridges()))
     }
 
     @Test

@@ -4,7 +4,7 @@ package com.astryx.book
 /** m.facebook.com's pages as "Follow the phone's dark mode" meets them (read on the emulator 2026-12-30). */
 object DarkModePages {
     /** One box's colour, as the page's style sheets give it: on its ::before. */
-    private fun paint(n: Int, color: String) =
+    fun paint(n: Int, color: String) =
         ".bg-s$n::before { content: ''; position: absolute; inset: 0; background-color: $color; z-index: -1; }"
 
     /** A dark page: a card on the page's dark ground, holding [content]. */
@@ -24,7 +24,8 @@ object DarkModePages {
         "<html><head><meta name='viewport' content='width=device-width'><meta name='theme-color' content='$themeColor'>" +
             "<style>.m { position: relative; z-index: 0; } $css</style></head><body style='margin:0'>" +
             "<div data-mcomponent='MScreen' id='screen' data-screen-id='1' class='$screen' style='min-height:100vh;'>" +
-            "<div id='card' class='m bg-s2' style='min-height:300px;'>$content</div></div></body></html>"
+            "<div id='card' class='m bg-s2' style='min-height:300px;'>$content</div></div>" +
+            "<script>window.__testPage = true;</script></body></html>"
 
     /** The colour element [id] is painted with, on its ::before or its ::after. */
     fun paintJs(id: String, pseudo: String = "::before") = "getComputedStyle(document.getElementById('$id'), '$pseudo').backgroundColor"
