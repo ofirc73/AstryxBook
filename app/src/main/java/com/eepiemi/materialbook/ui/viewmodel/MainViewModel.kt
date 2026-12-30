@@ -38,6 +38,7 @@ class MainViewModel(
         settings: SettingsViewModel
     ) {
         val scripts = listOf(
+            Script(true, R.raw.media_address), // before scripts.js, which uses it
             Script(true, R.raw.scripts), // always apply
             Script(true, R.raw.memory_photos),
             Script(true, R.raw.open_new_post),
