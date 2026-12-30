@@ -125,7 +125,7 @@ class MainActivityPipTest {
     fun aChangeUndoneAtOnce_keepsTheBarIconsVisibleOnAReel() {
         // On CI's emulator a light/dark switch came with a second change, undone 0.1 s later: seen
         // by the library, which set its own icons again, but not by the app (2026-12-30).
-        app.shell("cmd uimode night no")
+        app.phoneDark(false)
         loadReelPage()
         assertTrue("dark icons on the reel's black bar at first", app.waitFor { !darkBarIcons() })
         app.onActivity {
@@ -143,13 +143,13 @@ class MainActivityPipTest {
         app.loadPage("https://m.facebook.com/groups/?n=lightbar", "<html><head><meta name='theme-color' content='#ffffff'></head>" +
             "<body style='background:#fff'><script>window.__testPage = true;</script></body></html>")
         try {
-            app.shell("cmd uimode night no")
+            app.phoneDark(false)
             assertTrue("light icons on a white bar at first", app.waitFor { darkBarIcons() })
-            app.shell("cmd uimode night yes")
+            app.phoneDark(true)
             Thread.sleep(1_000)
             assertTrue("light icons on a white bar on a dark phone", darkBarIcons())
         } finally {
-            app.shell("cmd uimode night no")
+            app.phoneDark(false)
         }
     }
 
