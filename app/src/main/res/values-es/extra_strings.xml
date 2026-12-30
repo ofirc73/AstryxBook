@@ -195,4 +195,10 @@
     <string name="native_share_songs_choose">Elegir una canción para cada una</string>
     <string name="native_share_songs_as_is">Compartir así</string>
     <string name="edit_post_photos">Editar fotos</string>
+    <string name="follow_dark_mode_title">Seguir el modo oscuro del teléfono</string>
+    <string name="follow_dark_mode_summary">Muestra Facebook en oscuro o claro como tu teléfono. El ajuste de Modo oscuro de Facebook no cambia</string>
+    <string name="follow_dark_mode_ask_title">¿Seguir el modo oscuro del teléfono?</string>
+    <string name="follow_dark_mode_ask_text">Tu teléfono y Facebook no coinciden: uno está en oscuro y el otro en claro. Astryxbook puede mostrar Facebook como tu teléfono. Esto no cambia tu cuenta de Facebook. Puedes cambiarlo en Ajustes.</string>
+    <string name="follow_dark_mode_yes">Sí</string>
+    <string name="follow_dark_mode_no">No</string>
 </resources>

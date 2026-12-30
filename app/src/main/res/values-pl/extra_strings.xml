@@ -209,4 +209,10 @@
     <string name="native_share_songs_choose">Wybierz utwór dla każdego</string>
     <string name="native_share_songs_as_is">Udostępnij bez zmian</string>
     <string name="edit_post_photos">Edytuj zdjęcia</string>
+    <string name="follow_dark_mode_title">Tryb ciemny jak w telefonie</string>
+    <string name="follow_dark_mode_summary">Pokazuje Facebooka w ciemnych lub jasnych kolorach, tak jak telefon. Ustawienie Tryb ciemny na Facebooku się nie zmienia</string>
+    <string name="follow_dark_mode_ask_title">Dopasować tryb ciemny do telefonu?</string>
+    <string name="follow_dark_mode_ask_text">Telefon i Facebook się różnią: jedno jest ciemne, drugie jasne. Astryxbook może pokazywać Facebooka tak jak telefon. Nie zmienia to niczego na Twoim koncie na Facebooku. Możesz to zmienić w ustawieniach.</string>
+    <string name="follow_dark_mode_yes">Tak</string>
+    <string name="follow_dark_mode_no">Nie</string>
 </resources>

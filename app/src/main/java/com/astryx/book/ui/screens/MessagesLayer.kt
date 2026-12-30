@@ -131,6 +131,7 @@ fun MessagesLayer(
     onOpenSettings: () -> Unit = {},
     onThemeColor: (Color) -> Unit = {},
     textZoom: Int = 100,
+    followDarkMode: Boolean = false,
     linkToSend: String? = null,
     onLinkToSendDone: () -> Unit = {},
     onRendererGone: (pageUrl: String?) -> Unit = { onClose() },
@@ -152,6 +153,7 @@ fun MessagesLayer(
     val state = rememberWebViewState(url).also {
         it.webSettings.customUserAgentString = DESKTOP_USER_AGENT
     }
+    val pageLook = rememberPageLook(state, darkens = false, follow = followDarkMode)
     // Opened for a reel share: the desktop reels page (where the reel creator opens) stays in
     // the layer instead of leaving for the main view's Reels tab.
     val reelShare = isReelCreatePage(url)
@@ -446,6 +448,7 @@ fun MessagesLayer(
             onDispose = { webView -> webView.destroy() },
             onCreated = { webView ->
                 hardenWebView(state, webView)
+                pageLook.onCreated(webView, followDarkMode)
                 // A story share: the creator's text-story backgrounds aren't loaded (StoryBackgrounds).
                 if (storyShare && (ShareMediaQueue.pending(ShareTarget.STORY) || ShareMediaQueue.preparing(ShareTarget.STORY))) {
                     StoryBackgrounds.skipIn(webView)

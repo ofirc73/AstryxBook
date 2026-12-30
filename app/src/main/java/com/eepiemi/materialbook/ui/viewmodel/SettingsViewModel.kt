@@ -17,6 +17,7 @@ import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.ENABLE_CO
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.ENABLE_DOWNLOAD_CONTENT
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.FACEBOOK_NOTIFICATIONS
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.FACEBOOK_NOTIFICATION_TEXT
+import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.FOLLOW_DARK_MODE
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.HIDE_GROUPS
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.HIDE_PEOPLE_YOU_MAY_KNOW
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.HIDE_REELS
@@ -109,6 +110,12 @@ class SettingsViewModel(
     val amoledBlack = dataStore.amoledBlack.stateIn(
         scope = viewModelScope,
         initialValue = initialPrefs[AMOLED_BLACK] ?: false,
+        started = SharingStarted.WhileSubscribed()
+    )
+    /** Null until the user has answered (see FollowDarkMode). */
+    val followDarkMode = dataStore.followDarkMode.stateIn(
+        scope = viewModelScope,
+        initialValue = initialPrefs[FOLLOW_DARK_MODE],
         started = SharingStarted.WhileSubscribed()
     )
     val hideSuggested = dataStore.hideSuggested.stateIn(
@@ -283,6 +290,12 @@ class SettingsViewModel(
     fun setAmoledBlack(amoledBlack: Boolean) {
         viewModelScope.launch {
             dataStore.setAmoledBlack(amoledBlack)
+        }
+    }
+
+    fun setFollowDarkMode(follow: Boolean) {
+        viewModelScope.launch {
+            dataStore.setFollowDarkMode(follow)
         }
     }
 

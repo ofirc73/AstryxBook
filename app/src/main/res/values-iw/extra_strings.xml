@@ -207,4 +207,10 @@
     <string name="native_share_songs_choose">לבחור שיר לכל תמונה</string>
     <string name="native_share_songs_as_is">לשתף כמו שזה</string>
     <string name="edit_post_photos">עריכת תמונות</string>
+    <string name="follow_dark_mode_title">מצב כהה לפי הטלפון</string>
+    <string name="follow_dark_mode_summary">מציג את הדפים של פייסבוק כהים או בהירים כמו הטלפון. הגדרת המצב הכהה של פייסבוק נשארת כפי שהיא</string>
+    <string name="follow_dark_mode_ask_title">להתאים את המצב הכהה לטלפון?</string>
+    <string name="follow_dark_mode_ask_text">הטלפון ופייסבוק לא תואמים: אחד כהה והשני בהיר. Astryxbook יכולה להציג את הדפים של פייסבוק כמו הטלפון. זה לא משנה דבר בחשבון הפייסבוק שלך. אפשר לשנות את זה בהגדרות.</string>
+    <string name="follow_dark_mode_yes">כן</string>
+    <string name="follow_dark_mode_no">לא</string>
 </resources>

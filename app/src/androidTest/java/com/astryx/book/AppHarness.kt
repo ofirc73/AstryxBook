@@ -1,5 +1,6 @@
 package com.astryx.book
 import com.astryx.book.notifications.Posting
+import com.astryx.book.utils.FollowDarkMode
 import com.astryx.book.utils.pageScript
 import android.app.Activity
 import android.app.PictureInPictureParams
@@ -49,6 +50,12 @@ class AppHarness {
 
     val context: Context = ApplicationProvider.getApplicationContext()
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    // "Follow the phone's dark mode"'s one question would cover the pages the tests tap: the live
+    // checks' account has Facebook's Dark mode on, the emulator is light. Its own test turns it on.
+    init {
+        FollowDarkMode.asks = false
+    }
 
     /**
      * Starts (or, as Android does for this singleTask activity, brings back) MainActivity with

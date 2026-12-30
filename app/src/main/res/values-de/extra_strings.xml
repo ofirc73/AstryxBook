@@ -190,4 +190,10 @@
     <string name="native_share_songs_choose">Für jedes einen Song wählen</string>
     <string name="native_share_songs_as_is">So teilen</string>
     <string name="edit_post_photos">Fotos bearbeiten</string>
+    <string name="follow_dark_mode_title">Dunkelmodus des Telefons übernehmen</string>
+    <string name="follow_dark_mode_summary">Zeigt Facebook dunkel oder hell wie dein Telefon. Die Dunkelmodus-Einstellung von Facebook bleibt, wie sie ist</string>
+    <string name="follow_dark_mode_ask_title">Dunkelmodus des Telefons übernehmen?</string>
+    <string name="follow_dark_mode_ask_text">Dein Telefon und Facebook passen nicht zusammen: Eines ist dunkel, das andere hell. Astryxbook kann Facebook so anzeigen wie dein Telefon. Dein Facebook-Konto wird dadurch nicht geändert. Du kannst das in den Einstellungen ändern.</string>
+    <string name="follow_dark_mode_yes">Ja</string>
+    <string name="follow_dark_mode_no">Nein</string>
 </resources>
