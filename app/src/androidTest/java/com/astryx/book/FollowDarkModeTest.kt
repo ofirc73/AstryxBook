@@ -68,20 +68,21 @@ class FollowDarkModeTest {
 
     private fun card() = app.eval(paintJs("card"))
 
-    // How bright the middle of the page's card and the status bar are on the screen (0 to 255).
-    private fun shown(): Pair<Int, Int> {
+    // The colours on the screen at points of the page (CSS px), then the status bar's.
+    private fun colorsAt(vararg points: Pair<Int, Int>): List<Int> {
         val page = app.screenBox(app.mainWebView())
         val scale = app.eval("devicePixelRatio").toFloat()
         val screen = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
-        return Pair(
-            Color.green(screen.getPixel(page.centerX(), page.top + (150 * scale).toInt())),
-            Color.green(screen.getPixel(page.centerX(), 6))
-        ).also { screen.recycle() }
+        val colors = points.map { (x, y) -> screen.getPixel(page.left + (x * scale).toInt(), page.top + (y * scale).toInt()) }
+        return (colors + screen.getPixel(page.centerX(), 6)).also { screen.recycle() }
     }
+
+    // How bright the page's card and the status bar are (0 to 255).
+    private fun shown(): List<Int> = colorsAt(200 to 150).map(Color::green)
 
     private fun assertShown(dark: Boolean, why: String) = assertTrue(
         { "$why (card and status bar: ${shown()}; the page's own card: ${card()})" },
-        app.waitFor { shown().toList().all { if (dark) it < 60 else it > 230 } }
+        app.waitFor { shown().all { if (dark) it < 60 else it > 230 } }
     )
 
     @Test
@@ -129,6 +130,23 @@ class FollowDarkModeTest {
         phone(dark = true)
         assertShown(dark = true, why = "a light page stayed light")
         assertFalse("the app asked, already answered", app.textShown(question))
+    }
+
+    // Read from the screen: a WebView as old as Chrome 113 (CI's) reports every hint as black.
+    @Test
+    fun aSearchBoxsHint_isGreyOnALightenedPage() {
+        follow(true)
+        openPage(
+            DarkModePages.dark(
+                "<input placeholder='${"\u2588".repeat(8)}' style='--placeholder-color:#ffffff;font-size:60px;" +
+                    "width:300px;height:100px;border:0;padding:0;background:transparent;'>",
+                head = "::placeholder { color: var(--placeholder-color); }"
+            )
+        )
+        val grey = Color.rgb(101, 103, 107)
+        assertTrue({ "the hint's colour: ${colorsAt(40 to 50).map(Integer::toHexString)}" }, app.waitFor {
+            colorsAt(40 to 50, 100 to 50).dropLast(1).all { it == grey }
+        })
     }
 
     @Test

@@ -59,8 +59,7 @@ class PageLookJsTest {
             DarkModePages.dark(
                 "<div id='name' style='color:#e4e6eb;'>Name</div><div id='time' style='height:9px; color: rgb(176, 179, 184);'>1h</div>" +
                     "<div id='link' style='color:#4599ff;'>See more</div><div id='row' class='m otf-7544062282061765447'>What's on your mind?</div>" +
-                    "<div id='button' class='m bg-s5' style='color:#e4e6eb;'>Like</div>" +
-                    "<input id='box' style='--placeholder-color:#ffffff;' placeholder='Search'>"
+                    "<div id='button' class='m bg-s5' style='color:#e4e6eb;'>Like</div>"
             )
         )
         assertLight("the page stayed dark")
@@ -70,7 +69,6 @@ class PageLookJsTest {
         assertEquals("a name", BLACK_TEXT, color("name"))
         assertEquals("small grey text", "\"rgb(101, 103, 107)\"", color("time"))
         assertEquals("a link", "\"rgb(0, 100, 209)\"", color("link"))
-        assertEquals("the search box's hint", "\"rgb(101, 103, 107)\"", page.eval("getComputedStyle(document.getElementById('box'), '::placeholder').color"))
     }
 
     @Test
