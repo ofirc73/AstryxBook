@@ -51,3 +51,10 @@ The task, in Cheff's words as handed to the session that builds it (not Ofir's w
   a loop, and it doesn't flip back and forth.
 
 The considerations, with who said what: `docs/decisions/0013-follow-phone-dark-mode.md`.
+
+---
+
+Note (2026-12-30): while it was being built, Ofir chose how from options Claude presented (the
+decision record has them), and added:
+
+> so u should check also daily the that the picture or the wording has not chaned
