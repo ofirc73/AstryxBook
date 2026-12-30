@@ -3812,6 +3812,11 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   Ofir's phone logged ("1 of 5 texts"), which didn't say which text it was.
   Testing: `PageLookJsTest.aPostInBigLetters_keepsItsWhiteTextOnItsBackground`; the live check
   `facebooksDarkPages_areShownLight_andCanBeRead` opens a public one too.
+- 2026-12-30: **The text at the bottom of a story's card stays white.** On a profile, a story's card has "No
+  viewers yet" on a dark gradient, again after it in the page, so it came out black. The script's own check
+  can't see this one: there's no one colour behind it. Seen on the test account's profile.
+  Testing: `PageLookJsTest.theTextOnAStoryCardsDarkGradient_staysWhite` (failed before the fix); looked at on
+  the test account's profile.
 - 2026-12-30: **One unreadable text no longer turns the light look off.** `page_look.js` gave up for the
   whole app, until a restart, when more than a tenth of a screen's texts couldn't be read: on a screen of
   five, one was enough (Ofir's phone, v1.67.0). Now it takes at least two, still unreadable about 2 s later.

@@ -187,7 +187,9 @@
 
   // The style sheet that lightens a dark page, from all that was found.
   const lightCss = () => {
-    const kept = ['[style*="text-shadow"]', '[data-markup-text-ref-key$=".count"]'];
+    const kept = ['[style*="text-shadow"]', '[data-markup-text-ref-key$=".count"]',
+      // The text at the bottom of a story's card, moved up onto the card's dark gradient.
+      '[style*="linear-gradient(to bottom, rgba(0,0,0"] + [style*="margin-top:-"]'];
     for (const { selector, property, color } of rules.values()) {
       if (property !== 'background-color' || !PAINTS.test(selector)) continue;
       const box = selector.replace(/::.*/, '');

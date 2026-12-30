@@ -140,6 +140,21 @@ class PageLookJsTest {
         assertEquals("the text after the post", BLACK_TEXT, color("after"))
     }
 
+    // A story's card on a profile (read 2026-12-30): the text at its bottom comes after a dark gradient in
+    // the page, moved up onto it.
+    @Test
+    fun theTextOnAStoryCardsDarkGradient_staysWhite() {
+        load(
+            DarkModePages.dark(
+                "<div class='m' style='height:113px; background-image:linear-gradient(to bottom, rgba(0,0,0,0.0),rgba(0,0,0,0.47843137));'></div>" +
+                    "<div class='m' style='margin-top:-91px; height:81px;'><div id='viewers' style='color: rgb(255, 255, 255);'>No viewers yet</div></div>" +
+                    "<div class='m' style='height:32px;'></div><div id='after' style='color:#ffffff;'>Like</div>"
+            )
+        )
+        assertEquals("on the gradient", WHITE, color("viewers"))
+        assertEquals("the text after the card", BLACK_TEXT, color("after"))
+    }
+
     @Test
     fun whatFacebookAddsLater_isLightenedToo() {
         load(DarkModePages.dark())
