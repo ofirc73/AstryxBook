@@ -3752,8 +3752,8 @@ From a hands-on pass through the app in light and dark mode on an emulator.
 - 2026-12-30: **The clock and icons can be seen over the share screen.** The screen is black, but the status
   and navigation bars took their look from Facebook's page under it: over a light page the icons were dark on
   black, and a phone with navigation buttons had a light strip. A light Facebook always did this; *Follow the
-  phone's dark mode* brought it to dark ones on a light phone. The bars are now black's while the share screen
-  is open (`MaterialbookWV.kt`'s `barColor`). Found by Ofir on his phone.
+  phone's dark mode* brought it to dark ones on a light phone. The bars now go by the share screen's black
+  while it's open (`MaterialbookWV.kt`'s `barColor`). Found by Ofir on his phone.
   Testing: `ShareIntoFacebookTest.theShareScreen_overALightPage_hasWhiteBarIcons`.
 - 2026-12-30: **The AI label's button says what it did.** The stars turned the label on with nothing but a
   change of the button's colour. A short message now says *Marked as made with AI*, and *AI label removed* when
