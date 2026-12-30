@@ -3,6 +3,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
 import android.webkit.CookieManager
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.eepiemi.materialbook.data.local.SettingsDataStore
@@ -82,6 +83,39 @@ class MainActivityPipTest {
         assertTrue("focus mode was never restored", app.waitFor { !pipActive() })
         assertEquals("false", eval("document.getElementById('reel').hasAttribute('data-astryx-pip-video')"))
         assertTrue(eval("getComputedStyle(document.getElementById('caption')).display") != "\"none\"")
+    }
+
+    // The status bar icons' colour as the app's window asks for it: dark ones on a light page.
+    private fun darkBarIcons() = app.onActivity {
+        WindowInsetsControllerCompat(it.window, it.window.decorView).isAppearanceLightStatusBars
+    }
+
+    @Test
+    fun leavingPip_keepsTheBarIconsVisibleOnAReel() {
+        // The window's new size put the theme's icon colours back: dark ones on a light phone, on the
+        // reel's black bar (2026-12-30).
+        app.shell("cmd uimode night no")
+        loadReelPage()
+        assertTrue("dark icons on the reel's black bar before PiP", app.waitFor { !darkBarIcons() })
+        app.enterPip()
+        assertTrue("focus mode never ran", app.waitFor { pipActive() })
+        app.leavePip()
+        Thread.sleep(1_000)
+        assertFalse("dark icons on the reel's black bar after PiP", darkBarIcons())
+    }
+
+    @Test
+    fun aThemeSwitch_keepsTheBarIconsVisibleOnAReel() {
+        loadReelPage()
+        try {
+            for (night in listOf("yes", "no")) {
+                app.shell("cmd uimode night $night")
+                Thread.sleep(1_000)
+                assertFalse("dark icons on the reel's black bar with the phone's dark mode: $night", darkBarIcons())
+            }
+        } finally {
+            app.shell("cmd uimode night no")
+        }
     }
 
     @Test
