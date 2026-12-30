@@ -337,7 +337,8 @@ On the emulator's test account, Dark mode on throughout, no flips.
   as Facebook sends them. So does the story creator: a story's colours have to look as they'll be posted.
 - **Unreadable screens:** each screen's texts are measured 0.7 s and 3 s after it comes, against what's
   painted behind them. If at least three, or more than a tenth, have a contrast below 1.7 that they didn't
-  have as Facebook sent them, lightening ends until the app starts anew, and it's logged.
+  have as Facebook sent them, lightening ends until the app starts anew, and it's logged. (Changed the same
+  day: see "Giving up the light look", below.)
 - **AMOLED Black** paints a page for good, so with it on a page is black or light as the phone was when it
   loaded. When the phone changes, Home is loaded again if it's at its top with nothing typed; elsewhere
   the next page has the new look.
@@ -345,6 +346,21 @@ On the emulator's test account, Dark mode on throughout, no flips.
 - **The daily check** opens six screens lightened and fails if one can't be read. The other live checks stay
   on Facebook as sent.
 - **Darkened bars** get #121212, the colour the WebView gives Facebook's white.
+
+## Giving up the light look (2026-12-30, after the first release)
+
+On Ofir's phone, one unreadable text of 5 on one screen turned the whole app dark until a restart
+(v1.67.0). Presented by Claude with a recommendation, chosen by Ofir. Reason: TODO (Ofir).
+
+- (1) At least two unreadable texts, still there when the screen is looked at again about 2 s later.
+  **Chosen**, the recommended one. One odd text or a half-loaded screen no longer matters; a really broken
+  screen stays up about 2 s longer.
+- (2) At least two, decided at once. Not chosen: a screen caught while loading could still turn the app dark.
+- (3) The two looks, but only the bad screen goes dark. Not chosen: the app could switch between light and
+  dark as the user moves around.
+
+The numbers for bigger screens (three texts, or more than a tenth) stay as they were. The log now has the
+colours of up to three kinds of unreadable text, never their words (Cheff's suggestion).
 
 ## The dropped design (flipping Facebook's switch): Ofir's choices for it
 

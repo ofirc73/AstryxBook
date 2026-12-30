@@ -129,7 +129,7 @@ fun dispatchPageMessage(data: String, bridges: PageBridges): Boolean {
         // starts anew. For the log.
         "lightenOff" -> Log.w(
             "Astryxbook", "Dark mode: lightening off, low contrast on ${msg.optString("screen").take(MAX_SHAPE_LENGTH)}" +
-                " (${msg.optInt("low")} of ${msg.optInt("texts")} texts)"
+                " (${msg.optInt("low")} of ${msg.optInt("texts")} texts: ${msg.optString("colors").take(MAX_SHAPE_LENGTH)})"
         )
         // adblock.js: an ad it hid, for the app's count. Any page with the listener may say so.
         "adHidden" -> if (!AdsHidden.count(msg.optString("kind"))) return false

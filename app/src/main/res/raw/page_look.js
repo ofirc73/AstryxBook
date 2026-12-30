@@ -318,7 +318,10 @@
 
   // Whether the lightened screen can be read: each text and icon on it (Facebook's icons are letters of
   // its own font) against what's painted behind it. Only what the page itself shows readable counts.
+  // A bad screen is looked at again before anything is done: it may have been half loaded.
   const CHECK_AFTER_MS = [700, 3000];
+  const AGAIN_AFTER_MS = 2000;
+  const MIN_LOW = 2;
   const LOW = 1.7;
   const MAX_TEXTS = 150;
   let checked = '';
@@ -327,7 +330,7 @@
     const screen = location.pathname + '#' + (screens.length && screens[screens.length - 1].getAttribute('data-screen-id'));
     if (screen === checked) return;
     checked = screen;
-    CHECK_AFTER_MS.forEach((ms) => setTimeout(() => { if (on && checked === screen) check(); }, ms));
+    CHECK_AFTER_MS.forEach((ms) => setTimeout(check, ms, screen));
   };
 
   const brightness = (c) => {
@@ -363,7 +366,7 @@
     .map((element) => ({ element, box: element.getBoundingClientRect() }))
     .filter(({ box }) => box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight);
 
-  // The texts that can't be told from what's behind them. Over a picture there's no telling.
+  // The texts that can't be told from what's behind them, with both colours. Over a picture there's no telling.
   const unreadable = (list, painted) => {
     const colors = new Map();
     const layers = (element) => {
@@ -377,7 +380,7 @@
       colors.set(element, own);
       return own;
     };
-    return list.filter(({ element, x, y }) => {
+    return list.flatMap(({ element, x, y }) => {
       let behind = null;
       for (const painter of painted) {
         const { box } = painter;
@@ -391,26 +394,30 @@
         }
       }
       const text = parse(getComputedStyle(element).color);
-      return behind && text && text[3] > 0.5 && contrast(text.slice(0, 3), behind.slice(0, 3)) < LOW;
+      if (!behind || !text || text[3] <= 0.5 || contrast(text.slice(0, 3), behind.slice(0, 3)) >= LOW) return [];
+      return { element, x, y, colors: [text, behind].map((c) => c.slice(0, 3).map(Math.round).join(' ')).join(' on ') };
     });
   };
 
-  const check = () => {
+  const check = (screen, again) => {
+    if (!on || checked !== screen) return;
     const list = texts();
     const painted = painters();
     let low = unreadable(list, painted);
     if (low.length) {
       // As Facebook sent it, for the same texts; nothing is drawn in between.
       recolor.disabled = true;
-      const before = new Set(unreadable(low, painted));
+      const before = new Set(unreadable(low, painted).map((text) => text.element));
       recolor.disabled = false;
-      low = low.filter((text) => !before.has(text));
+      low = low.filter((text) => !before.has(text.element));
     }
-    look.lastCheck = { screen: location.pathname, texts: list.length, low: low.map((t) => t.element.textContent.trim().slice(0, 20)) };
-    if (low.length < 3 && low.length * 10 <= list.length) return;
+    const colors = [...new Set(low.map((text) => text.colors))].slice(0, 3).join(', ');
+    look.lastCheck = { screen: location.pathname, texts: list.length, low: low.map((t) => t.element.textContent.trim().slice(0, 20)), colors };
+    if (low.length < MIN_LOW || (low.length < 3 && low.length * 10 <= list.length)) return;
+    if (!again) { setTimeout(check, AGAIN_AFTER_MS, screen, true); return; }
     off = true;
     write(sessionStorage, OFF_KEY, '1');
-    tell({ call: 'lightenOff', screen: location.pathname, low: low.length, texts: list.length });
+    tell({ call: 'lightenOff', screen: location.pathname, low: low.length, texts: list.length, colors });
     update();
   };
 

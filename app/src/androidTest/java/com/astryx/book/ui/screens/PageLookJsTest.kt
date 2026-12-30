@@ -205,9 +205,30 @@ class PageLookJsTest {
         assertTrue("the unreadable page stayed light", page.waitFor(6_000) { paint("card") == DARK_CARD })
         assertDark("lightened by half")
         assertEquals("\"pageLook undefined, lightenOff 4\"", page.pageCalls("low"))
+        assertEquals("\"pageLook undefined, lightenOff 5 5 5 on 20 20 60\"", page.pageCalls("colors"))
         phone(dark = true)
         phone(dark = false)
         assertDark("lightened again")
+    }
+
+    // As on a post of few texts (2026-12-30): one of them unreadable took the light look away until a restart.
+    @Test
+    fun oneUnreadableText_orAScreenStillLoading_keepsLightening() {
+        fun row(id: String) = "<div class='bg-stripe' id='$id' style='height:40px;'><span style='color:#ffffff;'>Some text</span></div>"
+        val head = ".bg-stripe { background-color: rgb(20, 20, 60); } .bg-loaded { background-color: rgb(255, 255, 255); }"
+        val readable = "<div style='color:#e4e6eb;'>Name</div>".repeat(4)
+        fun seen(low: Int) = page.waitFor(4_000) { page.eval("(window.__astryxLook.lastCheck || { low: [] }).low.length") == "$low" }
+
+        load(DarkModePages.dark(row("one") + readable, head = head))
+        assertTrue("the unreadable text wasn't seen", seen(1))
+        Thread.sleep(5_500)
+        assertLight("given up for one text")
+
+        load(DarkModePages.dark(row("one") + row("two") + readable, head = head), url = "$HOME?n=2")
+        assertTrue("the unreadable texts weren't seen", seen(2))
+        page.eval("document.querySelectorAll('.bg-stripe').forEach(function (e) { e.className = 'bg-loaded'; }); 1")
+        Thread.sleep(5_500)
+        assertLight("given up for a screen that was still loading")
     }
 
     @Test

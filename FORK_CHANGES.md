@@ -3797,3 +3797,10 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   such post was enough to end the light look (next entry). Seen on the test account's feed; it fits what
   Ofir's phone logged ("1 of 5 texts"), which didn't say which text it was.
   Testing: `PageLookJsTest.aPostInBigLetters_keepsItsWhiteTextOnItsBackground`.
+- 2026-12-30: **One unreadable text no longer turns the light look off.** `page_look.js` gave up for the
+  whole app, until a restart, when more than a tenth of a screen's texts couldn't be read: on a screen of
+  five, one was enough (Ofir's phone, v1.67.0). Now it takes at least two, still unreadable about 2 s later.
+  The log line has their colours, to find the next one by. Ofir's choice: `docs/decisions/0013`, "Giving up
+  the light look".
+  Testing: `PageLookJsTest.oneUnreadableText_orAScreenStillLoading_keepsLightening` and
+  `aScreenThatCantBeRead_turnsLighteningOff_untilTheAppStartsAnew`.
