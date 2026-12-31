@@ -25,8 +25,8 @@ fun logLastExits(context: Context) {
             .getHistoricalProcessExitReasons(context.packageName, 0, EXITS)
             .filter { it.processName == context.packageName }
             .forEach { exit ->
-                val posting = exit.processStateSummary?.toString(Charsets.UTF_8)
-                Log.i(TAG, "App: its process ${exitLine(time.format(Date(exit.timestamp)), exit.reason, posting)}")
+                val left = exit.processStateSummary?.toString(Charsets.UTF_8)
+                Log.i(TAG, "App: its process ${exitLine(time.format(Date(exit.timestamp)), exit.reason, left)}")
             }
     }.onFailure { Log.w(TAG, "App: how its process ended can't be read", it) }
 }
@@ -36,13 +36,19 @@ internal fun markPosting(context: Context, posting: Posting.Kind?) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
     runCatching {
         context.getSystemService(ActivityManager::class.java)
-            .setProcessStateSummary(posting?.name?.lowercase()?.toByteArray())
+            .setProcessStateSummary(posting?.said?.toByteArray())
     }.onFailure { Log.w(TAG, "Posting: not marked for the process's end", it) }
 }
 
-/** One end's log line: [at], Android's [reason], and what was [posting] ("story", "post"), if anything. */
-internal fun exitLine(at: String, reason: Int, posting: String?): String =
-    "ended $at: ${REASONS[reason] ?: "reason $reason"}" + if (posting.isNullOrEmpty()) "" else ", while a $posting was posting"
+/**
+ * One end's log line: [at], Android's [reason], and what was posting if the process [left] word of
+ * it ([markPosting]). WebView leaves its own there (its version and bytes), which says nothing of it.
+ */
+internal fun exitLine(at: String, reason: Int, left: String?): String =
+    "ended $at: ${REASONS[reason] ?: "reason $reason"}" +
+        Posting.Kind.entries.firstOrNull { it.said == left }?.let { ", while a ${it.said} was posting" }.orEmpty()
+
+private val Posting.Kind.said get() = name.lowercase()
 
 private const val TAG = "Astryxbook"
 private const val EXITS = 5

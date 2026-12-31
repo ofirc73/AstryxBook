@@ -75,6 +75,8 @@ class PostingTest {
         assertEquals("ended 12-31 14:07:03: low memory, while a story was posting", exitLine("12-31 14:07:03", 3, "story"))
         assertEquals("ended 12-31 14:07:03: ended by the user or the system's settings", exitLine("12-31 14:07:03", 10, null))
         assertEquals("ended 12-31 14:07:03: reason 99", exitLine("12-31 14:07:03", 99, null))
+        // WebView leaves its own there (its version and bytes), which isn't a story or post.
+        assertEquals("ended 12-31 14:07:03: low memory", exitLine("12-31 14:07:03", 3, "159.0.8154.107\uFFFD77dcb4\u0007"))
     }
 
     @Test
