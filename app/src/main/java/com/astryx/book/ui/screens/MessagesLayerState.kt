@@ -90,6 +90,8 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
 
     /** The creator's story started posting, or ended ([failed]: kept for another try). */
     fun onStoryPosting(posting: Boolean, failed: Boolean = false) {
+        // What's kept from an earlier layer isn't why this one goes.
+        if (posting) goneBecause = null
         storyPosting = posting
         storyKept = posting || failed
     }

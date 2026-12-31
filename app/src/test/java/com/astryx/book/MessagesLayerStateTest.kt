@@ -267,6 +267,9 @@ class MessagesLayerStateTest {
         assertEquals("log out", reasons.first())
         assertFalse("a way out without its reason: $reasons", null in reasons)
         assertEquals("two ways out look the same in the log: $reasons", reasons.size, reasons.toSet().size)
+        // An earlier layer's reason isn't the next story's.
+        val next = openAt(chat).apply { close("log out"); openCreator(STORY_CREATE_URL); onStoryPosting(true) }
+        assertNull("an earlier layer's reason was kept", next.goneBecause)
     }
 
     @Test
