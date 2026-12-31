@@ -69,6 +69,14 @@ class PostingTest {
         assertNull(Posting.tapAction(Posting.Kind.POST, Posting.Outcome.INTERRUPTED))
     }
 
+    // How the app's process last ended, for the log: the case with no notification at all.
+    @Test
+    fun aProcessesEnd_isSaidWithWhatWasPosting_andNothingOfTheUsers() {
+        assertEquals("ended 12-31 14:07:03: low memory, while a story was posting", exitLine("12-31 14:07:03", 3, "story"))
+        assertEquals("ended 12-31 14:07:03: ended by the user or the system's settings", exitLine("12-31 14:07:03", 10, null))
+        assertEquals("ended 12-31 14:07:03: reason 99", exitLine("12-31 14:07:03", 99, null))
+    }
+
     @Test
     fun startedAgain_isStillOnce() {
         Posting.started(context, Posting.Kind.POST)

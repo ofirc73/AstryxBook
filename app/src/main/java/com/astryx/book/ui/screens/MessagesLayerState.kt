@@ -94,6 +94,13 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
         storyKept = posting || failed
     }
 
+    /**
+     * Why the layer last closed or was replaced, for the log when it took a story that was still
+     * posting with it (MessagesLayer).
+     */
+    var goneBecause: String? = null
+        private set
+
     /** The layer exists (shown or hidden). */
     val isOpen: Boolean get() = url != null
 
@@ -164,8 +171,9 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
         if (keepsStory) hidden = false
     }
 
-    /** Closes the layer, shown or hidden. */
-    fun close() {
+    /** Closes the layer, shown or hidden, because of [why] (for the log). */
+    fun close(why: String) {
+        goneBecause = why
         url = null
         hidden = false
         storyKept = false
@@ -192,7 +200,7 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
                 return true
             }
             // The user went on from the reel: the chat kept behind it goes.
-            close()
+            close("the user went on from its reel")
         }
         val chat = returnUrl
         returnUrl = null
@@ -207,7 +215,7 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
         if (ShareMediaQueue.pending(ShareTarget.STORY) || ShareMediaQueue.pending(ShareTarget.REEL)) {
             ShareMediaQueue.clear()
         }
-        close()
+        close("closed on its own screen")
     }
 
     /**
@@ -220,6 +228,7 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
         // A story was shared and Facebook moved on (to its feed): the next shared file gets the
         // story creator again instead.
         if (ShareMediaQueue.pending(ShareTarget.STORY)) {
+            goneBecause = "its page left, and the next shared file gets the creator"
             url = STORY_CREATE_URL
             hidden = false
             generation++
@@ -233,7 +242,7 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
                 mainBeforeReel = mainPlace
                 closeOnReel = true
             } else {
-                close()
+                close("its page left for the main view")
                 returnUrl = null
             }
             mainUrl?.let(loadMain)
@@ -248,6 +257,7 @@ internal class MessagesLayerState(url: String?, returnUrl: String?) {
 
     /** The layer's renderer was lost at [pageUrl] ([layerUrl] it opened at): a new layer opens there. */
     fun onRendererGone(pageUrl: String?, layerUrl: String, nowMillis: Long) {
+        goneBecause = "its renderer was lost"
         url = rendererRecoveryUrl(pageUrl, layerUrl, lastRendererLossAt, nowMillis)
         lastRendererLossAt = nowMillis
         generation++

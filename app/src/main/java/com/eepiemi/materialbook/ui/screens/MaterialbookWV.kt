@@ -337,7 +337,7 @@ fun MaterialbookWebView(
     fun openAppLink(link: String, whileRunning: Boolean) {
         when {
             !isMessagesLink(link) || !link.startsWith("http", ignoreCase = true) -> {
-                if (whileRunning) messagesLayer.close()
+                if (whileRunning) messagesLayer.close("a link opened the app")
                 navigator.loadUrl(link)
             }
             currentMessagesDesktopSetting && !currentIsEffectiveDesktop -> {
@@ -750,7 +750,7 @@ fun MaterialbookWebView(
                 navigator.reload()
             },
             onLogOut = {
-                messagesLayer.close()
+                messagesLayer.close("log out")
                 clearWebData(context, runCatching { state.nativeWebView }.getOrNull()) {
                     navigator.loadUrl(HOME_URL)
                 }
@@ -1098,7 +1098,7 @@ fun MaterialbookWebView(
         // The WebView's own URL follows Facebook's in-page navigation, lastLoadedUrl may not.
         pageUrl = { runCatching { state.nativeWebView.url }.getOrNull() ?: state.lastLoadedUrl },
         onOpenLayer = { layerUrl, open -> messagesLayer.openCreator(layerUrl, open) },
-        onCloseLayer = { messagesLayer.close() },
+        onCloseLayer = { messagesLayer.close("a share to the main view, or one given up") },
     )
     // A tap on a story's posting notification (Posting): the story creator, if it's kept; on
     // "Your story is posted", the user's own stories.
@@ -1151,6 +1151,7 @@ fun MaterialbookWebView(
                 },
                 onStoryPosting = { posting, failed -> messagesLayer.onStoryPosting(posting, failed) },
                 onHide = { messagesLayer.hidden = true },
+                goneBecause = { messagesLayer.goneBecause },
                 onExternalUrl = { externalUrl -> openExternalUrl(fbRedirectSanitizer(externalUrl)) }
             )
         }

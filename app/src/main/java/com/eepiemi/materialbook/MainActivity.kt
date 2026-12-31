@@ -43,6 +43,7 @@ import androidx.lifecycle.lifecycleScope
 import com.astryx.book.notifications.AppVisibility
 import com.astryx.book.notifications.FacebookCountsWorker
 import com.astryx.book.notifications.Posting
+import com.astryx.book.notifications.logLastExits
 import com.astryx.book.ui.screens.AppLockScreen
 import com.eepiemi.materialbook.ui.screens.MaterialbookWebView
 import com.astryx.book.utils.isAppLockEnabled
@@ -213,6 +214,7 @@ class MainActivity : FragmentActivity() {
         }
         enableEdgeToEdge(barStyle, barStyle)
         super.onCreate(savedInstanceState)
+        logLastExits(this)
 
         // Phones browse in portrait; only HTML5 fullscreen video rotates (see
         // appOrientation and the fullscreen host in MaterialbookWebView).

@@ -7,6 +7,7 @@ import android.util.Log
 import android.view.View
 import android.webkit.CookieManager
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -139,6 +140,7 @@ fun MessagesLayer(
     onRendererGone: (pageUrl: String?) -> Unit = { onClose() },
     onStoryPosting: (posting: Boolean, failed: Boolean) -> Unit = { _, _ -> },
     onHide: () -> Unit = {},
+    goneBecause: () -> String? = { null },
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -389,9 +391,19 @@ fun MessagesLayer(
         }
         currentOnLeave(null, pageUrl)
     }
-    // The creator gone while its story was posting (the app closed, a lost renderer): so was the upload.
+    // The creator gone while its story was posting: whether Facebook got the story isn't known (on a
+    // phone it had, 2026-12-31). The log says how the creator went.
+    val activity = LocalActivity.current
     DisposableEffect(Unit) {
-        onDispose { endStoryPosting(Posting.Outcome.INTERRUPTED) }
+        onDispose {
+            if (storyPosting) Log.i("Astryxbook", "Posting: the story creator went while posting: " + when {
+                activity?.isChangingConfigurations == true -> "Android creates the activity again"
+                activity?.isFinishing == true -> "the app was closed"
+                activity?.isDestroyed == true -> "Android ended the activity"
+                else -> goneBecause() ?: "not known why"
+            })
+            endStoryPosting(Posting.Outcome.INTERRUPTED)
+        }
     }
 
     // A post sent with Send as a message: the chat the user opens from the chat list gets the post's

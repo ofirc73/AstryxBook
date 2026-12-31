@@ -85,6 +85,12 @@ class PostingService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         stopSelf()
     }
+
+    // The app swiped away from Recents while posting: this service keeps the process, the page goes.
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.i(TAG, "Posting: the app was swiped away from Recents")
+        super.onTaskRemoved(rootIntent)
+    }
 }
 
 object Posting {
@@ -156,6 +162,7 @@ object Posting {
         Log.d(TAG, "Posting: ${kind.name.lowercase()} started")
         synchronized(this) { active.remove(kind); active += kind }
         current = showing()
+        markPosting(context, current)
         starts++
         startService(context)
         NotificationManagerCompat.from(context).cancel(kind.outcomeId)
@@ -169,6 +176,7 @@ object Posting {
         Log.d(TAG, "Posting: ${kind.name.lowercase()} ${outcome.name.lowercase()}")
         val left = synchronized(this) { active.remove(kind); active.isNotEmpty() }
         current = showing()
+        markPosting(context, current)
         if (outcome == Outcome.POSTED) lastPosted = Posted(kind, System.currentTimeMillis())
         if (left || !foreground) startService(context) else context.stopService(Intent(context, PostingService::class.java))
         if (!notify || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
