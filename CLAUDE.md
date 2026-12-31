@@ -653,8 +653,12 @@ user-visible change.
   (`window.__astryxShareNoPress`), checked in the page's script before Share is pressed (a dry run
   posted for real on 2026-11-17 when its guard hadn't gone in). A story posting
   (`story_posting.js`, Share to story's `aria-busy`) hides the layer and keeps it, with
-  `PostingService`'s notification, until the page moves to `/stories` (posted) or the editor
-  comes back (failed); `MessagesLayerState.storyPosting` makes opening anything else show it
+  `PostingService`'s notification, until the page moves to `/stories`, Home or the story's own page
+  (posted, `StoryPage`: Facebook has used all three) or the editor
+  comes back (failed). A creator gone while posting leaves it unknown whether the story is up: the
+  notification says so, and the log how it went (`Posting: the story creator went while posting: …`;
+  a process that ended, at the next start, `App: its process ended …`, `LastExits.kt`;
+  docs/decisions/0014). `MessagesLayerState.storyPosting` makes opening anything else show it
   instead. To see Facebook's posting and failure screens without posting, hold every request of
   every DevTools target (`Fetch.enable`, pattern `*`) before Share, then fail them: the story's
   photo goes over HTTP. Not the feed's: m.facebook.com's Post goes over its WebSocket (a held test
