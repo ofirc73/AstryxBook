@@ -32,4 +32,16 @@ class AppHarnessTest {
         assertNotSame("the activity wasn't made again", old, app.mainWebView())
         assertEquals("the page isn't in the WebView on screen", "\"?n=2 true\"", app.eval("location.search + ' ' + !!window.__testPage"))
     }
+
+    // tab_bar_copy.js takes the touches on its tabs before the page (window, stopImmediatePropagation):
+    // the harness didn't see them, and tapped Friends again on the page the first tap had opened. That
+    // added a page to the history, and the live check failed as Back going Home (2026-12-31).
+    @Test
+    fun aTapThePagesScriptTakes_isntTappedAgain() {
+        val takes = "<button>Tap</button><script>window.taps = 0; window.addEventListener('pointerdown'," +
+            " function (e) { window.taps++; e.stopImmediatePropagation(); }, true);</script></body>"
+        app.startOnPage("https://m.facebook.com/?n=1", PLAIN_PAGE.replace("</body>", takes))
+        app.tapOn(app.mainWebView(), "document.querySelector('button')")
+        assertEquals("times the button was tapped", "1", app.eval("window.taps"))
+    }
 }

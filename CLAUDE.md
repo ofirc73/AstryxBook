@@ -64,7 +64,8 @@ user-visible change.
   camera-or-files choice under it went unseen (`AttachFromCameraTest`, CI 2026-11-14 and 11-16).
   Run shell commands through `AppHarness.shell` (it waits for the command to end).
   A tap on a page (`tapIn`/`tapOn`) also checks the page saw its `pointerdown` and taps again (up
-  to 3 times, same page only): there the first tap after a test closed the app reached nothing. To raise the dialog
+  to 3 times, same page only): there the first tap after a test closed the app reached nothing. A
+  `pointerdown` a page script stops counts as seen (`tab_bar_copy.js`'s tabs were tapped twice, 2026-12-31). To raise the dialog
   locally: the API 34 Google APIs image (rootable, CI's), `adb root`, `settings put global
   anr_show_background 1`, `kill -STOP` the launcher while it has the focus, tap twice, `kill -CONT`.
   The coverage report (`coverage.yml`) is its own

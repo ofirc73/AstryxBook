@@ -658,9 +658,18 @@ private const val TAP_TRIES = 3
 private const val TAP_SEEN_MS = 2_000L
 // eval: how long a page has to answer a script.
 private const val EVAL_MS = 20_000L
-// Notes whether the page sees the next pointerdown (false until it does).
-private const val TAP_PROBE_JS = "window.__astryxTapSeen = false; document.addEventListener('pointerdown'," +
-    " function () { window.__astryxTapSeen = true; }, { capture: true, once: true }); 1"
+// Notes whether the page sees the next pointerdown (false until it does), one its script takes from
+// every other listener included (stopImmediatePropagation: tab_bar_copy.js's tabs). Set up once a page.
+private const val TAP_PROBE_JS = """(function () {
+    window.__astryxTapSeen = false;
+    if (window.__astryxTapProbe) return 1;
+    window.__astryxTapProbe = true;
+    function saw(e) { if (e.type === 'pointerdown') window.__astryxTapSeen = true; }
+    window.addEventListener('pointerdown', saw, true);
+    var stop = Event.prototype.stopImmediatePropagation;
+    Event.prototype.stopImmediatePropagation = function () { saw(this); return stop.call(this); };
+    return 1;
+})()"""
 const val LONG_PRESS_MS = 1000L
 
 /** A Facebook address's path for a failure message: no site, no query, and no ids (an account's, a chat's). */

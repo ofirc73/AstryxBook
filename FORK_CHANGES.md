@@ -847,7 +847,8 @@ on their own can't:
   answered by the test). Its live check: `homesPhotoButton_asksWhereThePhotoComesFrom`, Facebook's
   own Photo button asking, dismissed.
 - `AppHarnessTest`: the harness itself: a test page loaded while Android makes the activity again
-  ends in the new WebView. No live check: it doesn't depend on Facebook's page.
+  ends in the new WebView; a tap a page's script takes from every other listener is sent once. No live
+  check: it doesn't depend on Facebook's page.
 - `AdsPixelBlockTest`: the main view's and the Messages layer's own WebView clients answering
   Facebook's Google Ads pixel with an empty response.
 
@@ -3718,6 +3719,20 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   failure was this fits its log (20 s from Settings closing to the failure), but what the page
   showed then wasn't recorded. No live check: it doesn't depend on Facebook's page. Test code only,
   no release. File: `PagesAndSettingsTest.kt`.
+
+## Tests: a tap the page's own script takes isn't sent twice
+
+- 2026-12-31: **the live check of a group's tab bar no longer taps Friends twice.**
+  `aGroup_hasHomesTabBar_underItsTopBar_andItsTabsOpenTheirPages` failed now and then as "Back from
+  Friends didn't bring the group back". `AppHarness.tapIn` taps again when the page saw no
+  `pointerdown`, and `tab_bar_copy.js` takes the touches on its tabs before the harness's listener: with
+  Friends slow to open, the harness tapped again, one more page went into the history, and Back from
+  there showed Home. Run six times each on main and on another branch, the second tap was in the log of
+  all 7 failures and none of the 5 passes. The harness now also counts a `pointerdown` a script stops
+  (`TAP_PROBE_JS`). Not known: whether the same failure on 2026-12-10 came from this (the daily check's
+  kept log leaves out the harness's lines), and what a user's second tap on Friends does to Back.
+  `AppHarnessTest.aTapThePagesScriptTakes_isntTappedAgain` failed with the old harness. Test code only,
+  no release. Files: `AppHarness.kt`, `AppHarnessTest.kt`.
 
 ## Status bar: icons still seen after picture-in-picture
 
