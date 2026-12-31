@@ -46,6 +46,8 @@ import com.eepiemi.materialbook.utils.DESKTOP_USER_AGENT
 import com.astryx.book.utils.FullscreenController
 import com.astryx.book.utils.MessagesLayerRoute
 import com.astryx.book.utils.ShareMediaQueue
+import com.astryx.book.utils.StoryPage
+import com.astryx.book.utils.storyPage
 import com.astryx.book.utils.MusicCommand
 import com.astryx.book.NativeShareController
 import com.astryx.book.utils.StoryMusic
@@ -198,13 +200,31 @@ fun MessagesLayer(
     // (/share/r/...), which redirects to the reel; kept as the page to go back to, Back opened the
     // link again and so the reel, on every press (seen on a Galaxy A56).
     var pageUrl by remember { mutableStateOf(url.takeIf { isDesktopMessagesUrl(it) }) }
+    // The posted story's own page on screen, where Share moved to: Back closes the layer (stepping
+    // back would go to the creator).
+    var onPostedStory by remember { mutableStateOf(false) }
+    // The posting creator's page is now at [newUrl], moved in-page or by a full load: the story is
+    // posted if Facebook goes there with one (StoryPage). The stories page and Home leave the layer
+    // by messagesLayerExit; a story's own page doesn't, so out of sight, or with another file to
+    // share, the layer is left here.
+    fun storyPageChanged(newUrl: String) {
+        if (!storyPosting) return
+        val page = storyPage(newUrl)
+        if (page == StoryPage.CREATOR) return
+        Log.i("Astryxbook", "Posting: the story's page went to ${page.said}")
+        if (!page.posted) return
+        endStoryPosting(Posting.Outcome.POSTED)
+        if (page != StoryPage.OWN_STORY) return
+        if (currentHidden || ShareMediaQueue.pending(ShareTarget.STORY)) currentOnLeave(null, pageUrl) else onPostedStory = true
+    }
     val navigator = rememberWebViewNavigator(
         requestInterceptor = object : RequestInterceptor {
             override fun onInterceptUrlRequest(
                 request: WebRequest,
                 navigator: WebViewNavigator
-            ): WebRequestInterceptResult =
-                when (val route = layerRoute(request.url, request.isForMainFrame, reelShare, ownStory)) {
+            ): WebRequestInterceptResult {
+                if (request.isForMainFrame) storyPageChanged(request.url)
+                return when (val route = layerRoute(request.url, request.isForMainFrame, reelShare, ownStory)) {
                     MessagesLayerRoute.Allow -> {
                         if (request.isForMainFrame && isDesktopMessagesUrl(request.url)) pageUrl = request.url
                         WebRequestInterceptResult.Allow
@@ -222,6 +242,7 @@ fun MessagesLayer(
                         WebRequestInterceptResult.Reject
                     }
                 }
+            }
         }
     )
 
@@ -235,7 +256,7 @@ fun MessagesLayer(
             onHide()
             return@BackHandler
         }
-        if (showSharedStory) {
+        if (showSharedStory || onPostedStory) {
             onClose()
             return@BackHandler
         }
@@ -502,9 +523,9 @@ fun MessagesLayer(
                                         showSharedStory = true
                                         return@execute
                                     }
+                                    storyPageChanged(newUrl)
                                     // After Share to story Facebook moves on to its stories page.
                                     val posted = storyShare && isStoriesPage(newUrl)
-                                    if (posted) endStoryPosting(Posting.Outcome.POSTED)
                                     // Once only: the viewer may come back to the page when it ends.
                                     // Posted out of sight: the user has moved on, the layer closes.
                                     if (exit != null && posted && !showSharedStory && !ShareMediaQueue.pending(ShareTarget.STORY)) {
