@@ -7,7 +7,9 @@ import com.astryx.book.utils.isFacebookWebUrl
 import com.astryx.book.utils.isMessagesLink
 import com.astryx.book.utils.isMobilePostPage
 import com.astryx.book.utils.isMobileReelPage
+import com.astryx.book.utils.StoryPage
 import com.astryx.book.utils.isStoriesPage
+import com.astryx.book.utils.storyPage
 import com.astryx.book.utils.mainViewOpensInLayer
 import com.astryx.book.utils.messagesDesktopUrl
 import com.astryx.book.utils.messagesLayerExit
@@ -246,6 +248,26 @@ class MessagesDesktopTest {
         // The creator itself and a story's own page stay.
         assertNull(messagesLayerExit("https://www.facebook.com/stories/create"))
         assertNull(messagesLayerExit("https://www.facebook.com/stories/123456789012345/"))
+    }
+
+    // Where a posting creator's page goes says whether its story is posted: Facebook has gone to its
+    // stories page, to the story's own page and Home with one.
+    @Test
+    fun aPostedStorysPages_areTheStoriesPage_theStorysOwn_andHome() {
+        fun page(url: String?) = storyPage(url)
+        assertEquals(StoryPage.STORIES, page("https://www.facebook.com/stories"))
+        assertEquals(StoryPage.STORIES, page("https://www.facebook.com/stories/?ref=x"))
+        assertEquals(StoryPage.OWN_STORY, page("https://www.facebook.com/stories/123456789012345/"))
+        assertEquals(StoryPage.OWN_STORY, page("https://www.facebook.com/stories/123456789012345/UzpfSVNDOjE=/?view_single=1"))
+        assertEquals(StoryPage.HOME, page("https://www.facebook.com/"))
+        assertEquals(StoryPage.HOME, page("https://www.facebook.com/home.php?ref=x"))
+        assertEquals(listOf(StoryPage.STORIES, StoryPage.OWN_STORY, StoryPage.HOME), StoryPage.entries.filter { it.posted })
+        // Nothing else says so: the creator itself, a login, a section, another site.
+        assertEquals(StoryPage.CREATOR, page("https://www.facebook.com/stories/create/?x=1"))
+        assertEquals(StoryPage.LOGIN, page("https://www.facebook.com/login/?next=x"))
+        assertEquals(StoryPage.LOGIN, page("https://www.facebook.com/checkpoint/1/"))
+        listOf("https://www.facebook.com/friends/", "https://www.facebook.com/stories/1/2/3/", "https://example.com/", "about:blank", null)
+            .forEach { assertEquals("$it", StoryPage.OTHER, page(it)) }
     }
 
     @Test

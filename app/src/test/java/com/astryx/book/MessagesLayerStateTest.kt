@@ -32,7 +32,7 @@ class MessagesLayerStateTest {
 
     @Test
     fun aPostSentAsAMessage_opensTheChatList_withThePostToPutInTheChatPicked() {
-        val layer = openAt(chat).apply { close() }
+        val layer = openAt(chat).apply { close("test") }
         layer.openMessages(
             "intent://share/?link=https%3A%2F%2Fwww.facebook.com%2Fsome.page%2Fposts%2F12%2F" +
                 "#Intent;scheme=fb-messenger;package=com.facebook.orca;end"
@@ -44,7 +44,7 @@ class MessagesLayerStateTest {
         assertEquals("https://www.facebook.com/messages/t/4567", layer.url)
         assertNull(layer.linkToSend)
         layer.openMessages("fb-messenger://share/?link=https%3A%2F%2Fwww.facebook.com%2Fx%2Fposts%2F1%2F")
-        layer.close()
+        layer.close("test")
         assertNull(layer.linkToSend)
     }
 
@@ -85,7 +85,7 @@ class MessagesLayerStateTest {
         assertEquals(chat, layer.url)
         assertEquals(generation, layer.generation)
         // The next Back, on the reel again, is the main view's own.
-        layer.close()
+        layer.close("test")
         assertFalse(layer.backToChat(reel))
     }
 
@@ -196,7 +196,7 @@ class MessagesLayerStateTest {
 
     @Test
     fun yourStories_openInTheLayer_orThePostingCreatorShowsInstead() {
-        val layer = openAt(chat).apply { close() }
+        val layer = openAt(chat).apply { close("test") }
         val generation = layer.generation
         layer.showOwnStory()
         assertEquals(OWN_STORY_URL, layer.url)
@@ -252,6 +252,24 @@ class MessagesLayerStateTest {
         // Once it's done, Messages replaces it again.
         layer.openMessages(chat)
         assertEquals("https://www.facebook.com/messages/t/4567", layer.url)
+    }
+
+    // The log says why a creator went with its story still posting.
+    @Test
+    fun whyTheLayerWent_isKeptForTheLog() {
+        assertNull(openAt(STORY_CREATE_URL).goneBecause)
+        val reasons = listOf<MessagesLayerState.() -> Unit>(
+            { close("log out") },
+            { onClosed() },
+            { onLeave(null, null) { loaded += it } },
+            { onRendererGone(STORY_CREATE_URL, STORY_CREATE_URL, 1_000L) },
+        ).map { goes -> openAt(STORY_CREATE_URL).apply(goes).goneBecause }
+        assertEquals("log out", reasons.first())
+        assertFalse("a way out without its reason: $reasons", null in reasons)
+        assertEquals("two ways out look the same in the log: $reasons", reasons.size, reasons.toSet().size)
+        // An earlier layer's reason isn't the next story's.
+        val next = openAt(chat).apply { close("log out"); openCreator(STORY_CREATE_URL); onStoryPosting(true) }
+        assertNull("an earlier layer's reason was kept", next.goneBecause)
     }
 
     @Test

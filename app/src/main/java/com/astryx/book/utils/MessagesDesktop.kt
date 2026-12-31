@@ -106,6 +106,9 @@ private fun reelOf(path: String, query: String?): String? {
 // A post shared in a chat: its share link (/share/p/<id>, as the chat links it) or its own page.
 private val POST_PAGE_PATH = Regex("^/(?:share/p/[^/]+|[^/]+/posts/[^/]+|permalink\\.php|story\\.php)$")
 
+// Home's paths on Facebook's sites, without the trailing slash.
+private fun isHomePath(path: String) = path.isEmpty() || path == "/home.php"
+
 /**
  * Leaving Messages for one of Facebook's sections (Home, Friends, Watch, the Reels tab, ...)
  * from inside the layer: that belongs in the main view, on the mobile site. Kept in the layer,
@@ -131,7 +134,7 @@ fun messagesLayerExit(url: String): MessagesLayerRoute.Leave? {
     val query = uri.rawQuery
     val reel = reelOf(path, query)
     return when {
-        path.isEmpty() || path == "/home.php" || path == "/stories" -> MessagesLayerRoute.Leave(null)
+        isHomePath(path) || path == "/stories" -> MessagesLayerRoute.Leave(null)
         reel != null -> MessagesLayerRoute.Leave("https://m.facebook.com/reel/$reel/")
         path == "/watch" && query?.contains("v=") == true -> null
         POST_PAGE_PATH.matches(path) -> MessagesLayerRoute.Leave(
@@ -206,6 +209,38 @@ const val OWN_STORY_URL = "https://www.facebook.com/stories/#astryx-own-story"
 fun isStoriesPage(url: String?): Boolean {
     val uri = url?.let { runCatching { URI(it) }.getOrNull() } ?: return false
     return isFacebookHost(uri.host?.lowercase() ?: return false) && (uri.rawPath ?: "").trimEnd('/') == "/stories"
+}
+
+// A story's own page: its owner's bucket, with or without the story's card.
+private val OWN_STORY_PATH = Regex("^/stories/[^/]+(?:/[^/]+)?$")
+
+/**
+ * What page the story creator's page has become once Share to story was pressed: [posted] for the
+ * pages Facebook goes to with a story posted. [said] is all the log says of it, never the address
+ * (it has the account's and the story's ids).
+ */
+enum class StoryPage(val posted: Boolean, val said: String) {
+    CREATOR(false, "the story creator"),
+    // Where Share moves to since 2026-10; Home and the story's own page before that (FORK_CHANGES).
+    STORIES(true, "Facebook's stories page"),
+    OWN_STORY(true, "a story's own page"),
+    HOME(true, "Home"),
+    LOGIN(false, "a login page"),
+    OTHER(false, "another page"),
+}
+
+fun storyPage(url: String?): StoryPage {
+    val uri = url?.let { runCatching { URI(it) }.getOrNull() } ?: return StoryPage.OTHER
+    if (!isFacebookHost(uri.host?.lowercase() ?: return StoryPage.OTHER)) return StoryPage.OTHER
+    val path = (uri.rawPath ?: "").trimEnd('/')
+    return when {
+        path.startsWith("/stories/create") -> StoryPage.CREATOR
+        isStoriesPage(url) -> StoryPage.STORIES
+        OWN_STORY_PATH.matches(path) -> StoryPage.OWN_STORY
+        isHomePath(path) -> StoryPage.HOME
+        path.startsWith("/login") || path.startsWith("/checkpoint") -> StoryPage.LOGIN
+        else -> StoryPage.OTHER
+    }
 }
 
 /** A reel's page on the mobile site (m.facebook.com/reel/<id>), as [messagesLayerExit] opens one. */

@@ -1,5 +1,7 @@
 package com.astryx.book
 import android.app.ActivityManager
+import android.app.Notification
+import android.app.NotificationManager
 import android.content.pm.ActivityInfo
 import android.content.ComponentName
 import android.content.Intent
@@ -930,6 +932,64 @@ class ShareIntoFacebookTest {
         assertTrue(app.tapText(view))
         assertOwnStoriesOpen("View")
     }
+
+    // The other pages Facebook has gone to with a story posted: Home and the story's own. The app took
+    // only /stories for posted, and said "wasn't posted: the app was closed" (or posted on) with the
+    // story up (Ofir's phone, v1.68.0, 2026-12-31).
+    @Test
+    fun aStoryPosted_whosePageGoesHome_isPosted() = assertPostedBy("history.pushState({}, '', '/')")
+
+    @Test
+    fun aStoryPosted_whosePageGoesToItsOwnPage_isPosted() =
+        assertPostedBy("history.pushState({}, '', '/stories/123456789012345/UzpfSVNDOjE=/')")
+
+    @Test
+    fun aStoryPosted_whosePageLoadsHome_isPosted() = assertPostedBy("location.href = 'https://www.facebook.com/'")
+
+    // A story posting out of sight, whose page then goes on by [move]: posted, and the creator closed.
+    private fun assertPostedBy(move: String) {
+        val layer = startPostingAStory()
+        app.eval("setTimeout(function () { $move; }, 0); 1", layer)
+        assertTrue({ "the story wasn't taken as posted (still posting: ${Posting.current}; notified: ${storyNotification()})" },
+            app.waitFor { Posting.lastPosted?.kind == Posting.Kind.STORY })
+        assertTrue("the creator stayed after the story was posted", app.waitFor { app.layerWebView() == null })
+        assertTrue("the posting notification stayed after the story was posted", app.waitFor { !postingNotificationShows() })
+        // Out of sight, so it's said in a notification too.
+        assertTrue({ "a posted story was said to have ended otherwise (${storyNotification()})" },
+            app.waitFor { storyNotification() == string(R.string.story_posted) })
+    }
+
+    // The story creator gone while posting: the story may be up, and the notification says no more
+    // than that. Closed by a link opened from another app, or with the app swiped away.
+    @Test
+    fun aStoryCreatorClosedWhilePosting_saysItCantTell() = assertCantTellAfter {
+        app.start(Intent(Intent.ACTION_VIEW, Uri.parse("https://m.facebook.com/friends/"), app.context, MainActivity::class.java))
+    }
+
+    @Test
+    fun anAppSwipedAwayWhilePosting_saysItCantTell() = assertCantTellAfter { app.onActivity { it.finishAndRemoveTask() } }
+
+    private fun assertCantTellAfter(closes: () -> Unit) {
+        startPostingAStory()
+        closes()
+        assertTrue({ "the notification doesn't say it can't tell (${storyNotification()})" }, app.waitFor {
+            storyNotification() == string(R.string.story_post_interrupted)
+        })
+        assertEquals("a story no page showed as posted counts as posted", null, Posting.lastPosted)
+    }
+
+    // The creator with its story posting, out of sight.
+    private fun startPostingAStory(): android.webkit.WebView {
+        val layer = openCreator()
+        app.forgetPostedStory()
+        setPosting(layer, true)
+        assertTrue("the story never started posting", app.waitFor { !app.layerOpen() && postingNotificationShows() })
+        return layer
+    }
+
+    // What the notification on how the story went says; null without one.
+    private fun storyNotification(): String? = app.context.getSystemService(NotificationManager::class.java).activeNotifications
+        .firstOrNull { it.id == Posting.Kind.STORY.outcomeId }?.notification?.extras?.getString(Notification.EXTRA_TITLE)
 
     // Several photos shared to Story, the first one posted while the app was away: the creator opens
     // again for the next one, and a tap on "Your story is posted" shows it there, rather than the

@@ -85,6 +85,12 @@ class PostingService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) {
         stopSelf()
     }
+
+    // The app swiped away from Recents while posting: this service keeps the process, the page goes.
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        Log.i(TAG, "Posting: the app was swiped away from Recents")
+        super.onTaskRemoved(rootIntent)
+    }
 }
 
 object Posting {
@@ -101,14 +107,15 @@ object Posting {
     enum class Outcome {
         POSTED,
         FAILED,
-        // The page went away while posting (the app was closed, the page's renderer was lost).
+        // The page went away while posting (the app was closed, the page's renderer was lost): it
+        // may have been posted all the same.
         INTERRUPTED,
     }
 
     /** What a tap on a story's notifications opens MainActivity with: the creator, if it's kept hidden. */
     const val ACTION_SHOW = "com.astryx.book.action.SHOW_STORY"
 
-    /** What a tap on "Your story is posted" opens MainActivity with: the user's own story. */
+    /** What a tap on "Your story is posted", or "Couldn't tell", opens MainActivity with: the user's own story. */
     const val ACTION_VIEW_STORY = "com.astryx.book.action.VIEW_STORY"
 
     /**
@@ -155,6 +162,7 @@ object Posting {
         Log.d(TAG, "Posting: ${kind.name.lowercase()} started")
         synchronized(this) { active.remove(kind); active += kind }
         current = showing()
+        markPosting(context, current)
         starts++
         startService(context)
         NotificationManagerCompat.from(context).cancel(kind.outcomeId)
@@ -168,6 +176,7 @@ object Posting {
         Log.d(TAG, "Posting: ${kind.name.lowercase()} ${outcome.name.lowercase()}")
         val left = synchronized(this) { active.remove(kind); active.isNotEmpty() }
         current = showing()
+        markPosting(context, current)
         if (outcome == Outcome.POSTED) lastPosted = Posted(kind, System.currentTimeMillis())
         if (left || !foreground) startService(context) else context.stopService(Intent(context, PostingService::class.java))
         if (!notify || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
@@ -178,9 +187,7 @@ object Posting {
             Outcome.FAILED -> kind.failed ?: return
             Outcome.INTERRUPTED -> kind.interrupted
         }
-        // A posted story's notification opens it.
-        val action = if (kind == Kind.STORY && outcome == Outcome.POSTED) ACTION_VIEW_STORY else kind.action
-        val notification = builder(context, kind, action)
+        val notification = builder(context, kind, tapAction(kind, outcome))
             .setContentTitle(context.getString(text))
             .setAutoCancel(true)
             .setCategory(if (outcome == Outcome.POSTED) NotificationCompat.CATEGORY_SOCIAL else NotificationCompat.CATEGORY_ERROR)
@@ -188,6 +195,11 @@ object Posting {
         runCatching { NotificationManagerCompat.from(context).notify(kind.outcomeId, notification) }
             .onFailure { Log.w(TAG, "Posting: notify failed", it) }
     }
+
+    // What a tap on [outcome]'s notification does: a posted story's opens it, and one's that may be
+    // posted (interrupted) opens the user's stories, to see; a failed one's shows the creator.
+    internal fun tapAction(kind: Kind, outcome: Outcome): String? =
+        if (kind == Kind.STORY && outcome != Outcome.FAILED) ACTION_VIEW_STORY else kind.action
 
     private fun startService(context: Context) {
         runCatching { ContextCompat.startForegroundService(context, Intent(context, PostingService::class.java)) }

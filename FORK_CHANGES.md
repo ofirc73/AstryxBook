@@ -2809,6 +2809,25 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   posting a story. The waits around `evaluateJavascript` are one helper now (`evaluated`, also used
   by the Messages layer's two).
 
+- 2026-12-31: **A posted story is no longer said not to be.** Ofir's phone (v1.68.0) showed "Posting your
+  story…" for a long time, then "Your story wasn't posted: the app was closed while posting it", with the
+  story up on Facebook. Only `/stories` counted as posted; Facebook has also gone Home and to the story's
+  own page with one. All three count now, in-page or by a full load (`StoryPage`, `MessagesLayer`'s
+  `storyPageChanged`). When the creator goes while a story is still posting, the app can't know: the
+  notification says "Couldn't tell whether your story was posted. Tap to check.", and the tap opens the
+  user's stories. The log (`Astryxbook`) now says which kind of page the posting went to, how the creator
+  went (the app closed, swiped away, a link, a lost renderer, …) and, at the next start on Android 11 and
+  later, how the app's last processes ended and whether something was posting (`LastExits.kt`); never an
+  address or an id. Which page Ofir's story went to isn't known.
+  Files: `MessagesDesktop.kt`, `MessagesLayer.kt`, `MessagesLayerState.kt`, `PostingService.kt`,
+  `LastExits.kt`, `MaterialbookWV.kt`, `MainActivity.kt`, `extra_strings.xml` in every language. Decision:
+  `docs/decisions/0014-story-posted-pages-and-honest-notice.md`.
+  Testing: the unit tests `MessagesDesktopTest` (which pages count), `PostingTest` (the notification and
+  its tap; the process's end in the log) and `MessagesLayerStateTest` (why the layer went);
+  `ShareIntoFacebookTest` (`aStoryPosted_whosePageGoesHome_isPosted`, `…GoesToItsOwnPage…`, `…LoadsHome…`,
+  `aStoryCreatorClosedWhilePosting_saysItCantTell`). No live check of its own: only a real story posted
+  shows where Facebook goes, and the day's story (`postTheDaysStory`) checks that it's seen as posted.
+
 ## Share screen: alternative text and the AI label
 
 - **A story's photos can get an alternative text, and the story Facebook's AI label, on the app's

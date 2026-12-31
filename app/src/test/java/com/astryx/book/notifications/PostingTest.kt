@@ -59,6 +59,26 @@ class PostingTest {
         assertEquals(posted, Posting.lastPosted)
     }
 
+    // A creator gone while posting: the story may be up (it was on a phone, 2026-12-31), so a tap on
+    // its notification opens the user's stories. A failed one's shows the creator, for another try.
+    @Test
+    fun aTapOnAStoryThatMayBePosted_opensYourStories() {
+        assertEquals(Posting.ACTION_VIEW_STORY, Posting.tapAction(Posting.Kind.STORY, Posting.Outcome.INTERRUPTED))
+        assertEquals(Posting.ACTION_VIEW_STORY, Posting.tapAction(Posting.Kind.STORY, Posting.Outcome.POSTED))
+        assertEquals(Posting.ACTION_SHOW, Posting.tapAction(Posting.Kind.STORY, Posting.Outcome.FAILED))
+        assertNull(Posting.tapAction(Posting.Kind.POST, Posting.Outcome.INTERRUPTED))
+    }
+
+    // How the app's process last ended, for the log: the case with no notification at all.
+    @Test
+    fun aProcessesEnd_isSaidWithWhatWasPosting_andNothingOfTheUsers() {
+        assertEquals("ended 12-31 14:07:03: low memory, while a story was posting", exitLine("12-31 14:07:03", 3, "story"))
+        assertEquals("ended 12-31 14:07:03: ended by the user or the system's settings", exitLine("12-31 14:07:03", 10, null))
+        assertEquals("ended 12-31 14:07:03: reason 99", exitLine("12-31 14:07:03", 99, null))
+        // WebView leaves its own there (its version and bytes), which isn't a story or post.
+        assertEquals("ended 12-31 14:07:03: low memory", exitLine("12-31 14:07:03", 3, "159.0.8154.107\uFFFD77dcb4\u0007"))
+    }
+
     @Test
     fun startedAgain_isStillOnce() {
         Posting.started(context, Posting.Kind.POST)
