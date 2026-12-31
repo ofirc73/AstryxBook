@@ -122,7 +122,7 @@
     <string name="story_posted">Seu story foi publicado</string>
     <string name="posting_view">Ver</string>
     <string name="story_post_failed">Não foi possível publicar seu story. Toque para tentar novamente.</string>
-    <string name="story_post_interrupted">Seu story não foi publicado: o app foi fechado durante a publicação.</string>
+    <string name="story_post_interrupted">Não foi possível saber se seu story foi publicado. Toque para verificar.</string>
     <string name="share_unfinished">Abra o Astryxbook para concluir o compartilhamento</string>
     <string name="share_unfinished_count">%1$d de %2$d compartilhados até agora</string>
     <string name="share_waits">Seu compartilhamento anterior ainda não terminou. Este será aberto em seguida.</string>

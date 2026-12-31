@@ -59,6 +59,16 @@ class PostingTest {
         assertEquals(posted, Posting.lastPosted)
     }
 
+    // A creator gone while posting: the story may be up (it was on a phone, 2026-12-31), so a tap on
+    // its notification opens the user's stories. A failed one's shows the creator, for another try.
+    @Test
+    fun aTapOnAStoryThatMayBePosted_opensYourStories() {
+        assertEquals(Posting.ACTION_VIEW_STORY, Posting.tapAction(Posting.Kind.STORY, Posting.Outcome.INTERRUPTED))
+        assertEquals(Posting.ACTION_VIEW_STORY, Posting.tapAction(Posting.Kind.STORY, Posting.Outcome.POSTED))
+        assertEquals(Posting.ACTION_SHOW, Posting.tapAction(Posting.Kind.STORY, Posting.Outcome.FAILED))
+        assertNull(Posting.tapAction(Posting.Kind.POST, Posting.Outcome.INTERRUPTED))
+    }
+
     @Test
     fun startedAgain_isStillOnce() {
         Posting.started(context, Posting.Kind.POST)

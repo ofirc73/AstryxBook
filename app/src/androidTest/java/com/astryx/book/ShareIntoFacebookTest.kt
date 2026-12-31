@@ -959,6 +959,25 @@ class ShareIntoFacebookTest {
             app.waitFor { storyNotification() == string(R.string.story_posted) })
     }
 
+    // The story creator gone while posting: the story may be up, and the notification says no more
+    // than that. Closed by a link opened from another app, or with the app swiped away.
+    @Test
+    fun aStoryCreatorClosedWhilePosting_saysItCantTell() = assertCantTellAfter {
+        app.start(Intent(Intent.ACTION_VIEW, Uri.parse("https://m.facebook.com/friends/"), app.context, MainActivity::class.java))
+    }
+
+    @Test
+    fun anAppSwipedAwayWhilePosting_saysItCantTell() = assertCantTellAfter { app.onActivity { it.finishAndRemoveTask() } }
+
+    private fun assertCantTellAfter(closes: () -> Unit) {
+        startPostingAStory()
+        closes()
+        assertTrue({ "the notification doesn't say it can't tell (${storyNotification()})" }, app.waitFor {
+            storyNotification() == string(R.string.story_post_interrupted)
+        })
+        assertEquals("a story no page showed as posted counts as posted", null, Posting.lastPosted)
+    }
+
     // The creator with its story posting, out of sight.
     private fun startPostingAStory(): android.webkit.WebView {
         val layer = openCreator()
