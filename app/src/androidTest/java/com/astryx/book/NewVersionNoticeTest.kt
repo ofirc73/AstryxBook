@@ -169,5 +169,15 @@ class NewVersionNoticeTest {
         assertTrue("the day wasn't kept", askedAt() != null)
     }
 
+    // Not only an IOException: some phones' per-app network blocking throws this from the DNS lookup.
+    @Test
+    fun aCheckThatBreaks_leavesTheAppRunning() {
+        gitHubSays { throw SecurityException("Permission denied (missing INTERNET permission?)") }
+        openPage()
+        assertTrue("GitHub wasn't asked", app.waitFor { asked == 1 })
+        Thread.sleep(1000)
+        assertEquals("the page is gone", "true", app.eval("!!window.__testPage"))
+    }
+
     private fun askedAt(): Long? = runBlocking { settings.newVersionAskedAt.first() }
 }

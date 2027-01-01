@@ -3876,7 +3876,7 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   language. Brief: `docs/briefs/new-version-notice.md`. Decision: `docs/decisions/0015-new-version-notice.md`.
   Testing: the unit tests `NewVersionTest` (which version is newer, once a day, each release once, GitHub's
   answer, Obtainium's packages) and `SettingsBackupTest`; the app-level `NewVersionNoticeTest` (shown, its
-  button, closed until the next release, switched off, no connection, a failed answer), GitHub's answer
+  button, closed until the next release, switched off, no connection, a failed answer, a check that breaks), GitHub's answer
   stood in for; `SettingsDialogsTest.theUpdatesSwitch_isOnByDefault_saysWhatGitHubSees_andTurnsTheNoticeOff`.
   No live check: it doesn't depend on Facebook's page. Tried by hand on the emulator with a release build
   made as 1.60.0, against the real GitHub: the bar named 1.68.1, *View* opened its page, airplane mode

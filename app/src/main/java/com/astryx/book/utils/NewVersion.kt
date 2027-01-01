@@ -81,13 +81,22 @@ object NewVersion {
 
     /**
      * Asks GitHub, unless it was asked within the last day, and keeps what it found in [settings].
-     * Says nothing when it fails. Not stopped halfway by the app leaving the screen: the day's
-     * answer would be lost.
+     * Shows nothing when it fails, whatever the failure: it runs from the screen, where an exception
+     * would take the app down. Not stopped halfway by the app leaving the screen: the day's answer
+     * would be lost.
      */
     suspend fun askIfDue(settings: SettingsDataStore) = withContext(NonCancellable + Dispatchers.IO) {
+        try {
+            ask(settings)
+        } catch (e: Exception) {
+            Log.w(TAG, "New version: the check failed", e)
+        }
+    }
+
+    private suspend fun ask(settings: SettingsDataStore) {
         val askedAt = settings.newVersionAskedAt.first()
         val now = System.currentTimeMillis()
-        if (!asks || !isDue(askedAt, now)) return@withContext
+        if (!asks || !isDue(askedAt, now)) return
         // Kept before asking: an answer that never comes counts as the day's too.
         settings.setNewVersionAskedAt(now)
         val tag = try {
@@ -96,7 +105,7 @@ object NewVersion {
             Log.d(TAG, "New version: GitHub couldn't be asked (${e.javaClass.simpleName})")
             // No connection: GitHub was never reached, so the next start may ask.
             if (e is UnknownHostException || e is ConnectException) settings.setNewVersionAskedAt(askedAt)
-            return@withContext
+            return
         }
         val version = numbers(tag)?.joinToString(".")
         Log.d(TAG, "New version: GitHub's latest is ${version ?: "unknown"}, installed ${BuildConfig.VERSION_NAME}")
