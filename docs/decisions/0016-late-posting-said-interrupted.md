@@ -28,7 +28,7 @@ Presented by Avi, decided by Ofir. Nothing stays posting with either:
 
 Ofir's words, as passed on by Dor: "tell Avi to say it was interrupted".
 
-Reason: TODO (Ofir).
+Reason (Ofir): "better usability"
 
 ## Details chosen by Claude (Avi), not yet reviewed
 
@@ -37,5 +37,5 @@ Reason: TODO (Ofir).
 
 ## Attribution
 
-- Decision: Ofir, 2027-01-01.
+- Decision: Ofir, 2027-01-01. The reason, quoted word for word, was given after the release (v1.69.1).
 - The options, their costs and the recommendation: Claude.
