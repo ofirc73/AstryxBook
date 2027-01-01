@@ -64,7 +64,7 @@ class NewVersionNoticeTest {
     }
 
     private fun notice(version: String) = app.context.getString(R.string.new_version_out, version)
-    private fun openPage() = app.startOnPage("https://m.facebook.com/groups/?n=1", "<html><body>A page</body></html>")
+    private fun openPage() = app.startOnPage("https://m.facebook.com/groups/?n=1", "<html><body>A page<script>window.__testPage = true;</script></body></html>")
     private fun assertShown(version: String) =
         assertTrue({ "no notice of $version; ${app.screenState()}" }, app.waitFor { app.textShown(notice(version)) })
     private fun assertGone(version: String) =
