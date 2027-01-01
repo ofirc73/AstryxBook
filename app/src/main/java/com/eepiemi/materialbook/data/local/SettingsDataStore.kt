@@ -244,7 +244,8 @@ class SettingsDataStore(private val context: Context) {
     }
 
     // The "new version" notice (NewVersion): on by default, but where Obtainium installed the app.
-    val newVersionNotice = context.dataStore.data.map { it[NEW_VERSION_NOTICE] ?: NewVersion.isOnByDefault(context) }
+    private val newVersionNoticeDefault by lazy { NewVersion.isOnByDefault(context) }
+    val newVersionNotice = context.dataStore.data.map { it[NEW_VERSION_NOTICE] ?: newVersionNoticeDefault }
     suspend fun setNewVersionNotice(enabled: Boolean?) = put(NEW_VERSION_NOTICE, enabled)
 
     // When GitHub was last asked for its latest release (null: never), the version it had, and the
