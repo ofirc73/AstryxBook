@@ -179,7 +179,24 @@ object Posting {
         markPosting(context, current)
         if (outcome == Outcome.POSTED) lastPosted = Posted(kind, System.currentTimeMillis())
         if (left || !foreground) startService(context) else context.stopService(Intent(context, PostingService::class.java))
-        if (!notify || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+        if (notify) say(context, kind, outcome)
+    }
+
+    /**
+     * [kind]'s page reported it posting only once the page was closed: WebView hands a page's message
+     * over in a later turn of the main thread, by when the page can be gone. Nothing is left to end
+     * it, so it never counts as posting ([current]: it held every later share back until the process
+     * ended), and is said as interrupted, like one whose page closes a moment after it started.
+     */
+    fun startedTooLate(context: Context, kind: Kind) {
+        Log.d(TAG, "Posting: ${kind.name.lowercase()} reported once its page was closed")
+        starts++ // a share sent is over: it isn't the next screen's to send again
+        say(context, kind, Outcome.INTERRUPTED)
+    }
+
+    // How [kind]'s posting ended, in a notification.
+    private fun say(context: Context, kind: Kind, outcome: Outcome) {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) return
         val text = when (outcome) {

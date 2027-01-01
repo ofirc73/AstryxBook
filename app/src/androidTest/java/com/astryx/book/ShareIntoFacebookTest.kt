@@ -78,7 +78,9 @@ class ShareIntoFacebookTest {
         ShareMediaQueue.clear()
         ShareMediaQueue.noPress = false
         NativeShareController.clear()
-        // Kept for the process: the next test's Home was reloaded for this one's story.
+        // Kept for the process: the next test's share waited for this one's post (CI, 2027-01-01)...
+        endPosting()
+        // ...and its Home was reloaded for this one's story.
         app.forgetPostedStory()
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
@@ -273,6 +275,41 @@ class ShareIntoFacebookTest {
     private fun postingNotificationShows(): Boolean =
         app.context.getSystemService(ActivityManager::class.java).getRunningServices(Int.MAX_VALUE)
             .any { it.service.className == PostingService::class.java.name && it.foreground }
+
+    // The page's "posting" on its way as its screen closes: WebView hands it over in a later turn of
+    // the main thread, by when nothing was left to end it. It stayed posting until the process ended:
+    // the next share waited for it (CI, 2027-01-01).
+    @Test
+    fun aPostReportedAsTheAppCloses_isSaidInterrupted_andDoesntStayPosting() {
+        app.start()
+        app.loadPage("https://m.facebook.com/", PAGE)
+        assertSaidInterrupted(Posting.Kind.POST, app.mainWebView(), "feedPosting")
+    }
+
+    @Test
+    fun aStoryReportedAsItsCreatorCloses_isSaidInterrupted_andDoesntStayPosting() =
+        assertSaidInterrupted(Posting.Kind.STORY, openCreator(), "storyPosting")
+
+    private fun assertSaidInterrupted(kind: Posting.Kind, page: android.webkit.WebView, call: String) {
+        val notifications = app.context.getSystemService(NotificationManager::class.java)
+        notifications.cancel(kind.outcomeId)
+        val starts = Posting.starts
+        app.eval("setTimeout(function () { AstryxPage.postMessage('{\"call\":\"$call\",\"state\":\"posting\"}'); }, 300); 1", page)
+        // The main thread busy until the message has come: WebView then queues it behind the closing.
+        app.onActivity {
+            Thread.sleep(1500)
+            val content = it.findViewById<android.view.ViewGroup>(android.R.id.content)
+            content.post { content.removeAllViews() }
+        }
+        assertTrue("the ${kind.name} was never reported", app.waitFor { Posting.starts > starts })
+        assertEquals("still posting with its screen closed", null, Posting.current)
+        assertTrue("the ${kind.name} wasn't said to be interrupted", app.waitFor {
+            notifications.activeNotifications.any {
+                it.id == kind.outcomeId && it.notification.extras.getString(Notification.EXTRA_TITLE) == string(kind.interrupted)
+            }
+        })
+        notifications.cancel(kind.outcomeId)
+    }
 
     private fun tapPostingNotification() = app.start(Posting.ACTION_SHOW)
 
@@ -797,9 +834,12 @@ class ShareIntoFacebookTest {
     private fun posting(start: () -> Unit) = try {
         start()
     } finally {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            Posting.current?.let { Posting.ended(app.context, it, Posting.Outcome.POSTED, notify = false) }
-        }
+        endPosting()
+    }
+
+    // What's posting now, if anything, is posted.
+    private fun endPosting() = InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        Posting.current?.let { Posting.ended(app.context, it, Posting.Outcome.POSTED, notify = false) }
     }
 
     private fun string(id: Int, vararg args: Any) = app.context.getString(id, *args)

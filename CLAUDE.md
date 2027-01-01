@@ -240,6 +240,9 @@ user-visible change.
   into `MaterialbookWebView`; JS -> native goes through the `AstryxPage` message listener
   (`PageBridge.kt`, main Facebook frame only), with `PipBridge` etc. as the fallback on
   WebViews older than 83. New page -> app calls go there, not in a new `addJavascriptInterface`.
+  WebView hands each message over in a later turn of the main thread, so one can come after the page's
+  screen is closed and its WebView destroyed: a call that starts something must check for that
+  (`Posting.startedTooLate`: a late "posting" held every later share back, 2027-01-01).
 - PiP focus mode (`PIP_FOCUS_MODE_JS` / `PIP_RESTORE_MODE_JS`) was tuned
   through live DevTools sessions and is covered by `PipFocusModeJsTest`. Never
   restyle or resize the video's ancestor elements: Facebook's reels controller

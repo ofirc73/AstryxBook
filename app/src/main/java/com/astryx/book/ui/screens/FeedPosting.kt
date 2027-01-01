@@ -21,6 +21,7 @@ class FeedPosting internal constructor(private val context: Context) {
     internal var start: () -> Unit = {}
     var posting = false
         private set
+    private var closed = false
 
     /**
      * The page's report: started (null), posted (said when the app is out of sight), or ended
@@ -29,6 +30,7 @@ class FeedPosting internal constructor(private val context: Context) {
     fun on(ended: Posting.Outcome?) {
         if (ended == null) {
             if (posting) return
+            if (closed) return Posting.startedTooLate(context, Posting.Kind.POST)
             posting = true
             start()
         } else end(ended, notify = ended == Posting.Outcome.POSTED && !AppVisibility.onScreen)
@@ -39,7 +41,10 @@ class FeedPosting internal constructor(private val context: Context) {
         end(Posting.Outcome.INTERRUPTED, notify = false)
     }
 
-    internal fun appClosed() = end(Posting.Outcome.INTERRUPTED, notify = true)
+    internal fun appClosed() {
+        closed = true
+        end(Posting.Outcome.INTERRUPTED, notify = true)
+    }
 
     private fun end(outcome: Posting.Outcome, notify: Boolean) {
         if (!posting) return

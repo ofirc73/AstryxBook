@@ -3881,3 +3881,19 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   No live check: it doesn't depend on Facebook's page. Tried by hand on the emulator with a release build
   made as 1.60.0, against the real GitHub: the bar named 1.68.1, *View* opened its page, airplane mode
   showed nothing, and installed as if by Obtainium it didn't ask.
+
+## Posting: a start that comes too late
+
+- 2027-01-01: **A post or story reported just after its screen closed no longer stays "posting".** WebView
+  hands a page's message over in a later turn of the main thread, so "posting" could come once the app, or
+  the story creator, was already closed, with nothing left to end it. Every later story or feed share then
+  waited until the app's process ended; after a story, Messages and the story creator would also have stopped
+  opening. Now it never counts as posting, and a notification says it was interrupted, as when the screen
+  closes a moment after the start. Found in a failed CI run (53176437792), not seen on a phone.
+  Files: `PostingService.kt` (`Posting.startedTooLate`), `FeedPosting.kt`, `MessagesLayer.kt`. Decision:
+  `docs/decisions/0016-late-posting-said-interrupted.md`.
+  Testing: `FeedPostingTest`; `ShareIntoFacebookTest` (`aPostReportedAsTheAppCloses_isSaidInterrupted_andDoesntStayPosting`,
+  `aStoryReportedAsItsCreatorCloses_isSaidInterrupted_andDoesntStayPosting`: the message queued behind the
+  closing, as in CI; all failed before the fix). Its `tearDown` now ends what a test left posting, which the
+  next test's share waited for. No live check: it's the order of the app's own main thread, which doesn't
+  depend on Facebook's page, and a real post would be needed.
