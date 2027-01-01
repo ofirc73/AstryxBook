@@ -78,7 +78,9 @@ class ShareIntoFacebookTest {
         ShareMediaQueue.clear()
         ShareMediaQueue.noPress = false
         NativeShareController.clear()
-        // Kept for the process: the next test's Home was reloaded for this one's story.
+        // Kept for the process: the next test's share waited for this one's post (CI, 2027-01-01)...
+        endPosting()
+        // ...and its Home was reloaded for this one's story.
         app.forgetPostedStory()
         File(app.context.filesDir, "datastore").deleteRecursively()
     }
@@ -797,9 +799,12 @@ class ShareIntoFacebookTest {
     private fun posting(start: () -> Unit) = try {
         start()
     } finally {
-        InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            Posting.current?.let { Posting.ended(app.context, it, Posting.Outcome.POSTED, notify = false) }
-        }
+        endPosting()
+    }
+
+    // What's posting now, if anything, is posted.
+    private fun endPosting() = InstrumentationRegistry.getInstrumentation().runOnMainSync {
+        Posting.current?.let { Posting.ended(app.context, it, Posting.Outcome.POSTED, notify = false) }
     }
 
     private fun string(id: Int, vararg args: Any) = app.context.getString(id, *args)
