@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Headphones
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PanoramaWideAngle
@@ -533,6 +534,24 @@ internal fun BackupSettings(
                 supportingText = stringResource(R.string.import_settings_summary),
                 isActive = null,
                 onClick = { runCatching { importLauncher.launch(SETTINGS_FILE_TYPES) } }
+            )
+        )
+    )
+}
+
+// Updates: the "new version" notice (NewVersion), by the version at the bottom.
+@Composable
+internal fun UpdatesSettings(viewModel: SettingsViewModel) {
+    val newVersionNotice = viewModel.newVersionNotice.collectAsState()
+    SettingsHeading(stringResource(R.string.settings_section_updates))
+    SettingsGroup(
+        items = listOf(
+            SettingsItem(
+                icon = Icons.Outlined.NewReleases,
+                title = stringResource(R.string.new_version_notice_title),
+                supportingText = stringResource(R.string.new_version_notice_summary),
+                isActive = newVersionNotice.value,
+                onClick = { viewModel.setNewVersionNotice(!newVersionNotice.value) }
             )
         )
     )

@@ -6,12 +6,14 @@ import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.astryx.book.data.local.exportSettingsJson
 import com.astryx.book.data.local.importSettingsJson
 import com.astryx.book.utils.AppLock
 import com.astryx.book.utils.KeepScreenOn
+import com.astryx.book.utils.NewVersion
 import com.astryx.book.utils.TextZoom
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -53,6 +55,10 @@ class SettingsDataStore(private val context: Context) {
         val CLEAR_CACHE_ON_LEAVE = booleanPreferencesKey("clear_cache_on_leave")
         val FACEBOOK_NOTIFICATIONS = booleanPreferencesKey("facebook_notifications")
         val FACEBOOK_NOTIFICATION_TEXT = booleanPreferencesKey("facebook_notification_text")
+        val NEW_VERSION_NOTICE = booleanPreferencesKey("new_version_notice")
+        val NEW_VERSION_ASKED_AT = longPreferencesKey("new_version_asked_at")
+        val NEW_VERSION_FOUND = stringPreferencesKey("new_version_found")
+        val NEW_VERSION_CLOSED = stringPreferencesKey("new_version_closed")
 
         // Legacy: set by the old auto-desktop logic when it wrote desktop_layout
         // on the user's behalf. Only read by the migration below.
@@ -134,7 +140,7 @@ class SettingsDataStore(private val context: Context) {
     // the app's one question, or sets it in Settings.
     val followDarkMode = context.dataStore.data.map { it[FOLLOW_DARK_MODE] }
     suspend fun setFollowDarkMode(follow: Boolean?) {
-        context.dataStore.edit { if (follow == null) it.remove(FOLLOW_DARK_MODE) else it[FOLLOW_DARK_MODE] = follow }
+        put(FOLLOW_DARK_MODE, follow)
     }
 
     val hideSuggested = context.dataStore.data.map { it[HIDE_SUGGESTED] ?: false }
@@ -237,6 +243,19 @@ class SettingsDataStore(private val context: Context) {
         context.dataStore.edit { it[FACEBOOK_NOTIFICATION_TEXT] = enabled }
     }
 
+    // The "new version" notice (NewVersion): on by default, but where Obtainium installed the app.
+    private val newVersionNoticeDefault by lazy { NewVersion.isOnByDefault(context) }
+    val newVersionNotice = context.dataStore.data.map { it[NEW_VERSION_NOTICE] ?: newVersionNoticeDefault }
+    suspend fun setNewVersionNotice(enabled: Boolean?) = put(NEW_VERSION_NOTICE, enabled)
+
+    // When GitHub was last asked for its latest release (null: never), the version it had, and the
+    // one whose notice was last closed.
+    val newVersionAskedAt = context.dataStore.data.map { it[NEW_VERSION_ASKED_AT] }
+    suspend fun setNewVersionAskedAt(at: Long?) = put(NEW_VERSION_ASKED_AT, at)
+    suspend fun setNewVersionFound(version: String?) = put(NEW_VERSION_FOUND, version)
+    suspend fun setNewVersionClosed(version: String?) = put(NEW_VERSION_CLOSED, version)
+    val newVersionToAnnounce = context.dataStore.data.map { NewVersion.toAnnounce(it[NEW_VERSION_FOUND], it[NEW_VERSION_CLOSED]) }
+
     // Off by default: the app opens on Facebook's Home feed, as Facebook orders it.
     val startOnFeeds = context.dataStore.data.map { it[START_ON_FEEDS] ?: false }
     suspend fun setStartOnFeeds(enabled: Boolean) {
@@ -266,6 +285,11 @@ class SettingsDataStore(private val context: Context) {
     val openLinksInApp = context.dataStore.data.map { it[OPEN_LINKS_IN_APP] ?: false }
     suspend fun setOpenLinksInApp(enabled: Boolean) {
         context.dataStore.edit { it[OPEN_LINKS_IN_APP] = enabled }
+    }
+
+    /** Sets [key], or unsets it (back to its default) for a null [value]. */
+    private suspend fun <T> put(key: Preferences.Key<T>, value: T?) {
+        context.dataStore.edit { if (value == null) it.remove(key) else it[key] = value }
     }
 
     /** All settings as an export file (see SettingsBackup). */

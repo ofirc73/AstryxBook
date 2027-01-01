@@ -198,4 +198,8 @@
     <string name="follow_dark_mode_ask_text">আপনার ফোন আর ফেসবুক মিলছে না: একটি ডার্ক, অন্যটি লাইট। Astryxbook ফেসবুকের পেজগুলো আপনার ফোনের মতো দেখাতে পারে। এতে আপনার ফেসবুক অ্যাকাউন্টে কিছু বদলায় না। সেটিংসে এটি পরিবর্তন করতে পারবেন।</string>
     <string name="follow_dark_mode_yes">হ্যাঁ</string>
     <string name="follow_dark_mode_no">না</string>
+    <string name="settings_section_updates">আপডেট</string>
+    <string name="new_version_notice_title">নতুন সংস্করণের কথা আমাকে জানান</string>
+    <string name="new_version_notice_summary">দিনে সর্বোচ্চ একবার GitHub-কে জিজ্ঞাসা করে। GitHub আপনার IP ঠিকানা দেখতে পায়</string>
+    <string name="new_version_out">Astryxbook %1$s প্রকাশিত হয়েছে</string>
 </resources>

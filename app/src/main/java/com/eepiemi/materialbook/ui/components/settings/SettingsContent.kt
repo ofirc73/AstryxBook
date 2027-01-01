@@ -38,6 +38,7 @@ import com.astryx.book.ui.components.settings.SharingSettings
 import com.astryx.book.ui.components.settings.NotificationsSettings
 import com.astryx.book.ui.components.settings.PIP_RATIO_PRESETS
 import com.astryx.book.ui.components.settings.PrivacySettings
+import com.astryx.book.ui.components.settings.UpdatesSettings
 import com.astryx.book.ui.components.settings.VideoSettings
 import com.astryx.book.ui.components.settings.appLockLabel
 import com.astryx.book.ui.components.settings.keepScreenOnLabel
@@ -104,6 +105,7 @@ fun SettingsContent(
             onLogOut = { isLogOutDialog = true }
         )
         BackupSettings(viewModel)
+        UpdatesSettings(viewModel)
         DeveloperSettings(viewModel)
     }
 

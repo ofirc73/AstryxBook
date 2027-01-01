@@ -3860,3 +3860,24 @@ From a hands-on pass through the app in light and dark mode on an emulator.
   `aScreenThatCantBeRead_turnsLighteningOff_untilTheAppStartsAnew`. Live: the new
   `goingIntoPostsAndAGroup_keepsTheAppLight` goes from Home into two posts and back, then into a group's post,
   and fails if the light look was given up on the way. It only looks.
+
+## Updates: a notice when a new version is out
+
+- 2027-01-01: **The app says when a new version is out.** At most once a day, as it comes on screen, it
+  asks GitHub for the latest release. A newer one is announced in a bar at the bottom of the page; *View*
+  opens the release on GitHub, and it's installed as before. Closed or opened, the bar stays away until the
+  next release. Settings → Updates → *Tell me about new versions* turns it off; it's on by default, but off
+  where Android says Obtainium installed the app. No new permission. GitHub sees the phone's IP address, as
+  on any visit; the request says only "Astryxbook", and nothing about the phone, the user or Facebook.
+  Without a connection nothing shows, and the next start tries again. Debug builds never ask.
+  Files: `utils/NewVersion.kt`, `ui/screens/NewVersionNotice.kt`, `MaterialbookWV.kt` (where the bar sits
+  and when it may show), the setting in `SettingsDataStore.kt`, `SettingsViewModel.kt`,
+  `SettingsSections.kt`, `SettingsContent.kt` and `SettingsBackup.kt`, `extra_strings.xml` in every
+  language. Brief: `docs/briefs/new-version-notice.md`. Decision: `docs/decisions/0015-new-version-notice.md`.
+  Testing: the unit tests `NewVersionTest` (which version is newer, once a day, each release once, GitHub's
+  answer, Obtainium's packages) and `SettingsBackupTest`; the app-level `NewVersionNoticeTest` (shown, its
+  button, closed until the next release, switched off, no connection, a failed answer, a check that breaks), GitHub's answer
+  stood in for; `SettingsDialogsTest.theUpdatesSwitch_isOnByDefault_saysWhatGitHubSees_andTurnsTheNoticeOff`.
+  No live check: it doesn't depend on Facebook's page. Tried by hand on the emulator with a release build
+  made as 1.60.0, against the real GitHub: the bar named 1.68.1, *View* opened its page, airplane mode
+  showed nothing, and installed as if by Obtainium it didn't ask.
