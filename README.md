@@ -33,7 +33,7 @@ Key features include optimized **webview** navigation, real **picture-in-picture
 </p>
 
 <p align="middle">
-    Official releases are published only at <a href='https://github.com/ofirc73/AstryxBook/releases'>github.com/ofirc73/AstryxBook</a>, signed by the same key every time (and, on Android 13 and later, by a stronger second key that key handed over to), so each one installs as an update over the last. <a href='https://github.com/ImranR98/Obtainium'>Obtainium</a> installs them from there and keeps the app up to date.
+    Official releases are published only at <a href='https://github.com/ofirc73/AstryxBook/releases'>github.com/ofirc73/AstryxBook</a>, signed by the same key every time (and, on Android 13 and later, by a stronger second key that key handed over to), so each one installs as an update over the last. <a href='https://github.com/ImranR98/Obtainium'>Obtainium</a> installs them from there and keeps the app up to date. Otherwise the app tells you when a new version is out, with a button that opens it here: for that it asks GitHub at most once a day, and GitHub sees your IP address. Turn it off in Settings → Updates.
 </p>
 
 <p align="middle">
@@ -74,6 +74,7 @@ On by default:
 *  Blocks sponsored ads
 *  Keeps the navigation bar at the top
 *  Downloads media or copies it to the clipboard
+*  Tells you when a new version is out, asking GitHub at most once a day (Settings → *Tell me about new versions*; off if Obtainium installed the app)
 
 Off by default (opt-in):
 *  Uses Material You colors instead of Facebook's blues (Facebook's own blue is the default theme)

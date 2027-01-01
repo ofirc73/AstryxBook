@@ -20,6 +20,7 @@ import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +46,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -145,6 +147,7 @@ import com.astryx.book.ui.screens.rememberFeedPosting
 import com.astryx.book.ui.screens.installOpenFeedsScript
 import com.astryx.book.ui.screens.installPageZoomScript
 import com.astryx.book.ui.screens.FollowDarkModeQuestion
+import com.astryx.book.ui.screens.NewVersionNotice
 import com.astryx.book.ui.screens.canDarkenPages
 import com.astryx.book.ui.screens.rememberPageLook
 import com.astryx.book.utils.FollowDarkMode
@@ -1168,12 +1171,14 @@ fun MaterialbookWebView(
             if (messagesLayer.url == null && isMobileHomePage(mainUrl)) navigator.evaluated(script) else null
         },
     )
+    // Only the main view's page on screen, nothing over it: when the app may ask or tell something.
+    val onlyPageShown = !isInPipMode && !isFullscreen && !isAppLocked && !settingsToggle && !messagesLayer.isShown &&
+        NativeShareController.current == null
     FollowDarkModeQuestion(
         settingsVM = settingsVM,
         pageDark = pageDark,
         pageStarts = pageStarts,
-        ready = loadingState is LoadingState.Finished && !isLoading && !isError && !isInPipMode && !isFullscreen &&
-            !isAppLocked && !settingsToggle && !messagesLayer.isShown && NativeShareController.current == null,
+        ready = loadingState is LoadingState.Finished && !isLoading && !isError && onlyPageShown,
     )
     LaunchedEffect(Unit) {
         DownloadEvents.saved.collect { download ->
@@ -1198,7 +1203,15 @@ fun MaterialbookWebView(
             .padding(barsInsets),
         contentAlignment = Alignment.BottomCenter
     ) {
-        SnackbarHost(snackbarHostState)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            SnackbarHost(snackbarHostState)
+            NewVersionNotice(
+                on = settingsVM.newVersionNotice.collectAsState().value,
+                // Not over the keyboard's page either: the bar would lie on what's being typed.
+                canShow = onlyPageShown && imeHeight == 0.dp,
+                onView = openExternalUrl,
+            )
+        }
     }
     Box(modifier = Modifier.fillMaxSize().padding(barsInsets), contentAlignment = Alignment.TopCenter) {
         PostingBar()

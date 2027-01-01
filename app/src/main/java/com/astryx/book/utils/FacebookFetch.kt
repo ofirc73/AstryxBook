@@ -91,7 +91,7 @@ fun openFacebookPage(
         }
         connection.disconnect()
         if (next == null) {
-            Log.w(TAG, "Fetch: a redirect off Facebook's pages wasn't followed")
+            Log.w(TAG, "Fetch: a redirect to another site wasn't followed")
             return null
         }
         address = next

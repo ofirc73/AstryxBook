@@ -4,6 +4,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -12,8 +13,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.astryx.book.utils.AppLock
 import com.eepiemi.materialbook.R
 import com.eepiemi.materialbook.data.local.SettingsDataStore
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,7 +35,21 @@ class SettingsDialogsTest {
 
     @After
     fun tearDown() {
-        runBlocking { SettingsDataStore(context).setFacebookNotifications(false) }
+        runBlocking {
+            SettingsDataStore(context).setFacebookNotifications(false)
+            SettingsDataStore(context).setNewVersionNotice(null)
+        }
+    }
+
+    @Test
+    fun theUpdatesSwitch_isOnByDefault_saysWhatGitHubSees_andTurnsTheNoticeOff() {
+        val settings = SettingsDataStore(context)
+        runBlocking { settings.setNewVersionNotice(null) }
+        compose.setContent { UpdatesSettings(viewModel = viewModel()) }
+        compose.onNodeWithText(context.getString(R.string.new_version_notice_summary)).assertIsDisplayed()
+        assertTrue("off by default", runBlocking { settings.newVersionNotice.first() })
+        compose.onNodeWithText(context.getString(R.string.new_version_notice_title)).performClick()
+        compose.waitUntil(5_000) { runBlocking { !settings.newVersionNotice.first() } }
     }
 
     @Test

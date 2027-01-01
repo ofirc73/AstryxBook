@@ -216,4 +216,8 @@
     <string name="follow_dark_mode_ask_text">هاتفك وفيسبوك غير متطابقين: أحدهما داكن والآخر فاتح. يمكن لـ Astryxbook عرض صفحات فيسبوك مثل هاتفك. هذا لا يغيّر حسابك على فيسبوك. يمكنك تغيير ذلك من الإعدادات.</string>
     <string name="follow_dark_mode_yes">نعم</string>
     <string name="follow_dark_mode_no">لا</string>
+    <string name="settings_section_updates">التحديثات</string>
+    <string name="new_version_notice_title">إعلامي بالإصدارات الجديدة</string>
+    <string name="new_version_notice_summary">يسأل GitHub مرة واحدة يوميًا على الأكثر. يرى GitHub عنوان IP الخاص بك</string>
+    <string name="new_version_out">صدر Astryxbook %1$s</string>
 </resources>
