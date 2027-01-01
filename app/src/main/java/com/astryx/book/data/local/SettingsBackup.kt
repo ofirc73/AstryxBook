@@ -26,6 +26,7 @@ import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.KEEP_SCRE
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.MATERIAL_YOU
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.MESSAGES_DESKTOP
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.NATIVE_SHARE
+import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.NEW_VERSION_NOTICE
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.OPEN_LINKS_IN_APP
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.PINCH_TO_ZOOM
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.PIP_ENABLED
@@ -57,6 +58,7 @@ val EXPORTED_BOOLEAN_SETTINGS: List<Preferences.Key<Boolean>> = listOf(
     MESSAGES_DESKTOP, NATIVE_SHARE, PIP_ENABLED, PIP_LOCKSCREEN_AUDIO, OPEN_LINKS_IN_APP, TEXT_WRAP_ON_ZOOM,
     START_ON_FEEDS, APP_LOCK_ON_SCREEN_OFF, BLOCK_SCREENSHOTS, CLEAR_CACHE_ON_LEAVE,
     FACEBOOK_NOTIFICATIONS, FACEBOOK_NOTIFICATION_TEXT, FOLLOW_DARK_MODE,
+    NEW_VERSION_NOTICE,
 )
 
 // The choice settings that travel, each with the values it takes: an imported value that isn't
@@ -72,8 +74,11 @@ val EXPORTED_STRING_CHOICES: Map<Preferences.Key<String>, List<String>> = mapOf(
 
 val EXPORTED_STRING_SETTINGS: List<Preferences.Key<String>> = EXPORTED_STRING_CHOICES.keys.toList()
 
-/** Settings that never travel: see above. */
-val NOT_EXPORTED = setOf("developer_options", "webview_debugging", "is_revert_desktop")
+/** Settings that never travel: see above. What this phone heard of new versions isn't a setting. */
+val NOT_EXPORTED = setOf(
+    "developer_options", "webview_debugging", "is_revert_desktop",
+    "new_version_asked_at", "new_version_found", "new_version_closed",
+)
 
 const val SETTINGS_FILE_FORMAT = "astryxbook-settings"
 const val SETTINGS_FILE_VERSION = 1

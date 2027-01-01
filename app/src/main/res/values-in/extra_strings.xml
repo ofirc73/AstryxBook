@@ -202,4 +202,8 @@
     <string name="follow_dark_mode_ask_text">Ponsel Anda dan Facebook tidak sama: yang satu gelap, yang lain terang. Astryxbook dapat menampilkan Facebook seperti ponsel Anda. Ini tidak mengubah akun Facebook Anda. Anda dapat mengubahnya di Setelan.</string>
     <string name="follow_dark_mode_yes">Ya</string>
     <string name="follow_dark_mode_no">Tidak</string>
+    <string name="settings_section_updates">Pembaruan</string>
+    <string name="new_version_notice_title">Beri tahu saya tentang versi baru</string>
+    <string name="new_version_notice_summary">Menanyakan ke GitHub paling banyak sekali sehari. GitHub melihat alamat IP Anda</string>
+    <string name="new_version_out">Astryxbook %1$s sudah tersedia</string>
 </resources>

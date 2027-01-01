@@ -203,4 +203,8 @@
     <string name="follow_dark_mode_ask_text">Tu teléfono y Facebook no coinciden: uno está en oscuro y el otro en claro. Astryxbook puede mostrar Facebook como tu teléfono. Esto no cambia tu cuenta de Facebook. Puedes cambiarlo en Ajustes.</string>
     <string name="follow_dark_mode_yes">Sí</string>
     <string name="follow_dark_mode_no">No</string>
+    <string name="settings_section_updates">Actualizaciones</string>
+    <string name="new_version_notice_title">Avisarme de nuevas versiones</string>
+    <string name="new_version_notice_summary">Consulta GitHub como máximo una vez al día. GitHub ve tu dirección IP</string>
+    <string name="new_version_out">Ya está disponible Astryxbook %1$s</string>
 </resources>

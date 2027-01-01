@@ -215,4 +215,8 @@
     <string name="follow_dark_mode_ask_text">הטלפון ופייסבוק לא תואמים: אחד כהה והשני בהיר. אפשר להציג את הדפים של פייסבוק כמו הטלפון. זה לא משנה דבר בחשבון הפייסבוק שלך. אפשר לשנות את זה בהגדרות.</string>
     <string name="follow_dark_mode_yes">כן</string>
     <string name="follow_dark_mode_no">לא</string>
+    <string name="settings_section_updates">עדכונים</string>
+    <string name="new_version_notice_title">להודיע לי על גרסאות חדשות</string>
+    <string name="new_version_notice_summary">שואלת את GitHub לכל היותר פעם ביום. GitHub רואה את כתובת ה-IP שלך</string>
+    <string name="new_version_out">יצאה גרסה %1$s של Astryxbook</string>
 </resources>

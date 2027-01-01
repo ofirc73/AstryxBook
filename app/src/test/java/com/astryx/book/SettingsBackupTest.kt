@@ -140,7 +140,7 @@ class SettingsBackupTest {
             .first { it.isDirectory }
             .resolve("com/eepiemi/materialbook/data/local/SettingsDataStore.kt")
             .readText()
-        val declared = Regex("""(?:boolean|string)PreferencesKey\("([^"]+)"\)""")
+        val declared = Regex("""(?:boolean|string|long)PreferencesKey\("([^"]+)"\)""")
             .findAll(source).map { it.groupValues[1] }.toSet()
         val classified = (EXPORTED_BOOLEAN_SETTINGS + EXPORTED_STRING_SETTINGS).map { it.name }.toSet() + NOT_EXPORTED
 

@@ -27,6 +27,7 @@ import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.IMMERSIVE
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.KEEP_SCREEN_ON
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.MATERIAL_YOU
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.MESSAGES_DESKTOP
+import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.NEW_VERSION_NOTICE
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.OPEN_LINKS_IN_APP
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.PINCH_TO_ZOOM
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.PIP_ENABLED
@@ -40,6 +41,7 @@ import com.astryx.book.utils.AppLock
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.TEXT_ZOOM
 import com.eepiemi.materialbook.data.local.SettingsDataStore.Companion.WEBVIEW_DEBUGGING
 import com.astryx.book.utils.KeepScreenOn
+import com.astryx.book.utils.NewVersion
 import com.astryx.book.utils.TextZoom
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.first
@@ -116,6 +118,11 @@ class SettingsViewModel(
     val followDarkMode = dataStore.followDarkMode.stateIn(
         scope = viewModelScope,
         initialValue = initialPrefs[FOLLOW_DARK_MODE],
+        started = SharingStarted.WhileSubscribed()
+    )
+    val newVersionNotice = dataStore.newVersionNotice.stateIn(
+        scope = viewModelScope,
+        initialValue = initialPrefs[NEW_VERSION_NOTICE] ?: NewVersion.isOnByDefault(application),
         started = SharingStarted.WhileSubscribed()
     )
     val hideSuggested = dataStore.hideSuggested.stateIn(
@@ -410,6 +417,12 @@ class SettingsViewModel(
     fun setFacebookNotifications(enabled: Boolean) {
         viewModelScope.launch {
             dataStore.setFacebookNotifications(enabled)
+        }
+    }
+
+    fun setNewVersionNotice(enabled: Boolean) {
+        viewModelScope.launch {
+            dataStore.setNewVersionNotice(enabled)
         }
     }
 

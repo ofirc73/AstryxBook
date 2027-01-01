@@ -193,4 +193,8 @@
     <string name="follow_dark_mode_ask_text">你的手機和 Facebook 不一致：一個是深色，另一個是淺色。Astryxbook 可以讓 Facebook 頁面和手機一樣顯示。這不會變更你的 Facebook 帳號。你可以在設定中變更。</string>
     <string name="follow_dark_mode_yes">是</string>
     <string name="follow_dark_mode_no">否</string>
+    <string name="settings_section_updates">更新</string>
+    <string name="new_version_notice_title">有新版本時通知我</string>
+    <string name="new_version_notice_summary">每天最多向 GitHub 查詢一次。GitHub 會看到你的 IP 位址</string>
+    <string name="new_version_out">Astryxbook %1$s 已推出</string>
 </resources>
