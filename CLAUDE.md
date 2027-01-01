@@ -719,6 +719,10 @@ user-visible change.
 
 ## Settings, permissions and strings
 
+- The "new version" notice (`utils/NewVersion.kt`, docs/decisions/0015) never asks GitHub in a debug build
+  (`NewVersion.asks`; its test turns it on, GitHub's answer stood in for by `latestTag`). To try it, build a
+  release with an old `versionNameOverride` (1.60.0); don't leave a debug app built with an override on the
+  emulator: the daily check's own build is then a downgrade and won't install.
 - Every new settings key must be listed in `data/local/SettingsBackup.kt`, either as exported
   or in `NOT_EXPORTED` (developer options, device-specific state). `SettingsBackupTest`
   fails on a key in neither list.
