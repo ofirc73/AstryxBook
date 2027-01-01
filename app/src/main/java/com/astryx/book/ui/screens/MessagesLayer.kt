@@ -176,12 +176,15 @@ fun MessagesLayer(
     var storyPosting by remember { mutableStateOf(false) }
     // Its story failed to post: kept, out of sight, for another try.
     var storyFailed by remember { mutableStateOf(false) }
+    // The layer is gone: its page's last message can still come (Posting.startedTooLate).
+    var closed by remember { mutableStateOf(false) }
     val currentOnStoryPosting by rememberUpdatedState(onStoryPosting)
     val currentOnHide by rememberUpdatedState(onHide)
     val currentHidden by rememberUpdatedState(hidden)
     val postingStart = rememberPostingStart(Posting.Kind.STORY)
     fun startStoryPosting() {
         if (storyPosting) return
+        if (closed) return Posting.startedTooLate(context, Posting.Kind.STORY)
         storyPosting = true
         storyFailed = false
         currentOnStoryPosting(true, false)
@@ -403,6 +406,7 @@ fun MessagesLayer(
                 else -> goneBecause() ?: "not known why"
             })
             endStoryPosting(Posting.Outcome.INTERRUPTED)
+            closed = true
         }
     }
 
